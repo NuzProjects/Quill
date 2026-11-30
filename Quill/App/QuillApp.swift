@@ -231,7 +231,8 @@ struct QuillApp: App {
 					message: .localized("Do you want to download and install this file?") + "\n\n\(downloadURL)",
 					actions: [
 						UIAlertAction(title: .localized("Install"), style: .default) { _ in
-							_ = DownloadManager.shared.startDownload(from: downloadURL)
+							// Download, sign and open the install sheet, like the message promises.
+							Task { @MainActor in RemoteIPAInstaller.start(downloadURL) }
 						}
 					]
 				)
