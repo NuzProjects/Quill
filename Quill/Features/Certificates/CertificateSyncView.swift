@@ -4,9 +4,10 @@ import NimbleViews
 /// Settings → Certificates → iCloud Sync.
 struct CertificateSyncView: View {
 	@AppStorage(CertificateSync.enabledKey) private var _isEnabled = false
+	@AppStorage(SourceSync.enabledKey) private var _isSourceSyncEnabled = false
 	@State private var _isSyncing = false
 	@State private var _message: String?
-	@State private var _lastSync: Date? = CertificateSync.lastSync
+	@State private var _lastSync: Date? = [CertificateSync.lastSync, SourceSync.lastSync].compactMap { $0 }.max()
 
 	var body: some View {
 		List {
@@ -16,7 +17,13 @@ struct CertificateSyncView: View {
 				Text(.localized("Your certificates, profiles and passwords are saved in iCloud Keychain, end-to-end encrypted, and added to Quill on your other devices. Certificates made with an Apple ID stay on this device."))
 			}
 
-			if _isEnabled {
+			Section {
+				Toggle(.localized("Sync Sources with iCloud"), systemImage: "globe", isOn: $_isSourceSyncEnabled)
+			} footer: {
+				Text(.localized("Sources you add or remove on one device are added or removed on your other devices too."))
+			}
+
+			if _isEnabled || _isSourceSyncEnabled {
 				Section {
 					Button {
 						Task { await _sync() }
@@ -36,6 +43,13 @@ struct CertificateSyncView: View {
 				}
 
 				Section {
+					if _isSourceSyncEnabled {
+						Button(.localized("Remove Sources from iCloud"), role: .destructive) {
+							SourceSync.removeAllFromiCloud()
+							_isSourceSyncEnabled = false
+						}
+					}
+					if _isEnabled {
 					Button(.localized("Remove Certificates from iCloud"), role: .destructive) {
 						UIAlertController.showAlert(
 							title: .localized("Remove from iCloud?"),
@@ -49,6 +63,7 @@ struct CertificateSyncView: View {
 								UIAlertAction(title: .localized("Cancel"), style: .cancel)
 							]
 						)
+					}
 					}
 				}
 			}
@@ -65,14 +80,27 @@ struct CertificateSyncView: View {
 		.onChange(of: _isEnabled) { enabled in
 			if enabled { Task { await _sync() } }
 		}
+		.onChange(of: _isSourceSyncEnabled) { enabled in
+			if enabled { Task { await _sync() } }
+		}
 	}
 
 	@MainActor
 	private func _sync() async {
 		_isSyncing = true
 		let outcome = await CertificateSync.sync()
+		let sourceOutcome = await SourceSync.sync()
 		_isSyncing = false
-		_lastSync = CertificateSync.lastSync
+		_lastSync = [CertificateSync.lastSync, SourceSync.lastSync].compactMap { $0 }.max()
+		if case let .unavailable(reason) = sourceOutcome {
+			_message = reason
+			UINotificationFeedbackGenerator().notificationOccurred(.error)
+			return
+		}
+		if case let .synced(_, added, removed) = sourceOutcome, added + removed > 0, outcome == .synced(uploaded: 0, added: 0) {
+			_message = String(format: .localized("Sources updated from your other devices: %d added, %d removed."), added, removed)
+			return
+		}
 		switch outcome {
 		case let .synced(uploaded, added):
 			if added > 0 {

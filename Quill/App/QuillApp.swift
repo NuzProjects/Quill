@@ -40,6 +40,7 @@ struct QuillApp: App {
 			.task { await GitHubReleases.shared.check(); GitHubReleases.schedule() }
 			.task { await SourceUpdateChecker.check() }
 			.task { await CertificateSync.sync() }
+			.task { await SourceSync.sync() }
 			.task { await RemoteConfig.shared.refresh(force: true) }
 			.onChange(of: scenePhase) { phase in
 				if phase == .background {
@@ -49,6 +50,7 @@ struct QuillApp: App {
 					Task { await GitHubReleases.shared.check(); GitHubReleases.schedule() }
 					Task { await SourceUpdateChecker.check() }
 					Task { await CertificateSync.sync() }
+					Task { await SourceSync.sync() }
 					Task { await RemoteConfig.shared.refresh() }
 					ClipboardImport.check()
 				}

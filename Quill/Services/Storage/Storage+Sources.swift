@@ -36,6 +36,7 @@ extension Storage {
 			if !deferSave {
 				try context.save()
 				generator.impactOccurred()
+				SourceSync.noteAdded()
 			}
 			completion(nil)
 		} catch {
@@ -83,10 +84,12 @@ extension Storage {
 
 		saveContext()
 		generator.impactOccurred()
+		SourceSync.noteAdded()
 		completion(nil)
 	}
 
 	func deleteSource(for source: AltSource) {
+		SourceSync.noteRemoved(source.identifier)
 		context.delete(source)
 		saveContext()
 	}
