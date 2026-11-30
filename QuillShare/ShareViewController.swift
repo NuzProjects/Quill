@@ -75,13 +75,16 @@ final class ShareViewController: UIViewController {
 		return detector.matches(in: text, range: range).compactMap(\.url).first(where: _isUsable)
 	}
 
-	/// Share extensions can't call UIApplication.shared, so walk the responder chain to it.
-	/// Needs APPLICATION_EXTENSION_API_ONLY = NO on this target.
+	/// Share extensions can't call UIApplication's open API directly, so find the application
+	/// in the responder chain and call open(_:options:completionHandler:) by its selector.
 	private func _openContainingApp(_ url: URL) -> Bool {
+		let selector = NSSelectorFromString("openURL:options:completionHandler:")
 		var responder: UIResponder? = self
 		while let current = responder {
-			if let application = current as? UIApplication {
-				application.open(url, options: [:], completionHandler: nil)
+			if current.isKind(of: UIApplication.self), current.responds(to: selector), let implementation = current.method(for: selector) {
+				typealias OpenURL = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
+				let open = unsafeBitCast(implementation, to: OpenURL.self)
+				open(current, selector, url as NSURL, NSDictionary(), nil)
 				return true
 			}
 			responder = current.next
