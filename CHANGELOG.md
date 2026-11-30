@@ -4,6 +4,21 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## Unreleased
+
+### New
+- Update and Install: one tap downloads a source app's update, signs it with the same certificate, settings, icon and name, and installs it. If that certificate was revoked or expired, Quill uses your selected one
+- Install IPA from URL: a new Shortcuts action, and quill:///install/ links now sign and install instead of only downloading
+- Share a link to an .ipa, or an install link, from Safari, Discord or any app and pick Quill to install it
+- Inspect App says whether the app will run on this device, and flags injected tweaks and libraries that are missing from the app
+- Password-protected backups: backups can be one encrypted file that only restores with your password. Backups without apps now include custom app icons
+- iCloud Sync for sources: sources you add or remove show up the same on your other devices
+
+### Fixes
+- Install failures explain what went wrong and how to fix it, instead of showing raw error text
+- GitHub updates keep the custom icon you picked for the app
+- Updating an unsigned app replaces the old copy instead of leaving a duplicate with an update badge
+
 ## 1.4.0 Beta 3 (pre-release) - 2026-11-25
 
 ### New
