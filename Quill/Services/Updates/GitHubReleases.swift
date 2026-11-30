@@ -99,10 +99,8 @@ final class GitHubReleases: ObservableObject {
 	}
 	func importAsset(_ selection: GitHubTracking, replacing old: AppInfoPresentable? = nil) async throws {
 		let oldUUID = old?.uuid
-		let oldIdentifier = old?.identifier
 		let oldWasSigned = old?.isSigned == true
-		let oldOptions = SigningHistory.shared.options(for: oldUUID)
-		let oldCertificate = old.flatMap { Storage.shared.getCertificate(from: $0) }
+		let plan = old.map { UpdateResignPlan(replacing: $0) }
 		let previous = oldUUID.flatMap { tracking[$0] }
 		let replacementImport = oldWasSigned ? allApps().first(where: {
 			guard !$0.isSigned, let uuid = $0.uuid, let tracked = tracking[uuid], let previous else { return false }
@@ -116,7 +114,7 @@ final class GitHubReleases: ObservableObject {
 		defer { ImportProgress.shared.finish(progressID, success: importSucceeded) }
 		let lease = UpdateBackgroundLease()
 		defer { lease.end() }
-		let delegate = GitHubDownloadProgress(id: progressID)
+		let delegate = ImportDownloadProgress(id: progressID)
 		let (temporary, response) = try await GitHubRetry.perform { try await URLSession.shared.download(for: URLRequest(url: selection.asset.browser_download_url), delegate: delegate) }
 		guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw ReleaseError.requestFailed((response as? HTTPURLResponse)?.statusCode ?? 0) }
 		let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -132,22 +130,8 @@ final class GitHubReleases: ObservableObject {
 		guard let uuid = imported.uuid else { throw ReleaseError.invalidApp }
 		importSucceeded = true
 		tracking[uuid] = selection; save()
-		guard let old else { return }
-		if let certificate = oldCertificate {
-			var options = oldOptions ?? OptionsManager.shared.options
-			options.appIdentifier = oldIdentifier
-			options.appVersion = nil
-			options.signingOption = .default
-			let signed: Signed = try await withCheckedThrowingContinuation { continuation in
-				FR.signPackageFile(imported, using: options, icon: nil, certificate: certificate, onSigned: { app in continuation.resume(returning: app) }) { error in
-					if let error { continuation.resume(throwing: error) }
-				}
-			}
-			if oldWasSigned { Storage.shared.deleteApp(for: old) }
-			NotificationCenter.default.post(name: .init("Quill.installApp"), object: signed)
-		} else {
-			NotificationCenter.default.post(name: .init("Quill.signApp"), object: AnyApp(base: imported, replacementUUID: oldWasSigned ? oldUUID : nil, preferredIdentifier: oldIdentifier))
-		}
+		guard let plan else { return }
+		try await UpdateResigner.finish(imported, plan: plan)
 	}
 	func update(_ app: AppInfoPresentable) {
 		guard let uuid = app.uuid, let update = updates[uuid] else { return }
@@ -176,10 +160,10 @@ final class GitHubReleases: ObservableObject {
 }
 
 @MainActor
-private final class UpdateBackgroundLease {
+final class UpdateBackgroundLease {
 	private var identifier: UIBackgroundTaskIdentifier = .invalid
 	init() {
-		identifier = UIApplication.shared.beginBackgroundTask(withName: "GitHub IPA") { [weak self] in
+		identifier = UIApplication.shared.beginBackgroundTask(withName: "App Update") { [weak self] in
 			Task { @MainActor in self?.end() }
 		}
 	}
@@ -190,7 +174,8 @@ private final class UpdateBackgroundLease {
 	}
 }
 
-private final class GitHubDownloadProgress: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+/// Feeds download progress into an import job (the first 70% of its bar).
+final class ImportDownloadProgress: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
 	let id: UUID
 	init(id: UUID) { self.id = id }
 	func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}

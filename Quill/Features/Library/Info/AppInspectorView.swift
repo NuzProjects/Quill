@@ -5,15 +5,18 @@ import NimbleViews
 struct AppInspectorView: View {
 	var app: AppInfoPresentable
 	@State private var _inspection: AppInspection?
+	@State private var _blockers: [String] = []
 
 	private static let _palette: [Color] = [.accentColor, .orange, .purple, .green, .pink, .teal, .gray]
 
 	var body: some View {
 		List {
 			if let inspection = _inspection {
+				_verdictSection()
 				_sizeSection(inspection)
 				_compatibilitySection(inspection)
 				_permissionsSection(inspection)
+				_librariesSection(inspection)
 				_partsSection(.localized("Frameworks"), parts: inspection.frameworks, systemImage: "shippingbox")
 				_partsSection(.localized("Extensions"), parts: inspection.extensions + [inspection.watchApp].compactMap { $0 }, systemImage: "puzzlepiece.extension")
 				_featuresSection(inspection)
@@ -31,12 +34,74 @@ struct AppInspectorView: View {
 		.task {
 			guard _inspection == nil, let bundle = Storage.shared.getAppDirectory(for: app) else { return }
 			let result = await Task.detached(priority: .userInitiated) { AppInspector.inspect(bundle) }.value
-			withAnimation(.smooth) { _inspection = result }
+			let blockers = AppInspector.blockers(result, isPhone: UIDevice.current.userInterfaceIdiom == .phone)
+			withAnimation(.smooth) {
+				_inspection = result
+				_blockers = blockers
+			}
 		}
 	}
 
 	private func _bytes(_ value: Int64) -> String {
 		ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
+	}
+
+	/// The answer most people open this for: will it run here?
+	@ViewBuilder
+	private func _verdictSection() -> some View {
+		Section {
+			if _blockers.isEmpty {
+				Label(.localized("Should run on this device"), systemImage: "checkmark.circle.fill")
+					.foregroundStyle(.green)
+			} else {
+				Label(.localized("Won't run on this device"), systemImage: "xmark.octagon.fill")
+					.foregroundStyle(.red)
+					.font(.headline)
+				ForEach(_blockers, id: \.self) { reason in
+					Text(reason)
+						.font(.subheadline)
+				}
+			}
+		} footer: {
+			if _blockers.isEmpty {
+				Text(.localized("Quill checked the iOS version, device type, architecture, encryption and libraries. Your certificate is checked when you sign."))
+			}
+		}
+	}
+
+	@ViewBuilder
+	private func _librariesSection(_ inspection: AppInspection) -> some View {
+		let notable = inspection.linkedLibraries.filter { $0.kind != .bundled }
+		if !notable.isEmpty {
+			NBSection(.localized("Added and Missing Libraries")) {
+				ForEach(notable) { library in
+					LabeledContent {
+						Text(_libraryLabel(library.kind))
+							.foregroundStyle(library.kind == .injected ? Color.orange : Color.red)
+					} label: {
+						VStack(alignment: .leading, spacing: 2) {
+							Text(library.name)
+							Text(library.path)
+								.font(.caption.monospaced())
+								.foregroundStyle(.secondary)
+								.lineLimit(2)
+								.truncationMode(.middle)
+						}
+					}
+				}
+			} footer: {
+				Text(.localized("Added libraries are usually tweaks injected into the app. Missing ones point at files that aren't inside the app, so it will crash when it opens unless you inject them or remove the link in the signing options."))
+			}
+		}
+	}
+
+	private func _libraryLabel(_ kind: AppInspection.LinkedLibrary.Kind) -> String {
+		switch kind {
+		case .bundled: return .localized("Included")
+		case .injected: return .localized("Added")
+		case .missing: return .localized("Missing")
+		case .jailbreakOnly: return .localized("Jailbreak Only")
+		}
 	}
 
 	@ViewBuilder

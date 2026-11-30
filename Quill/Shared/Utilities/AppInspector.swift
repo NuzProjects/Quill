@@ -43,6 +43,29 @@ struct AppInspection {
 	var languages: [String] = []
 	var supportsFiles = false
 	var entitlementCount = 0
+
+	/// Libraries the app's main binary loads that aren't part of iOS.
+	struct LinkedLibrary: Identifiable {
+		enum Kind {
+			/// Shipped inside the app, as it should be.
+			case bundled
+			/// A tweak or other library added to the app after it was built.
+			case injected
+			/// The app asks for it, but it isn't inside the app, so it will crash on launch.
+			case missing
+			/// Points at a path that only exists on jailbroken devices.
+			case jailbreakOnly
+		}
+		var id: String { path }
+		let name: String
+		let path: String
+		let kind: Kind
+	}
+
+	var linkedLibraries: [LinkedLibrary] = []
+
+	/// Reasons the app won't run on this device, in plain words.
+	var blockers: [String] = []
 }
 
 enum AppInspector {
@@ -69,6 +92,7 @@ enum AppInspector {
 			let url = bundle.appendingPathComponent(executable)
 			result.architectures = architectures(of: url)
 			result.isEncrypted = AppCompatibility.isEncrypted(url)
+			result.linkedLibraries = linkedLibraries(of: url, in: bundle)
 			if let data = LCGetMachOEntitlements(url.path),
 			   let entitlements = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
 				result.entitlementCount = entitlements.count
@@ -149,6 +173,119 @@ enum AppInspector {
 		.sorted { $0.bytes > $1.bytes }
 
 		return result
+	}
+
+	/// Checks what the app needs against this device.
+	static func blockers(_ inspection: AppInspection, isPhone: Bool) -> [String] {
+		var result: [String] = []
+		let deviceVersion = ProcessInfo.processInfo.operatingSystemVersion
+		let current = "\(deviceVersion.majorVersion).\(deviceVersion.minorVersion).\(deviceVersion.patchVersion)"
+		if let minimum = inspection.minimumOS, AppCompatibility.isVersion(minimum, newerThan: current) {
+			result.append(String(format: .localized("It needs iOS %@, and this device has iOS %@."), minimum, current))
+		}
+		#if !targetEnvironment(simulator)
+		if !inspection.architectures.isEmpty, !inspection.architectures.contains(where: { $0.hasPrefix("arm64") && $0 != "arm64_32" }) {
+			result.append(String(format: .localized("It's built for %@, which this device can't run."), inspection.architectures.joined(separator: ", ")))
+		}
+		#endif
+		if isPhone, !inspection.devices.isEmpty, !inspection.devices.contains("iPhone") {
+			result.append(.localized("It's made for iPad only, so it won't install on an iPhone."))
+		}
+		if inspection.isEncrypted {
+			result.append(.localized("It's still App Store encrypted, so it won't open after signing."))
+		}
+		let missing = inspection.linkedLibraries.filter { $0.kind == .missing || $0.kind == .jailbreakOnly }
+		if !missing.isEmpty {
+			result.append(String(format: .localized("It loads %@, which isn't inside the app, so it will crash on launch."), ListFormatter.localizedString(byJoining: missing.map(\.name))))
+		}
+		return result
+	}
+
+	/// Reads the load commands of the first arm64 slice (or the only slice) and lists the non-system libraries.
+	static func linkedLibraries(of executable: URL, in bundle: URL) -> [AppInspection.LinkedLibrary] {
+		guard let handle = try? FileHandle(forReadingFrom: executable) else { return [] }
+		defer { try? handle.close() }
+		func read(_ offset: UInt64, _ count: Int) -> [UInt8]? {
+			guard count > 0, (try? handle.seek(toOffset: offset)) != nil, let data = try? handle.read(upToCount: count), data.count == count else { return nil }
+			return [UInt8](data)
+		}
+		func be32(_ b: [UInt8], _ i: Int) -> UInt32 { UInt32(b[i]) << 24 | UInt32(b[i + 1]) << 16 | UInt32(b[i + 2]) << 8 | UInt32(b[i + 3]) }
+		func le32(_ b: [UInt8], _ i: Int) -> UInt32 { UInt32(b[i]) | UInt32(b[i + 1]) << 8 | UInt32(b[i + 2]) << 16 | UInt32(b[i + 3]) << 24 }
+
+		guard let head = read(0, 8) else { return [] }
+		var sliceOffset: UInt64 = 0
+		let magic = be32(head, 0)
+		if magic == 0xCAFEBABE || magic == 0xCAFEBABF {
+			let is64 = magic == 0xCAFEBABF
+			let count = Int(be32(head, 4))
+			let entrySize = is64 ? 32 : 20
+			guard count > 0, count < 32, let table = read(8, count * entrySize) else { return [] }
+			let offsets: [(cpu: UInt32, offset: UInt64)] = (0..<count).map { index in
+				let base = index * entrySize
+				let offset = is64
+					? (UInt64(be32(table, base + 8)) << 32 | UInt64(be32(table, base + 12)))
+					: UInt64(be32(table, base + 8))
+				return (be32(table, base), offset)
+			}
+			sliceOffset = (offsets.first { $0.cpu == 0x0100_000C } ?? offsets[0]).offset
+		}
+
+		guard let header = read(sliceOffset, 28) else { return [] }
+		let headerSize: UInt64
+		switch le32(header, 0) {
+		case 0xFEEDFACF: headerSize = 32
+		case 0xFEEDFACE: headerSize = 28
+		default: return []
+		}
+		let commandCount = Int(le32(header, 16))
+		let commandsSize = Int(le32(header, 20))
+		guard commandsSize > 0, commandsSize < 4_000_000, let commands = read(sliceOffset + headerSize, commandsSize) else { return [] }
+
+		// LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB, LC_LAZY_LOAD_DYLIB, LC_LOAD_UPWARD_DYLIB
+		let loadCommands: Set<UInt32> = [0xC, 0x8000_0018, 0x8000_001F, 0x20, 0x8000_0023]
+		var paths: [(path: String, weak: Bool)] = []
+		var position = 0
+		for _ in 0..<commandCount {
+			guard position + 12 <= commands.count else { break }
+			let command = le32(commands, position)
+			let size = Int(le32(commands, position + 4))
+			guard size >= 8, position + size <= commands.count else { break }
+			if loadCommands.contains(command) {
+				let nameOffset = Int(le32(commands, position + 8))
+				if nameOffset < size {
+					let bytes = commands[(position + nameOffset)..<(position + size)].prefix { $0 != 0 }
+					if let path = String(bytes: bytes, encoding: .utf8), !path.isEmpty { paths.append((path, command == 0x8000_0018)) }
+				}
+			}
+			position += size
+		}
+
+		let frameworks = bundle.appendingPathComponent("Frameworks")
+		let hookNames = ["substrate", "ellekit", "substitute", "libhooker", "tweakinject"]
+		var seen = Set<String>()
+		return paths.compactMap { (entry: (path: String, weak: Bool)) -> AppInspection.LinkedLibrary? in
+			let path = entry.path
+			guard seen.insert(path).inserted else { return nil }
+			if path.hasPrefix("/System/") || path.hasPrefix("/usr/lib/") { return nil }
+			let fileName = (path as NSString).lastPathComponent
+			let name = path.contains(".framework/") ? (((path as NSString).deletingLastPathComponent as NSString).lastPathComponent as NSString).deletingPathExtension : fileName
+			if path.hasPrefix("/") {
+				return entry.weak ? nil : AppInspection.LinkedLibrary(name: name, path: path, kind: .jailbreakOnly)
+			}
+			let relative: String
+			let base: URL
+			if path.hasPrefix("@rpath/") { relative = String(path.dropFirst("@rpath/".count)); base = frameworks }
+			else if path.hasPrefix("@executable_path/") { relative = String(path.dropFirst("@executable_path/".count)); base = bundle }
+			else if path.hasPrefix("@loader_path/") { relative = String(path.dropFirst("@loader_path/".count)); base = bundle }
+			else { return AppInspection.LinkedLibrary(name: name, path: path, kind: .bundled) }
+			let exists = FileManager.default.fileExists(atPath: base.appendingPathComponent(relative).path)
+				|| FileManager.default.fileExists(atPath: bundle.appendingPathComponent(relative).path)
+			// A weak library is optional, so the app still opens without it.
+			guard exists else { return entry.weak ? nil : AppInspection.LinkedLibrary(name: name, path: path, kind: .missing) }
+			let lower = path.lowercased()
+			let injected = hookNames.contains { lower.contains($0) } || (!path.contains(".framework/") && !fileName.hasPrefix("libswift"))
+			return AppInspection.LinkedLibrary(name: name, path: path, kind: injected ? .injected : .bundled)
+		}
 	}
 
 	/// Total size of a file or folder on disk.

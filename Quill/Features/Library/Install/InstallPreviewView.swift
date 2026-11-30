@@ -45,6 +45,7 @@ struct InstallPreviewView: View {
 			case .completed(.failure), .broken: UINotificationFeedbackGenerator().notificationOccurred(.error)
 			default: break
 			}
+			_explainFailure(newStatus)
 			if _installationMethod == 0 {
 				if case .ready = newStatus {
 					if _serverMethod == 0 {
@@ -119,6 +120,20 @@ struct InstallPreviewView: View {
 			BackgroundAudioManager.shared.stop()
 			#endif
 		}
+	}
+
+	/// Says in plain words why an install stopped, instead of leaving only a red icon.
+	private func _explainFailure(_ status: InstallerStatusViewModel.InstallerStatus) {
+		let error: Error
+		switch status {
+		case .broken(let failure): error = failure
+		case .completed(.failure(let failure)): error = failure
+		default: return
+		}
+		DevLog.shared.error(error, while: "Installing app", category: "Install")
+		guard !inBackground else { return }
+		let shown = InstallErrorExplainer.display(for: error, fallbackTitle: .localized("Install Failed"))
+		UIAlertController.showAlertWithOk(title: shown.title, message: shown.message)
 	}
 
 	private func _close() {
@@ -294,9 +309,10 @@ struct InstallPreviewView: View {
 				DevLog.shared.error(error, while: "Installing app", category: "Install")
 
 				await MainActor.run {
+					let shown = InstallErrorExplainer.display(for: error, fallbackTitle: .localized("Install"))
 					UIAlertController.showAlertWithOk(
-						title: .localized("Install"),
-						message: (error as? LocalizedError)?.errorDescription ?? String(describing: error),
+						title: shown.title,
+						message: shown.message,
 						action: {
 							HeartbeatManager.shared.start(true)
 							_close()

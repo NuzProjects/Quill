@@ -40,6 +40,7 @@ struct QuillApp: App {
 			.task { await GitHubReleases.shared.check(); GitHubReleases.schedule() }
 			.task { await SourceUpdateChecker.check() }
 			.task { await CertificateSync.sync() }
+			.task { await SourceSync.sync() }
 			.task { await RemoteConfig.shared.refresh(force: true) }
 			.onChange(of: scenePhase) { phase in
 				if phase == .background {
@@ -49,6 +50,9 @@ struct QuillApp: App {
 					Task { await GitHubReleases.shared.check(); GitHubReleases.schedule() }
 					Task { await SourceUpdateChecker.check() }
 					Task { await CertificateSync.sync() }
+					Task { await SourceSync.sync() }
+					// A link shared to Quill while it couldn't be opened directly.
+					if let link = ShareInbox.take() { RemoteIPAInstaller.confirmAndStart(link) }
 					Task { await RemoteConfig.shared.refresh() }
 					ClipboardImport.check()
 				}
@@ -165,6 +169,15 @@ struct QuillApp: App {
 
 				return
 			}
+			// A link sent from the share sheet extension.
+			if url.host == "share" {
+				_ = ShareInbox.take()
+				if let value = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "url" })?.value,
+				   let link = URL(string: value) {
+					RemoteIPAInstaller.confirmAndStart(link)
+				}
+				return
+			}
 			// Control Center, Lock Screen and Action button controls
 			if url.host == "import" {
 				NotificationRouter.shared.importIPA = true
@@ -231,7 +244,8 @@ struct QuillApp: App {
 					message: .localized("Do you want to download and install this file?") + "\n\n\(downloadURL)",
 					actions: [
 						UIAlertAction(title: .localized("Install"), style: .default) { _ in
-							_ = DownloadManager.shared.startDownload(from: downloadURL)
+							// Download, sign and open the install sheet, like the message promises.
+							Task { @MainActor in RemoteIPAInstaller.start(downloadURL) }
 						}
 					]
 				)

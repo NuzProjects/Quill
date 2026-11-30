@@ -84,6 +84,30 @@ struct CertificateDaysLeftIntent: AppIntent {
 	}
 }
 
+/// Downloads an IPA from a link, signs it with the selected certificate and opens the install sheet.
+struct InstallIPAFromURLIntent: AppIntent {
+	static let title: LocalizedStringResource = "Install IPA from URL"
+	static let description = IntentDescription("Downloads an IPA from a link, signs it with your selected certificate and signing options, and opens Quill's install sheet. If no certificate works, Quill opens the signing screen instead.")
+	static let openAppWhenRun = true
+
+	@Parameter(title: "IPA Link", description: "A direct https:// link to an .ipa file.")
+	var url: URL
+
+	static var parameterSummary: some ParameterSummary {
+		Summary("Install IPA from \(\.$url)")
+	}
+
+	@MainActor
+	func perform() async throws -> some IntentResult & ProvidesDialog {
+		guard RemoteIPAInstaller.validated(url) != nil else {
+			return .result(dialog: "That isn't a web link. Use a link that starts with https://.")
+		}
+		// Runs in the app so the install sheet can open when it's done.
+		RemoteIPAInstaller.start(url)
+		return .result(dialog: "Downloading \(url.lastPathComponent) in Quill.")
+	}
+}
+
 struct QuillShortcuts: AppShortcutsProvider {
 	static var appShortcuts: [AppShortcut] {
 		AppShortcut(
@@ -98,6 +122,13 @@ struct QuillShortcuts: AppShortcutsProvider {
 			phrases: [
 				"Check for app updates in \(.applicationName)",
 				"Are there updates in \(.applicationName)"
+			]
+		)
+		AppShortcut(
+			intent: InstallIPAFromURLIntent(),
+			phrases: [
+				"Install an IPA from a link with \(.applicationName)",
+				"Install IPA from URL in \(.applicationName)"
 			]
 		)
 		AppShortcut(

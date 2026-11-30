@@ -34,6 +34,11 @@ final class UpdateManager: ObservableObject {
 		return updates[uuid]
 	}
 
+	/// Clears an update once it's been downloaded, so the badge doesn't linger until the next check.
+	func markHandled(_ uuid: String) {
+		updates.removeValue(forKey: uuid)
+	}
+
 	func checkForUpdates(
 		sources: [AltSource],
 		localApps: [AppInfoPresentable]

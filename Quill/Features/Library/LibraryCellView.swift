@@ -7,6 +7,7 @@ struct LibraryCellView: View {
 	@AppStorage("Feather.userTintColor") private var _tintHex: String = "#5B85F0"
 	@ObservedObject private var github = GitHubReleases.shared
 	@ObservedObject private var updateManager = UpdateManager.shared
+	@ObservedObject private var sourceUpdater = SourceAppUpdater.shared
 	@State private var _signedUpdateConfirmation: AppUpdate?
 	@State private var _isSignedUpdateConfirmationPresented = false
 	@State private var _installProblem: InstallProblem?
@@ -147,18 +148,23 @@ struct LibraryCellView: View {
 			isPresented: $_isSignedUpdateConfirmationPresented,
 			titleVisibility: .visible
 		) {
+			if let update = _signedUpdateConfirmation {
+				Button(.localized("Update and Install"), systemImage: "arrow.down.circle") {
+					sourceUpdater.update(update, replacing: app)
+				}
+			}
 			Button(.localized("Install Current Version"), systemImage: "square.and.arrow.down") {
 				_requestInstall(app)
 			}
 			if let update = _signedUpdateConfirmation {
-				Button(.localized("Download Update"), systemImage: "arrow.down.circle") {
+				Button(.localized("Download Only"), systemImage: "tray.and.arrow.down") {
 					_startUpdateDownload(update)
 				}
 			}
 			Button(.localized("Cancel"), role: .cancel) {}
 		} message: {
 			if let update = _signedUpdateConfirmation {
-				Text(verbatim: "\(update.appName) \(update.remoteVersion)")
+				Text(verbatim: "\(update.appName) \(update.remoteVersion)\n\n" + String.localized("Update and Install signs the new version with the same certificate, settings, icon and name, then installs it."))
 			}
 		}
 	}
@@ -255,7 +261,7 @@ extension LibraryCellView {
 					_signedUpdateConfirmation = update
 					_isSignedUpdateConfirmationPresented = true
 				} else {
-					_startUpdateDownload(update)
+					sourceUpdater.update(update, replacing: app)
 				}
 			}
 		}
@@ -305,7 +311,7 @@ extension LibraryCellView {
 					}
 				} else {
 					Button {
-						_startUpdateDownload(update)
+						sourceUpdater.update(update, replacing: app)
 					} label: {
 						FRExpirationPillView(
 							title: .localized("Update"),

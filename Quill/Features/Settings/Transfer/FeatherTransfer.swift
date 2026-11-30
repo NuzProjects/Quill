@@ -1,5 +1,6 @@
 import Foundation
 import CoreData
+import Zip
 
 @MainActor
 enum FeatherTransfer {
@@ -52,11 +53,63 @@ enum FeatherTransfer {
 					let target = folder.appendingPathComponent("Documents/Certificates")
 					try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
 					if FileManager.default.fileExists(atPath: certificates.path) { _ = try TransferFiles.merge(from: certificates, to: target) }
+					// Custom app icons picked when signing are small and part of the person's setup.
+					let looks = documents.appendingPathComponent("Quill/CustomIcons")
+					if FileManager.default.fileExists(atPath: looks.path) {
+						let looksTarget = folder.appendingPathComponent("Documents/Quill/CustomIcons")
+						try FileManager.default.createDirectory(at: looksTarget, withIntermediateDirectories: true)
+						_ = try TransferFiles.merge(from: looks, to: looksTarget)
+					}
 				}
 				return folder
 			} catch { try? FileManager.default.removeItem(at: folder); throw error }
 		}.value
 	}
+	/// A password-protected backup: the same backup folder, zipped and encrypted into one file.
+	static func exportEncrypted(includeApps: Bool, password: String) async throws -> URL {
+		let folder = try await export(includeApps: includeApps)
+		let stamp = Date().formatted(.iso8601.year().month().day())
+		let file = FileManager.default.temporaryDirectory
+			.appendingPathComponent("QuillEncrypted-" + UUID().uuidString.prefix(8), isDirectory: true)
+		return try await Task.detached(priority: .userInitiated) {
+			defer { try? FileManager.default.removeItem(at: folder) }
+			try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+			let zip = file.appendingPathComponent("backup.zip")
+			let output = file.appendingPathComponent("Quill Backup \(stamp).\(BackupCrypto.fileExtension)")
+			do {
+				try await Zip.zipFiles(paths: [folder], zipFilePath: zip, password: nil, compression: .DefaultCompression, progress: nil)
+				defer { try? FileManager.default.removeItem(at: zip) }
+				try BackupCrypto.encrypt(zip, to: output, password: password)
+				return output
+			} catch {
+				try? FileManager.default.removeItem(at: file)
+				throw error
+			}
+		}.value
+	}
+
+	/// Restores a password-protected backup file.
+	static func restoreEncrypted(_ file: URL, password: String) async throws -> Int {
+		let accessed = file.startAccessingSecurityScopedResource()
+		defer { if accessed { file.stopAccessingSecurityScopedResource() } }
+		let work = FileManager.default.temporaryDirectory.appendingPathComponent("QuillRestore-" + UUID().uuidString, isDirectory: true)
+		defer { try? FileManager.default.removeItem(at: work) }
+		let folder: URL = try await Task.detached(priority: .userInitiated) {
+			try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+			let zip = work.appendingPathComponent("backup.zip")
+			try BackupCrypto.decrypt(file, to: zip, password: password)
+			let unpacked = work.appendingPathComponent("Unpacked", isDirectory: true)
+			try Zip.unzipFile(zip, destination: unpacked, overwrite: true, password: nil)
+			try? FileManager.default.removeItem(at: zip)
+			// The zip holds the backup folder itself; find the folder with the manifest.
+			if FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("Manifest.plist").path) { return unpacked }
+			let children = (try? FileManager.default.contentsOfDirectory(at: unpacked, includingPropertiesForKeys: nil)) ?? []
+			guard let match = children.first(where: { FileManager.default.fileExists(atPath: $0.appendingPathComponent("Manifest.plist").path) }) else { throw Failure.invalid }
+			return match
+		}.value
+		return try await restore(folder)
+	}
+
 	static func restore(_ folder: URL) async throws -> Int {
 		guard DownloadManager.shared.downloads.isEmpty else { throw Failure.busy }
 		let accessed = folder.startAccessingSecurityScopedResource()

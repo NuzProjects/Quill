@@ -21,6 +21,7 @@
 		33CF13392DB5ACFB0021D4C5 /* SWCompression in Frameworks */ = {isa = PBXBuildFile; productRef = 33CF13382DB5ACFB0021D4C5 /* SWCompression */; };
 		570920BE2F98A4F0008C4A83 /* Quill.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 570920BD2F98A4F0008C4A83 /* Quill.xcconfig */; };
 		5A1D000000000000000000AB /* QuillWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A1D000000000000000000A1 /* QuillWidgets.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5A1E000000000000000000BB /* QuillShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A1E000000000000000000B1 /* QuillShare.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -30,6 +31,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 5A1D000000000000000000A4;
 			remoteInfo = QuillWidgets;
+		};
+		5A1E000000000000000000BD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3379C1B12DA869A1004372DA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A1E000000000000000000B4;
+			remoteInfo = QuillShare;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -41,6 +49,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				5A1D000000000000000000AB /* QuillWidgets.appex in Embed Foundation Extensions */,
+				5A1E000000000000000000BB /* QuillShare.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -51,6 +60,7 @@
 		3379C1B92DA869A1004372DA /* Quill.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Quill.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		570920BD2F98A4F0008C4A83 /* Quill.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Quill.xcconfig; sourceTree = "<group>"; };
 		5A1D000000000000000000A1 /* QuillWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = QuillWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A1E000000000000000000B1 /* QuillShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = QuillShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -68,6 +78,13 @@
 				Info.plist,
 			);
 			target = 5A1D000000000000000000A4 /* QuillWidgets */;
+		};
+		5A1E000000000000000000B3 /* Exceptions for "QuillShare" folder in "QuillShare" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5A1E000000000000000000B4 /* QuillShare */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -99,6 +116,14 @@
 			path = QuillWidgets;
 			sourceTree = "<group>";
 		};
+		5A1E000000000000000000B2 /* QuillShare */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5A1E000000000000000000B3 /* Exceptions for "QuillShare" folder in "QuillShare" target */,
+			);
+			path = QuillShare;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -128,6 +153,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1E000000000000000000B6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -143,6 +175,7 @@
 			children = (
 				3379C1BB2DA869A1004372DA /* Quill */,
 				5A1D000000000000000000A2 /* QuillWidgets */,
+				5A1E000000000000000000B2 /* QuillShare */,
 				3371F7302DA9ECDD00281AC6 /* Frameworks */,
 				3379C1BA2DA869A1004372DA /* Products */,
 				570920BD2F98A4F0008C4A83 /* Quill.xcconfig */,
@@ -154,6 +187,7 @@
 			children = (
 				3379C1B92DA869A1004372DA /* Quill.app */,
 				5A1D000000000000000000A1 /* QuillWidgets.appex */,
+				5A1E000000000000000000B1 /* QuillShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -174,6 +208,7 @@
 			);
 			dependencies = (
 				5A1D000000000000000000AE /* PBXTargetDependency */,
+				5A1E000000000000000000BE /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3379C1BB2DA869A1004372DA /* Quill */,
@@ -219,6 +254,28 @@
 			productReference = 5A1D000000000000000000A1 /* QuillWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		5A1E000000000000000000B4 /* QuillShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A1E000000000000000000B8 /* Build configuration list for PBXNativeTarget "QuillShare" */;
+			buildPhases = (
+				5A1E000000000000000000B5 /* Sources */,
+				5A1E000000000000000000B6 /* Frameworks */,
+				5A1E000000000000000000B7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5A1E000000000000000000B2 /* QuillShare */,
+			);
+			name = QuillShare;
+			packageProductDependencies = (
+			);
+			productName = QuillShare;
+			productReference = 5A1E000000000000000000B1 /* QuillShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -234,6 +291,9 @@
 						LastSwiftMigration = 1620;
 					};
 					5A1D000000000000000000A4 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					5A1E000000000000000000B4 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -275,6 +335,7 @@
 			targets = (
 				3379C1B82DA869A1004372DA /* Quill */,
 				5A1D000000000000000000A4 /* QuillWidgets */,
+				5A1E000000000000000000B4 /* QuillShare */,
 			);
 		};
 /* End PBXProject section */
@@ -289,6 +350,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5A1D000000000000000000A7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A1E000000000000000000B7 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -312,6 +380,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1E000000000000000000B5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -320,6 +395,12 @@
 			platformFilter = ios;
 			target = 5A1D000000000000000000A4 /* QuillWidgets */;
 			targetProxy = 5A1D000000000000000000AD /* PBXContainerItemProxy */;
+		};
+		5A1E000000000000000000BE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = 5A1E000000000000000000B4 /* QuillShare */;
+			targetProxy = 5A1E000000000000000000BD /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -640,6 +721,72 @@
 			};
 			name = Release;
 		};
+		5A1E000000000000000000B9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 570920BD2F98A4F0008C4A83 /* Quill.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = QuillShare/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Quill;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(QUILL_PROJECT_VERSION)-debug";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUILL_PRODUCT_BUNDLE_IDENTIFIER)$(QUILL_DISAMBIGUATOR).Share";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5A1E000000000000000000BA /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 570920BD2F98A4F0008C4A83 /* Quill.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = QuillShare/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Quill;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(QUILL_PROJECT_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(QUILL_PRODUCT_BUNDLE_IDENTIFIER).Share";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -666,6 +813,15 @@
 			buildConfigurations = (
 				5A1D000000000000000000A9 /* Debug */,
 				5A1D000000000000000000AA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A1E000000000000000000B8 /* Build configuration list for PBXNativeTarget "QuillShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A1E000000000000000000B9 /* Debug */,
+				5A1E000000000000000000BA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
