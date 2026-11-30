@@ -4,7 +4,7 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
-## Unreleased
+## 1.4.0 Beta 4 (pre-release) - 2026-11-30
 
 ### New
 - Update and Install: one tap downloads a source app's update, signs it with the same certificate, settings, icon and name, and installs it. If that certificate was revoked or expired, Quill uses your selected one
@@ -19,7 +19,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - GitHub updates keep the custom icon you picked for the app
 - Updating an unsigned app replaces the old copy instead of leaving a duplicate with an update badge
 
-## 1.4.0 Beta 3 (pre-release) - 2026-11-25
+## [1.4.0 Beta 3](https://github.com/NuzProjects/Quill/releases/tag/v1.4.0-beta3-build182) (pre-release) - 2026-11-25
 
 ### New
 - Inspect App: see what's inside an app before you sign it, including its permissions, frameworks, tweaks, extensions and size
