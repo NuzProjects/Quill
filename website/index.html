@@ -389,6 +389,17 @@ footer a:hover { color: var(--text); }
   .cta p { font-size: 17px; }
   footer { flex-direction: column; align-items: center; text-align: center; padding-bottom: max(40px, env(safe-area-inset-bottom)); }
 }
+.release { max-width: 720px; margin: 48px auto 0; background: var(--soft); border-radius: 20px; padding: 28px; }
+.release ul { list-style: none; display: grid; gap: 14px; }
+.release li, .release p { color: var(--text-2); font-size: 16px; line-height: 1.5; }
+.release strong { color: var(--text); font-weight: 600; }
+.release p { margin-top: 20px; }
+.release code { font-size: 0.92em; overflow-wrap: anywhere; }
+@media (min-width: 821px) {
+  #features .features { grid-template-columns: repeat(6, 1fr); }
+  #features .card { grid-column: span 2; }
+  #features .card:nth-child(9) { grid-column: 2 / span 2; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -469,6 +480,40 @@ footer a:hover { color: var(--text); }
       <article class="card reveal"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" aria-hidden="true" viewBox="0 0 24 24"><g fill="currentColor"><path d="M4.979 9.685C2.993 8.891 2 8.494 2 8s.993-.89 2.979-1.685l2.808-1.123C9.773 4.397 10.767 4 12 4s2.227.397 4.213 1.192l2.808 1.123C21.007 7.109 22 7.506 22 8s-.993.89-2.979 1.685l-2.808 1.124C14.227 11.603 13.233 12 12 12s-2.227-.397-4.213-1.191z"/><path fill-rule="evenodd" d="M2 8c0 .494.993.89 2.979 1.685l2.808 1.124C9.773 11.603 10.767 12 12 12s2.227-.397 4.213-1.191l2.808-1.124C21.007 8.891 22 8.494 22 8s-.993-.89-2.979-1.685l-2.808-1.123C14.227 4.397 13.233 4 12 4s-2.227.397-4.213 1.192L4.98 6.315C2.993 7.109 2 7.506 2 8" clip-rule="evenodd"/><path d="m5.766 10l-.787.315C2.993 11.109 2 11.507 2 12s.993.89 2.979 1.685l2.808 1.124C9.773 15.603 10.767 16 12 16s2.227-.397 4.213-1.191l2.808-1.124C21.007 12.891 22 12.493 22 12s-.993-.89-2.979-1.685L18.234 10l-2.021.809C14.227 11.603 13.233 12 12 12s-2.227-.397-4.213-1.191z" opacity=".7"/><path d="m5.766 14l-.787.315C2.993 15.109 2 15.507 2 16s.993.89 2.979 1.685l2.808 1.124C9.773 19.603 10.767 20 12 20s2.227-.397 4.213-1.192l2.808-1.123C21.007 16.891 22 16.494 22 16c0-.493-.993-.89-2.979-1.685L18.234 14l-2.021.809C14.227 15.603 13.233 16 12 16s-2.227-.397-4.213-1.191z" opacity=".4"/></g></svg></div><h3>Sources</h3><p>Browse AltStore sources, preview them before adding, or install straight from GitHub releases.</p></article>
       <article class="card reveal" style="--d:.06s"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" aria-hidden="true" viewBox="0 0 24 24"><g fill="currentColor"><path d="M20.849 8.713a3.932 3.932 0 0 0-5.562-5.561l-.887.887l.038.111a8.75 8.75 0 0 0 2.093 3.32a8.75 8.75 0 0 0 3.43 2.13z" opacity=".5"/><path d="m14.439 4l-.039.038l.038.112a8.75 8.75 0 0 0 2.093 3.32a8.75 8.75 0 0 0 3.43 2.13l-8.56 8.56c-.578.577-.867.866-1.185 1.114a6.6 6.6 0 0 1-1.211.748c-.364.174-.751.303-1.526.561l-4.083 1.361a1.06 1.06 0 0 1-1.342-1.341l1.362-4.084c.258-.774.387-1.161.56-1.525q.309-.646.749-1.212c.248-.318.537-.606 1.114-1.183z"/></g></svg></div><h3>Signing Options</h3><p>Change names, icons and bundle IDs, add Files support, inject tweaks and patch for Liquid Glass.</p></article>
       <article class="card reveal" style="--d:.12s"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" aria-hidden="true" viewBox="0 0 24 24"><g fill="currentColor"><path d="M6.5 18v-.09c0-.865 0-1.659.087-2.304c.095-.711.32-1.463.938-2.08c.618-.619 1.37-.844 2.08-.94c.646-.086 1.44-.086 2.306-.086h.178c.866 0 1.66 0 2.305.087c.711.095 1.463.32 2.08.938c.619.618.844 1.37.94 2.08c.085.637.086 1.416.086 2.267c2.573-.55 4.5-2.812 4.5-5.52c0-2.47-1.607-4.572-3.845-5.337C17.837 4.194 15.415 2 12.476 2C9.32 2 6.762 4.528 6.762 7.647c0 .69.125 1.35.354 1.962a4.4 4.4 0 0 0-.83-.08C3.919 9.53 2 11.426 2 13.765S3.919 18 6.286 18z" opacity=".5"/><path fill-rule="evenodd" d="M12 22c-1.886 0-2.828 0-3.414-.586S8 19.886 8 18s0-2.828.586-3.414S10.114 14 12 14s2.828 0 3.414.586S16 16.114 16 18s0 2.828-.586 3.414S13.886 22 12 22m2.25-4.862a.667.667 0 0 0-.944-.943l-2.195 2.195l-.417-.417a.667.667 0 0 0-.943.943l.889.889c.26.26.682.26.942 0z" clip-rule="evenodd"/></g></svg></div><h3>Backup &amp; Transfer</h3><p>Back up apps, certificates, sources and settings, and restore them on another device.</p></article>
+      <article class="card reveal"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg></div><h3>Updates that just work</h3><p>One tap downloads an update, signs it again and installs it, keeping your custom icon and name.</p></article>
+      <article class="card reveal" style="--d:.06s"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></div><h3>Install from anywhere</h3><p>Share an IPA link from Safari, Discord or Messages, open an install link, or use Shortcuts.</p></article>
+      <article class="card reveal"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11l2 2 4-4"/></svg></div><h3>Know before you sign</h3><p>See whether an app will run on your device, and spot injected or missing libraries first.</p></article>
+      <article class="card reveal" style="--d:.06s"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>Your setup, safe</h3><p>Protect backups with a password, and keep your sources in sync through iCloud.</p></article>
+    </div>
+  </section>
+
+  <section id="whats-new" class="block wrap">
+    <h2 class="title reveal">What's new</h2>
+    <div class="release reveal">
+      <ul>
+        <li><strong>One-tap Update and Install.</strong> Updates for apps from your sources download, sign again and install in a single tap, and keep your custom icon and name.</li>
+        <li><strong>Install IPA from URL.</strong> A new Shortcuts action that also handles <code>itms-services</code> links.</li>
+        <li><strong>Share to Quill.</strong> Share an IPA link from Safari, Discord or Messages and Quill installs it, after asking once.</li>
+        <li><strong>Clearer install errors.</strong> Install failures come with a plain explanation and a fix.</li>
+        <li><strong>Will it run here?</strong> The app inspector gives a verdict before you sign, and flags injected or missing libraries.</li>
+        <li><strong>Encrypted backups.</strong> Back up with a password, and sync your sources through iCloud.</li>
+        <li><strong>Fixes.</strong> GitHub updates keep your custom icon, updating an unsigned app no longer leaves a duplicate, and <code>quill://</code> install links install the app instead of only downloading it.</li>
+      </ul>
+      <p><a href="https://github.com/NuzProjects/Quill/blob/main/CHANGELOG.md">Full changelog</a></p>
+    </div>
+  </section>
+
+  <section id="shortcuts" class="block wrap">
+    <h2 class="title reveal">Works with Shortcuts</h2>
+    <p class="sub reveal">Use Quill from Siri and the Shortcuts app.</p>
+    <div class="release reveal">
+      <ul>
+        <li><strong>Sign Latest Import.</strong> Signs the app you imported last.</li>
+        <li><strong>Check for App Updates.</strong> Looks for newer versions of your apps.</li>
+        <li><strong>Days Left on Certificate.</strong> Tells you when your certificate runs out.</li>
+        <li><strong>Install IPA from URL.</strong> Downloads an IPA, signs it with your selected certificate and opens the install sheet.</li>
+      </ul>
+      <p><strong>Example:</strong> in the Shortcuts app, add <em>Install IPA from URL</em>, set IPA Link to a direct link such as <code>https://example.com/MyApp.ipa</code>, then run the shortcut. If no certificate works, Quill opens the signing screen instead.</p>
     </div>
   </section>
 
