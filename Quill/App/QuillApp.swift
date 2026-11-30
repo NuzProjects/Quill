@@ -51,6 +51,8 @@ struct QuillApp: App {
 					Task { await SourceUpdateChecker.check() }
 					Task { await CertificateSync.sync() }
 					Task { await SourceSync.sync() }
+					// A link shared to Quill while it couldn't be opened directly.
+					if let link = ShareInbox.take() { RemoteIPAInstaller.confirmAndStart(link) }
 					Task { await RemoteConfig.shared.refresh() }
 					ClipboardImport.check()
 				}
@@ -165,6 +167,15 @@ struct QuillApp: App {
 					]
 				)
 
+				return
+			}
+			// A link sent from the share sheet extension.
+			if url.host == "share" {
+				_ = ShareInbox.take()
+				if let value = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "url" })?.value,
+				   let link = URL(string: value) {
+					RemoteIPAInstaller.confirmAndStart(link)
+				}
 				return
 			}
 			// Control Center, Lock Screen and Action button controls

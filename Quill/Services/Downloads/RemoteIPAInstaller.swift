@@ -10,6 +10,7 @@ enum RemoteIPAInstaller {
 		case notALink
 		case download(Int)
 		case notAnIPA
+		case badInstallLink
 
 		var errorDescription: String? {
 			switch self {
@@ -18,14 +19,56 @@ enum RemoteIPAInstaller {
 			case .download(401), .download(403): return .localized("The website refused the download. The link may need you to sign in, or it may have expired.")
 			case .download(let code): return String(format: .localized("Couldn't download the file (error %ld). Check the link and try again."), code)
 			case .notAnIPA: return .localized("That link didn't give Quill an app. Make sure it goes straight to an .ipa file, not a web page about it.")
+			case .badInstallLink: return .localized("Quill couldn't read that install link. Ask for a direct link to the .ipa file instead.")
 			}
 		}
 	}
 
-	/// Accepts http(s) links only.
+	/// Accepts http(s) links and itms-services install links.
 	static func validated(_ url: URL) -> URL? {
-		guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http", url.host != nil else { return nil }
+		guard let scheme = url.scheme?.lowercased() else { return nil }
+		if scheme == "itms-services" { return url }
+		guard scheme == "https" || scheme == "http", url.host != nil else { return nil }
 		return url
+	}
+
+	/// An itms-services link points at a manifest that names the IPA; anything else is used as is.
+	static func resolve(_ url: URL) async throws -> URL {
+		guard url.scheme?.lowercased() == "itms-services" else { return url }
+		guard
+			let value = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "url" })?.value,
+			let manifestURL = URL(string: value), manifestURL.scheme?.lowercased() == "https"
+		else { throw Failure.badInstallLink }
+		var request = URLRequest(url: manifestURL)
+		request.timeoutInterval = 30
+		let (data, response) = try await URLSession.shared.data(for: request)
+		if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { throw Failure.download(http.statusCode) }
+		guard
+			let manifest = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+			let items = manifest["items"] as? [[String: Any]],
+			let assets = items.first?["assets"] as? [[String: Any]],
+			let link = assets.first(where: { $0["kind"] as? String == "software-package" })?["url"] as? String,
+			let ipa = URL(string: link), validated(ipa) != nil, ipa.scheme?.lowercased() != "itms-services"
+		else { throw Failure.badInstallLink }
+		return ipa
+	}
+
+	private static var _lastOffer: (url: URL, date: Date)?
+
+	/// Asks before installing a link that came from outside Quill (the share sheet or a quill:// link).
+	static func confirmAndStart(_ url: URL) {
+		guard validated(url) != nil else { return }
+		if let last = _lastOffer, last.url == url, Date().timeIntervalSince(last.date) < 60 { return }
+		_lastOffer = (url, Date())
+		UIAlertController.showAlertWithCancel(
+			title: .localized("Install This App?"),
+			message: .localized("Quill will download this file, sign it with your selected certificate and install it. Only install apps you trust.") + "\n\n\(url.absoluteString)",
+			actions: [
+				UIAlertAction(title: .localized("Install"), style: .default) { _ in
+					Task { @MainActor in start(url) }
+				}
+			]
+		)
 	}
 
 	/// Runs the whole flow and reports failures in an alert.
@@ -43,7 +86,8 @@ enum RemoteIPAInstaller {
 	/// Returns the imported app's name.
 	@discardableResult
 	static func install(from url: URL) async throws -> String {
-		guard let url = validated(url) else { throw Failure.notALink }
+		guard let link = validated(url) else { throw Failure.notALink }
+		let url = try await resolve(link)
 
 		let progressID = ImportProgress.shared.begin(url.lastPathComponent)
 		var importSucceeded = false
