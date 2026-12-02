@@ -118,7 +118,6 @@ enum AppInspector {
 			}
 			.sorted()
 
-		// Frameworks and dylibs
 		let frameworksDir = bundle.appendingPathComponent("Frameworks")
 		result.frameworks = ((try? fm.contentsOfDirectory(at: frameworksDir, includingPropertiesForKeys: nil)) ?? [])
 			.map { url in
@@ -288,7 +287,6 @@ enum AppInspector {
 		}
 	}
 
-	/// Total size of a file or folder on disk.
 	static func size(of url: URL) -> Int64 {
 		let fm = FileManager.default
 		var isDirectory: ObjCBool = false

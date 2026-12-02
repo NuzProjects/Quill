@@ -1,9 +1,4 @@
-//
-//  default.xcconfig
-//  Ventrica
-//
-//  Created by samsam on 2/5/26.
-//
+// Created by samsam on 2/5/26.
 
 QUILL_PROJECT_VERSION=1.4.0
 QUILL_VERSION_LABEL=1.4.0 Beta 4
