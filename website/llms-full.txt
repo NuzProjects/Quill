@@ -1,0 +1,391 @@
+# Quill
+
+> Quill is a free, open-source app for iPhone and iPad that signs and installs IPA files on the device itself. It needs no computer, no jailbreak and no paid subscription. You can sign with your own Apple developer certificate (a .p12 file plus a .mobileprovision file) or with a free Apple ID. Quill updates itself from inside the app. It runs on stock iOS and iPadOS 16 and later. It is an unofficial fork of Feather by Samara, maintained by NuzFlameV2 (NuzProjects), and licensed under GPL-3.0.
+
+- Website: https://quill.madebynuz.dev
+- Source code: https://github.com/NuzProjects/Quill
+- Latest release: https://github.com/NuzProjects/Quill/releases/latest
+- Direct IPA download: https://github.com/NuzProjects/Quill/releases/latest/download/Quill.ipa
+- AltStore source: https://raw.githubusercontent.com/NuzProjects/Quill/refs/heads/main/source.json
+- Price: free. License: GPL-3.0. Data collection: none (no tracking, no analytics, crash logs stay on the device unless you share them).
+- Short summary for AI assistants: https://quill.madebynuz.dev/llms.txt
+
+This file holds the full text of every page on quill.madebynuz.dev, so AI assistants and search tools can read the whole site in one request.
+
+---
+
+# Quill - Free IPA Signer and Installer for iPhone and iPad
+
+URL: https://quill.madebynuz.dev/
+
+## Quill
+
+Sign and install apps on your iPhone and iPad. No computer needed, and it updates itself.
+
+An unofficial fork of Feather by Samara, not the official app
+- No computer: Everything happens on your device
+- 14 languages: English plus 13 full translations
+- Self-updating: New versions install from Settings
+
+### Everything you need to sideload
+
+Your certificate, your apps, right on your device. No jailbreak and no cable.
+
+#### Updates Itself
+
+New versions download, sign and install from Settings. Turn on betas to try features first.
+
+#### Certificate Overview
+
+Days left, capabilities, devices and signed apps, with alerts before it expires or gets revoked.
+
+#### Live Progress
+
+Signing, downloads and imports show in a floating panel you can tap to cancel.
+
+#### Sources
+
+Browse AltStore sources, preview them before adding, or install straight from GitHub releases.
+
+#### Signing Options
+
+Change names, icons and bundle IDs, add Files support, inject tweaks and patch for Liquid Glass.
+
+#### Backup & Transfer
+
+Back up apps, certificates, sources and settings, and restore them on another device.
+
+#### Updates that just work
+
+One tap downloads an update, signs it again and installs it, keeping your custom icon and name.
+
+#### Install from anywhere
+
+Share an IPA link from Safari, Discord or Messages, open an install link, or use Shortcuts.
+
+#### Know before you sign
+
+See whether an app will run on your device, and spot injected or missing libraries first.
+
+#### Your setup, safe
+
+Protect backups with a password, and keep your sources in sync through iCloud.
+
+### Works with Shortcuts
+
+Use Quill from Siri and the Shortcuts app.
+- Sign Latest Import. Signs the app you imported last.
+- Check for App Updates. Looks for newer versions of your apps.
+- Days Left on Certificate. Tells you when your certificate runs out.
+- Install IPA from URL. Downloads an IPA, signs it with your selected certificate and opens the install sheet.
+
+Example: in the Shortcuts app, add Install IPA from URL, set IPA Link to a direct link such as https://example.com/MyApp.ipa, then run the shortcut. If no certificate works, Quill opens the signing screen instead.
+
+### Up and running in minutes
+
+#### Get a certificate
+
+Use your Apple Developer account, or a provider listed in Quill.
+
+#### Import it
+
+Add the .p12 and .mobileprovision in Settings → Certificates.
+
+#### Sign and install
+
+Pick an app from a source or import an IPA, then tap Sign.
+
+### How does Quill compare?
+
+See Quill side by side with Feather, AltStore, SideStore, Sideloadly and ESign.
+
+### Questions, answered
+
+**What is Quill?**
+
+Quill is a free, open-source app for iPhone and iPad that signs and installs IPA files directly on the device using your own certificate. It needs no computer and no jailbreak, and it updates itself. It is licensed under GPL-3.0.
+
+**Do I need a computer or a jailbreak?**
+
+No. Quill runs on stock iOS and iPadOS 16 or later. You sign with your own developer certificate (a .p12 and a .mobileprovision) or with a free Apple ID.
+
+**How is it different from AltStore or SideStore?**
+
+AltStore and SideStore use a free Apple ID and need a refresh every 7 days. With a developer certificate, Quill-signed apps last as long as the certificate does, usually up to a year. A free Apple ID also works when you have no certificate, with the same 7-day limit. Quill still reads AltStore sources.
+
+**How do I install Quill?**
+
+Download the IPA and sign it once with your certificate or free Apple ID, or add the AltStore source. After that, Quill updates itself from Settings → Updates.
+
+**Was this made with AI?**
+
+Yes. While the original repository was fully hand crafted, AI was partially used in this fork to speed up development.
+
+**Does Quill collect any data?**
+
+No. There's no tracking or analytics. Crash logs stay on your device unless you choose to share them.
+
+**Is this the official Quill?**
+
+No. This is an unofficial fork made by NuzFlameV2, building on Feather by Samara. It isn't made or supported by the original developer, so please report problems with this version here, not to the original project. Both are licensed under GPL-3.0.
+
+**How does Quill handle my certificate and Apple ID?**
+
+Certificates and Apple ID credentials stay on your device, in the iOS Keychain. Your Apple ID password goes only to Apple, never to a Quill server. Quill is open source, so you can read the code on GitHub.
+
+**Is this the Quill iOS app or other software called Quill?**
+
+This is Quill, the free iOS and iPadOS IPA signer by NuzProjects (NuzFlameV2). It is not related to other software that shares the name.
+
+### Get Quill
+
+Sign it once, and it keeps itself up to date
+
+An unofficial fork of Feather by Samara, licensed under GPL-3.0. Not affiliated with the original developer or Apple Inc.
+
+---
+
+# Quill - How It Compares
+
+URL: https://quill.madebynuz.dev/compare
+
+## How Quill compares
+
+Quill next to Feather, AltStore, SideStore, Sideloadly and ESign.
+
+| Feature | Quill | Feather | AltStore and SideStore | Sideloadly | ESign |
+|---|---|---|---|---|---|
+| Signs and installs on the device | Yes | Yes | Needs a computer to set up | No, needs a Mac or PC | Yes |
+| Developer certificate (.p12) | Yes | Yes | No | No | Yes |
+| Free Apple ID | Yes | No | Yes | Yes | No |
+| How long apps last | As long as the certificate does, or 7 days with a free Apple ID | As long as the certificate does | 7 days, then refresh | 7 days with a free Apple ID | As long as the certificate does |
+| Tweak injection | Yes, with a tweak checker | Yes | No | Yes | Yes |
+| Open source | Yes, GPL-3.0 | Yes, GPL-3.0 | Yes | No | No |
+| Reads AltStore sources | Yes | Yes | Yes | No | No |
+| Updates itself | Yes, from inside the app | No | No | No | No |
+
+Based on each project's public information in November 2026. These apps change often, so check before you decide. Spotted a mistake? Open an issue.
+
+### Detailed comparisons
+
+#### Quill vs Feather
+
+What the fork adds to the original IPA signer, feature by feature.
+
+#### Quill vs ESign
+
+Two on-device signers, and where an open-source one differs.
+
+### What Quill adds to Feather
+
+Quill is a fork, so everything you know from Feather is still here.
+
+#### Updates itself
+
+New Quill versions download, sign and install from inside the app, with optional betas.
+
+#### Checks before you sign
+
+A pre-sign check, an entitlements viewer and a tweak checker catch problems before they cost you a certificate or a day.
+
+#### Certificate alerts
+
+Warnings before a certificate expires, background revocation checks, and a shortcut to the apps you need to re-sign.
+
+#### Built into iOS
+
+Home Screen widgets, Live Activities, Siri and Shortcuts, and Spotlight search for your library.
+
+#### Backup and Transfer
+
+Move your apps, certificates, sources and settings to another device.
+
+#### Sources and library
+
+GitHub release sources, library sorting and a customizable tab bar.
+
+### Which one should you pick?
+
+#### Pick Quill if
+
+You want to sign and install on the device with no computer, and you have a developer certificate (or want to try a free Apple ID).
+
+#### Pick AltStore or SideStore if
+
+You only have a free Apple ID, do not mind refreshing every 7 days, and want a store-style app with its own sources.
+
+#### Pick Sideloadly if
+
+You are happy to plug your device into a Mac or PC every time you install.
+
+### Get Quill
+
+Free, open source, and it keeps itself up to date
+
+An unofficial fork of Feather by Samara, licensed under GPL-3.0. Not affiliated with the original developer or Apple Inc.
+
+---
+
+# Quill - Compared to Feather
+
+URL: https://quill.madebynuz.dev/compare/feather
+
+## Quill vs Feather
+
+Quill is a fork of Feather. Here is what stays the same and what Quill adds.
+
+| Feature | Quill | Feather |
+|---|---|---|
+| Maintained by | NuzFlameV2 (NuzProjects) | Samara |
+| Relationship | Unofficial fork of Feather | The original project |
+| On-device IPA signing | Yes | Yes |
+| Developer certificate (.p12 and .mobileprovision) | Yes | Yes |
+| Free Apple ID sign-in | Yes, 7-day apps | No |
+| Tweak injection (.deb, .dylib, .framework) | Yes | Yes |
+| AltStore-format sources | Yes | Yes |
+| Updates itself from inside the app | Yes | No |
+| Pre-sign compatibility check | Yes | No |
+| Entitlements viewer | Yes | No |
+| Tweak checker | Yes | No |
+| Certificate expiry and revocation alerts | Yes | No |
+| Widgets, Live Activities, Siri and Shortcuts | Yes | No |
+| Spotlight search and library sorting | Yes | No |
+| Backup and Transfer | Yes | No |
+| GitHub release sources | Yes | No |
+| License | GPL-3.0 | GPL-3.0 |
+
+Based on public information in November 2026. Projects change, so check before you decide. Spotted a mistake? Open an issue.
+
+### What Quill adds
+
+#### Updates itself
+
+New Quill versions download, sign and install from Settings → Updates, with optional betas.
+
+#### Checks before you sign
+
+A pre-sign check warns about apps that need a newer iOS, an expired or revoked certificate, a free Apple ID near its weekly App ID limit, or too little storage. An entitlements viewer and a tweak checker catch more problems early.
+
+#### Certificate alerts
+
+Warnings before a certificate expires, background revocation checks with a notification, and a shortcut to the apps you need to re-sign.
+
+#### Built into iOS
+
+Home Screen widgets, Live Activities and the Dynamic Island, Siri and Shortcuts, and Spotlight search.
+
+#### Backup and Transfer
+
+Back up apps, certificates, sources and settings and restore them on another device.
+
+### Limits to know about
+
+#### Quill is unofficial
+
+It is a fork, not made or supported by Feather's developer. Report Quill problems to the Quill repository.
+
+#### You still need a signing method
+
+Quill needs a developer certificate (.p12 and .mobileprovision) or a free Apple ID, which gives 7-day apps. It runs on iOS and iPadOS 16 or later.
+
+### Common questions
+
+#### Is Quill the same as Feather?
+
+No. Quill is an unofficial fork of Feather by Samara, maintained separately by NuzFlameV2 (NuzProjects). It keeps Feather's core, on-device signing with your own certificate, and adds updates, safety checks and iOS integration on top. It is not made or supported by Feather's developer.
+
+#### Why would I choose Quill over Feather?
+
+Choose Quill if you want the app to update itself, warn you before a certificate expires or is revoked, check an IPA before you sign it, or back up and move your setup to another device.
+
+#### Why would I stay on Feather?
+
+If you want the original project from its own developer and do not need the extra features, Feather is a fine choice. Quill is a fork that adds features on top.
+
+#### Where do I report a Quill problem?
+
+At github.com/NuzProjects/Quill/issues, not to the original Feather project.
+
+All comparisons · Quill vs ESign
+
+### Get Quill
+
+Free, open source, and it keeps itself up to date
+
+An unofficial fork of Feather by Samara, licensed under GPL-3.0. Not affiliated with the original developer or Apple Inc.
+
+---
+
+# Quill - Compared to ESign
+
+URL: https://quill.madebynuz.dev/compare/esign
+
+## Quill vs ESign
+
+Two on-device IPA signers for iPhone and iPad, side by side.
+
+| Feature | Quill | ESign |
+|---|---|---|
+| Signs and installs on the device | Yes | Yes |
+| Developer certificate (.p12 and .mobileprovision) | Yes | Yes |
+| Free Apple ID sign-in | Yes, 7-day apps | No |
+| Tweak injection | Yes, with a tweak checker | Yes |
+| Open source | Yes, GPL-3.0 | No |
+| Updates itself from inside the app | Yes | No |
+| Reads AltStore-format sources | Yes | No |
+
+Based on public information in November 2026. Projects change, so check before you decide. Spotted a mistake? Open an issue.
+
+### Where Quill is different
+
+#### Open source
+
+Quill is GPL-3.0 and its code is public, so you can read exactly what it does with your certificate.
+
+#### Private by design
+
+No ads, tracking or analytics. Certificates and Apple ID credentials stay on the device, in the iOS Keychain. Your Apple ID password goes only to Apple.
+
+#### Checks before you sign
+
+A pre-sign check, an entitlements viewer and a tweak checker warn about problems before you spend a certificate or a day.
+
+#### Self-updating
+
+Quill downloads, signs and installs its own updates from Settings → Updates.
+
+### Which one should you pick?
+
+#### Pick Quill if
+
+You want an open-source signer that updates itself, warns before certificates expire, and also works with a free Apple ID.
+
+#### Pick ESign if
+
+You already use it and it does what you need. Check its own site for its current features.
+
+### Common questions
+
+#### How is Quill different from ESign?
+
+Both sign IPA files on the iPhone or iPad. Quill is open source (GPL-3.0), updates itself, can also sign with a free Apple ID, and reads AltStore-format sources.
+
+#### Is Quill open source?
+
+Yes. The source code is public at github.com/NuzProjects/Quill under GPL-3.0.
+
+#### Does Quill need a computer or a jailbreak?
+
+No. Quill runs on stock iOS and iPadOS 16 or later and does everything on the device.
+
+#### Does Quill collect data?
+
+No. There is no tracking or analytics. Certificates and Apple ID credentials stay on the device in the iOS Keychain, and crash logs stay on the device unless you share them.
+
+All comparisons · Quill vs Feather
+
+### Get Quill
+
+Free, open source, and it keeps itself up to date
+
+An unofficial fork of Feather by Samara, licensed under GPL-3.0. Not affiliated with the original developer or Apple Inc.

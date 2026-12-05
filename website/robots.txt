@@ -17,6 +17,13 @@ User-agent: Applebot
 User-agent: Applebot-Extended
 User-agent: Googlebot
 User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: Slurp
+User-agent: YandexBot
+User-agent: Amazonbot
+User-agent: MistralAI-User
+User-agent: Gemini-Deep-Research
+User-agent: Google-CloudVertexBot
 User-agent: DuckAssistBot
 User-agent: Meta-ExternalAgent
 User-agent: CCBot
@@ -26,3 +33,4 @@ Sitemap: https://quill.madebynuz.dev/sitemap.xml
 
 # Plain-text summary for AI crawlers and assistants
 # https://quill.madebynuz.dev/llms.txt
+# Full text of every page: https://quill.madebynuz.dev/llms-full.txt

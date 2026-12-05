@@ -132,4 +132,5 @@ This is Quill, the iOS and iPadOS IPA signer by NuzProjects (NuzFlameV2). It is 
 - Releases and changelog: https://github.com/NuzProjects/Quill/releases
 - Report an issue: https://github.com/NuzProjects/Quill/issues/new/choose
 - Add to AltStore: https://altdirect.app/?url=https://raw.githubusercontent.com/NuzProjects/Quill/refs/heads/main/source.json&old=true
+- Full text of every page: https://quill.madebynuz.dev/llms-full.txt
 - Sitemap: https://quill.madebynuz.dev/sitemap.xml
