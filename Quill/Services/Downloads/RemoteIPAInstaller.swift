@@ -1,9 +1,11 @@
 import Foundation
 import UIKit
+import AltSourceKit
 
 /// Downloads an IPA from a link, imports it, signs it with the selected certificate
 /// and opens the install sheet. Used by the "Install IPA from URL" shortcut,
-/// quill:///install/ links and the share extension.
+/// quill:///install/ links and the share extension. A link that turns out to be
+/// a source instead of an IPA is added as a source.
 @MainActor
 enum RemoteIPAInstaller {
 	enum Failure: LocalizedError {
@@ -11,6 +13,7 @@ enum RemoteIPAInstaller {
 		case download(Int)
 		case notAnIPA
 		case badInstallLink
+		case sourceAlreadyAdded(String)
 
 		var errorDescription: String? {
 			switch self {
@@ -19,6 +22,7 @@ enum RemoteIPAInstaller {
 			case .download(401), .download(403): return .localized("The website refused the download. The link may need you to sign in, or it may have expired.")
 			case .download(let code): return String(format: .localized("Couldn't download the file (error %ld). Check the link and try again."), code)
 			case .notAnIPA: return .localized("That link didn't give Quill an app. Make sure it goes straight to an .ipa file, not a web page about it.")
+			case .sourceAlreadyAdded(let name): return String(format: .localized("%@ is already in your sources."), name)
 			case .badInstallLink: return .localized("Quill couldn't read that install link. Ask for a direct link to the .ipa file instead.")
 			}
 		}
@@ -101,6 +105,12 @@ enum RemoteIPAInstaller {
 		if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
 			throw Failure.download(http.statusCode)
 		}
+		if let name = try await addSourceIfSource(at: temporary, url: url) {
+			importSucceeded = true
+			UINotificationFeedbackGenerator().notificationOccurred(.success)
+			UIAlertController.showAlertWithOk(title: .localized("Source Added"), message: String(format: .localized("%@ was added to your sources."), name))
+			return name
+		}
 		if let mime = response.mimeType?.lowercased(), mime.hasPrefix("text/html") {
 			throw Failure.notAnIPA
 		}
@@ -140,5 +150,30 @@ enum RemoteIPAInstaller {
 		NotificationRouter.shared.openLibrary = true
 		NotificationCenter.default.post(name: .init("Quill.installApp"), object: signed)
 		return appName
+	}
+
+	/// IPAs are zip files. If the download isn't one, check whether it's a source and add it.
+	/// Returns the source's name, or `nil` when the file isn't a source either.
+	private static func addSourceIfSource(at file: URL, url: URL) async throws -> String? {
+		guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+		let magic = (try? handle.read(upToCount: 2)) ?? Data()
+		try? handle.close()
+		guard magic != Data([0x50, 0x4B]) else { return nil }
+		guard
+			let data = try? Data(contentsOf: file, options: .mappedIfSafe),
+			let repository = try? JSONDecoder().decode(ASRepository.self, from: data)
+		else { return nil }
+
+		let identifier = repository.id ?? url.absoluteString
+		let name = repository.name ?? url.host ?? url.absoluteString
+		guard !Storage.shared.sourceExists(identifier) else {
+			throw Failure.sourceAlreadyAdded(name)
+		}
+		try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+			Storage.shared.addSource(url, repository: repository, id: identifier) { error in
+				if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+			}
+		}
+		return name
 	}
 }
