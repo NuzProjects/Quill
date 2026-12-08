@@ -63,9 +63,9 @@ struct AppInspectorView: View {
 				}
 			}
 		} footer: {
-			if _blockers.isEmpty {
-				Text(.localized("Quill checked the iOS version, device type, architecture, encryption and libraries. Your certificate is checked when you sign."))
-			}
+			Text(_blockers.isEmpty
+				 ? String.localized("Quill checked the iOS version, device type, architecture, encryption and libraries. Your certificate is checked when you sign.")
+				 : "")
 		}
 	}
 
@@ -137,42 +137,52 @@ struct AppInspectorView: View {
 				}
 			}
 		} footer: {
-			if inspection.watchApp != nil || inspection.languages.count > 3 {
-				Text(.localized("You can make the app smaller by removing the Apple Watch app and unused languages in the signing options."))
-			}
+			Text(inspection.watchApp != nil || inspection.languages.count > 3
+				 ? String.localized("You can make the app smaller by removing the Apple Watch app and unused languages in the signing options.")
+				 : "")
 		}
 	}
 
 	@ViewBuilder
 	private func _compatibilitySection(_ inspection: AppInspection) -> some View {
-		NBSection(.localized("Compatibility")) {
-			if let minimum = inspection.minimumOS {
-				LabeledContent(.localized("Requires"), value: "iOS \(minimum)")
-			}
-			if !inspection.devices.isEmpty {
-				LabeledContent(.localized("Made For"), value: ListFormatter.localizedString(byJoining: inspection.devices))
-			}
-			if !inspection.architectures.isEmpty {
-				LabeledContent(.localized("Architectures"), value: inspection.architectures.joined(separator: ", "))
-			}
-			if let sdk = inspection.builtWithSDK {
-				LabeledContent(.localized("Built For"), value: sdk)
-			}
-			if let xcode = inspection.builtWithXcode {
-				LabeledContent(.localized("Built With"), value: xcode)
-			}
-			LabeledContent(.localized("App Store Encryption")) {
-				if inspection.isEncrypted {
-					Label(.localized("Encrypted"), systemImage: "lock.fill")
-						.foregroundStyle(.red)
-				} else {
-					Label(.localized("Decrypted"), systemImage: "lock.open")
-						.foregroundStyle(.green)
-				}
-			}
-		} footer: {
-			if inspection.isEncrypted {
+		// Two inits on purpose: an `if` that is empty inside a footer closure leaves a tall blank area.
+		if inspection.isEncrypted {
+			NBSection(.localized("Compatibility")) {
+				_compatibilityRows(inspection)
+			} footer: {
 				Text(.localized("Encrypted apps won't open after signing. Use a decrypted IPA instead."))
+			}
+		} else {
+			NBSection(.localized("Compatibility")) {
+				_compatibilityRows(inspection)
+			}
+		}
+	}
+
+	@ViewBuilder
+	private func _compatibilityRows(_ inspection: AppInspection) -> some View {
+		if let minimum = inspection.minimumOS {
+			LabeledContent(.localized("Requires"), value: "iOS \(minimum)")
+		}
+		if !inspection.devices.isEmpty {
+			LabeledContent(.localized("Made For"), value: ListFormatter.localizedString(byJoining: inspection.devices))
+		}
+		if !inspection.architectures.isEmpty {
+			LabeledContent(.localized("Architectures"), value: inspection.architectures.joined(separator: ", "))
+		}
+		if let sdk = inspection.builtWithSDK {
+			LabeledContent(.localized("Built For"), value: sdk)
+		}
+		if let xcode = inspection.builtWithXcode {
+			LabeledContent(.localized("Built With"), value: xcode)
+		}
+		LabeledContent(.localized("App Store Encryption")) {
+			if inspection.isEncrypted {
+				Label(.localized("Encrypted"), systemImage: "lock.fill")
+					.foregroundStyle(.red)
+			} else {
+				Label(.localized("Decrypted"), systemImage: "lock.open")
+					.foregroundStyle(.green)
 			}
 		}
 	}
@@ -233,9 +243,7 @@ struct AppInspectorView: View {
 			}
 			LabeledContent(.localized("Languages"), value: inspection.languages.isEmpty ? "—" : "\(inspection.languages.count)")
 		} footer: {
-			if !inspection.languages.isEmpty {
-				Text(ListFormatter.localizedString(byJoining: inspection.languages))
-			}
+			Text(inspection.languages.isEmpty ? "" : ListFormatter.localizedString(byJoining: inspection.languages))
 		}
 	}
 }
