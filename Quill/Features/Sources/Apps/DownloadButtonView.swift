@@ -44,13 +44,13 @@ struct DownloadButtonView: View {
 						started.iconURL = app.iconURL
 					}
 				} label: {
-					Text(.localized("Get"))
-						.lineLimit(0)
-						.font(.headline.bold())
+					Text(.localized("Get").uppercased())
+						.lineLimit(1)
+						.font(.subheadline.weight(.bold))
 						.foregroundStyle(Color.accentColor)
-						.padding(.horizontal, 24)
+						.padding(.horizontal, 22)
 						.padding(.vertical, 6)
-						.background(Color(uiColor: .quaternarySystemFill))
+						.background(Color(uiColor: .secondarySystemFill))
 						.clipShape(Capsule())
 				}
 				.buttonStyle(.borderless)

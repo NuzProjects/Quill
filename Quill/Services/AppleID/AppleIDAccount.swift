@@ -180,7 +180,11 @@ enum AppleIDAccount {
 		let p12Password = UUID().uuidString
 		let p12 = try keys.pkcs12(certificate: certificate, password: p12Password, name: "Feather (\(appleID))")
 		guard let serial = SigningCertificateInfo.serialNumber(of: certificate) else { throw AppleIDCryptoError.failed("serial") }
-		let expiration = SigningCertificateInfo.expiration(of: certificate) ?? Date().addingTimeInterval(365 * 86400)
+		// The signing certificate itself is valid for a year, but the provisioning profile Apple hands out is what
+		// actually limits an app (7 days on a free account). Start from the shorter window; each signing then
+		// replaces it with the real profile expiry.
+		let certificateExpiry = SigningCertificateInfo.expiration(of: certificate) ?? Date().addingTimeInterval(365 * 86400)
+		let expiration = min(certificateExpiry, Date().addingTimeInterval(7 * 86400))
 
 		let directory = FileManager.default.certificates(uuid)
 		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -254,8 +258,25 @@ enum AppleIDAccount {
 		}
 		let devices = try await services.deviceIDs()
 		let profile = try await services.profile(bundleID: bundleID, certificateID: certificate.id, deviceIDs: devices)
+		if let profileExpiry = profileExpiration(of: profile) {
+			await MainActor.run {
+				cert.expiration = profileExpiry
+				Storage.shared.saveContext()
+				CertificateExpiry.refresh()
+			}
+		}
 		return Provisioned(bundleIdentifier: identifier, profile: profile)
 	}
+}
+
+/// The ExpirationDate inside a provisioning profile (a signed plist), which is when apps signed with it stop launching.
+func profileExpiration(of profile: Data) -> Date? {
+	guard
+		let start = profile.range(of: Data("<?xml".utf8)),
+		let end = profile.range(of: Data("</plist>".utf8), in: start.lowerBound..<profile.endIndex),
+		let plist = try? PropertyListSerialization.propertyList(from: profile[start.lowerBound..<end.upperBound], options: [], format: nil) as? [String: Any]
+	else { return nil }
+	return plist["ExpirationDate"] as? Date
 }
 
 /// Free Apple IDs can register 10 new App IDs per rolling 7 days. Quill can't ask Apple

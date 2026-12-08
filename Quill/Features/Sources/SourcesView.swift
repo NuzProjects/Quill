@@ -141,7 +141,7 @@ struct SourcesView: View {
 							.disabled(_sources.isEmpty)
 						Button(.localized("Make a Source"), systemImage: "hammer") { _isCreatorPresenting = true }
 					} label: {
-						Image(systemName: "ellipsis.circle")
+						Image(systemName: "wrench.and.screwdriver")
 					}
 					.accessibilityLabel(Text(.localized("Source Tools")))
 				}
