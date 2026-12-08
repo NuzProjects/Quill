@@ -15,6 +15,7 @@ enum AppCompatibility {
 		case lowStorage(neededMB: Int, freeMB: Int)
 		case entitlementsDropped([String])
 		case entitlementsNotAllowed([String])
+		case extensionsRemoved([String])
 		case tweak(file: String, message: String)
 
 		var id: String { message }
@@ -29,8 +30,10 @@ enum AppCompatibility {
 
 		/// Advisory issues are shown in the pre-sign check but don't ask "Sign Anyway?".
 		var isAdvisory: Bool {
-			if case .entitlementsDropped = self { return true }
-			return false
+			switch self {
+			case .entitlementsDropped, .extensionsRemoved: true
+			default: false
+			}
 		}
 
 		var icon: String {
@@ -41,6 +44,7 @@ enum AppCompatibility {
 			case .appIDLimitReached, .appIDLimitClose: "number"
 			case .lowStorage: "internaldrive"
 			case .entitlementsDropped, .entitlementsNotAllowed: "key"
+			case .extensionsRemoved: "square.stack.3d.up.slash"
 			case .tweak: "puzzlepiece.extension"
 			}
 		}
@@ -71,6 +75,8 @@ enum AppCompatibility {
 				return String(format: .localized("This certificate can't give the app %@, so those features won't work after signing."), ListFormatter.localizedString(byJoining: names))
 			case .entitlementsNotAllowed(let names):
 				return String(format: .localized("Your entitlements file asks for %@, which this certificate doesn't allow, so iOS may refuse to install the app."), ListFormatter.localizedString(byJoining: names))
+			case .extensionsRemoved(let names):
+				return String(format: .localized("This certificate's profile only covers one app ID, so Quill will remove %@ when signing. Features that rely on them, like share sheet or Safari extensions, won't work. A wildcard (*) profile keeps them."), ListFormatter.localizedString(byJoining: names))
 			case .tweak(let file, let message):
 				return "\(file): \(message)"
 			}
@@ -109,6 +115,10 @@ enum AppCompatibility {
 			if deviceIsListed(in: certificate) == false {
 				result.append(.deviceNotInProfile(name))
 			}
+			if let bundle, profileIsExplicit(for: certificate) {
+				let extensions = appExtensions(in: bundle)
+				if !extensions.isEmpty { result.append(.extensionsRemoved(extensions)) }
+			}
 			if let marker = AppleIDAccount.marker(for: certificate), let identifier, !identifier.isEmpty {
 				let suffix = "." + marker.teamID
 				let full = identifier.hasSuffix(suffix) ? identifier : identifier + suffix
@@ -132,6 +142,26 @@ enum AppCompatibility {
 			}
 		}
 		return result
+	}
+
+	/// Whether signing with this certificate uses a profile for one specific app ID. Extensions need their
+	/// own app ID, so the signer has to remove them. Free Apple ID certificates always get explicit profiles.
+	static func profileIsExplicit(for certificate: CertificatePair) -> Bool {
+		if AppleIDAccount.isAppleID(certificate) { return true }
+		return profileIsExplicit(Storage.shared.getProvisionFileDecoded(for: certificate))
+	}
+
+	static func profileIsExplicit(_ profile: Certificate?) -> Bool {
+		guard let identifier = profile?.Entitlements?["application-identifier"]?.value as? String else { return false }
+		return !identifier.hasSuffix("*")
+	}
+
+	/// The `.appex` bundles in an app's PlugIns and Extensions folders, as relative paths.
+	static func appExtensions(in bundle: URL) -> [String] {
+		["PlugIns", "Extensions"].flatMap { folder in
+			let names = (try? FileManager.default.contentsOfDirectory(atPath: bundle.appendingPathComponent(folder).path)) ?? []
+			return names.filter { $0.hasSuffix(".appex") }.sorted().map { "\(folder)/\($0)" }
+		}
 	}
 
 	/// Whether this device's UDID is in the certificate's provisioning profile.
