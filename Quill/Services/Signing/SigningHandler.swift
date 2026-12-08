@@ -357,17 +357,13 @@ extension SigningHandler {
 	private func _removeExtensionsIfProfileIsExplicit(for app: URL) async throws {
 		guard let certificate = appCertificate else { return }
 		let override = _provisionOverride
-		let identifier = await MainActor.run {
-			let decoded = override.flatMap { CertificateReader($0).decoded } ?? Storage.shared.getProvisionFileDecoded(for: certificate)
-			return decoded?.Entitlements?["application-identifier"]?.value as? String
+		let isExplicit = await MainActor.run {
+			AppCompatibility.profileIsExplicit(override.flatMap { CertificateReader($0).decoded } ?? Storage.shared.getProvisionFileDecoded(for: certificate))
 		}
-		guard let identifier, !identifier.hasSuffix("*") else { return }
-		for folder in ["PlugIns", "Extensions"] {
-			let directory = app.appendingPathComponent(folder)
-			guard let contents = try? _fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { continue }
-			for item in contents where item.pathExtension == "appex" {
-				try? _fileManager.removeItem(at: item)
-			}
+		guard isExplicit else { return }
+		for path in AppCompatibility.appExtensions(in: app) {
+			Logger.misc.info("[\(self._uuid)] Removing \(path): the profile only covers one app ID")
+			try? _fileManager.removeItem(at: app.appendingPathComponent(path))
 		}
 	}
 
