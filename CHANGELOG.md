@@ -4,6 +4,15 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## 1.4.0 Beta 5 (pre-release) - 2026-12-08
+
+### New
+- Quill warns you before signing removes an app's extensions, such as a Safari extension. A wildcard certificate keeps them
+- Importing a link that isn't an IPA but is a source (Install IPA from URL, quill:///install/ links, Share to Quill) now adds it as a source instead of failing
+
+### Fixes
+- Inspect App no longer leaves a large empty gap at the bottom of the Compatibility card
+
 ## 1.4.0 Beta 4 (pre-release) - 2026-11-30
 
 ### New
