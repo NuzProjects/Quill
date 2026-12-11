@@ -16,6 +16,21 @@ struct SigningView: View {
 	@State private var _appMegabytes: Double?
 	@State private var _entitlements: EntitlementsReport?
 	@State private var _tweakFindings: [URL: [TweakInspector.Finding]] = [:]
+	@State private var _editingField: EditableField?
+	@State private var _editText = ""
+	@State private var _extensionCount: Int?
+
+	enum EditableField: String, Identifiable {
+		case name, identifier, version
+		var id: String { rawValue }
+		var title: String {
+			switch self {
+			case .name: .localized("Name")
+			case .identifier: .localized("Identifier")
+			case .version: .localized("Version")
+			}
+		}
+	}
 
 	@State private var _selectedPhoto: PhotosPickerItem? = nil
 	@State private var _isIconLinkPresenting = false
@@ -61,6 +76,23 @@ struct SigningView: View {
 					.listRowBackground(EmptyView())
 			}
 			.disabled(_isSigning)
+			.alert(
+				_editingField?.title ?? "",
+				isPresented: Binding(get: { _editingField != nil }, set: { if !$0 { _editingField = nil } })
+			) {
+				TextField(_editingField.map { _original(of: $0) } ?? "", text: $_editText)
+					.textInputAutocapitalization(.never)
+					.autocorrectionDisabled()
+				Button(.localized("Cancel"), role: .cancel) {}
+				if let field = _editingField {
+					Button(.localized("Reset"), role: .destructive) { _saveEdit(field, "") }
+					Button(.localized("Save")) { _saveEdit(field, _editText) }
+				}
+			} message: {
+				if _editingField == .identifier {
+					Text(.localized("Changing the identifier installs this as a separate app."))
+				}
+			}
 			.overlay {
 				VStack(spacing: 0) {
 					Spacer()
@@ -200,27 +232,9 @@ extension SigningView {
 				Text(.localized("Paste a link to a PNG or JPEG image."))
 			}
 
-			_infoCell(.localized("Name"), desc: _temporaryOptions.appName ?? app.name) {
-				SigningPropertiesView(
-					title: .localized("Name"),
-					initialValue: _temporaryOptions.appName ?? (app.name ?? ""),
-					bindingValue: $_temporaryOptions.appName
-				)
-			}
-			_infoCell(.localized("Identifier"), desc: _temporaryOptions.appIdentifier ?? app.identifier) {
-				SigningPropertiesView(
-					title: .localized("Identifier"),
-					initialValue: _temporaryOptions.appIdentifier ?? (app.identifier ?? ""),
-					bindingValue: $_temporaryOptions.appIdentifier
-				)
-			}
-			_infoCell(.localized("Version"), desc: _temporaryOptions.appVersion ?? app.version) {
-				SigningPropertiesView(
-					title: .localized("Version"),
-					initialValue: _temporaryOptions.appVersion ?? (app.version ?? ""),
-					bindingValue: $_temporaryOptions.appVersion
-				)
-			}
+			_editCell(.name)
+			_editCell(.identifier)
+			_editCell(.version)
 			Picker(selection: $_temporaryOptions.appCategory) {
 				Text(.localized("Automatic")).tag(Options.AppCategory?.none)
 				ForEach(Options.AppCategory.allCases) { category in
@@ -342,6 +356,8 @@ extension SigningView {
 	@ViewBuilder
 	private func _customizationProperties(for app: AppInfoPresentable) -> some View {
 		NBSection(.localized("Advanced")) {
+			_extensionsCell()
+
 			DisclosureGroup(.localized("Modify")) {
 				NavigationLink(.localized("Existing Dylibs")) {
 					SigningDylibView(
@@ -383,14 +399,62 @@ extension SigningView {
 	}
 
 	@ViewBuilder
-	private func _infoCell<V: View>(_ title: String, desc: String?, @ViewBuilder destination: () -> V) -> some View {
-		NavigationLink {
-			destination()
+	private func _editCell(_ field: EditableField) -> some View {
+		Button {
+			_editText = _value(of: field) ?? ""
+			_editingField = field
 		} label: {
-			LabeledContent(title) {
-				Text(desc ?? .localized("Unknown"))
+			LabeledContent(field.title) {
+				Text(_value(of: field) ?? .localized("Unknown"))
+					.lineLimit(1)
+					.truncationMode(.middle)
+			}
+			.contentShape(Rectangle())
+		}
+		.buttonStyle(.plain)
+	}
+
+	private func _value(of field: EditableField) -> String? {
+		switch field {
+		case .name: _temporaryOptions.appName ?? app.name
+		case .identifier: _temporaryOptions.appIdentifier ?? app.identifier
+		case .version: _temporaryOptions.appVersion ?? app.version
+		}
+	}
+
+	private func _original(of field: EditableField) -> String {
+		switch field {
+		case .name: app.name ?? ""
+		case .identifier: app.identifier ?? ""
+		case .version: app.version ?? ""
+		}
+	}
+
+	private func _saveEdit(_ field: EditableField, _ value: String) {
+		let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+		// Empty, or unchanged from the app's own value, means "leave it as it is".
+		let stored: String? = (trimmed.isEmpty || trimmed == _original(of: field)) ? nil : trimmed
+		switch field {
+		case .name: _temporaryOptions.appName = stored
+		case .identifier: _temporaryOptions.appIdentifier = stored
+		case .version: _temporaryOptions.appVersion = stored
+		}
+	}
+
+	@ViewBuilder
+	private func _extensionsCell() -> some View {
+		NavigationLink {
+			SigningExtensionsView(app: app, willBeRemoved: _extensionsWillBeRemoved)
+		} label: {
+			LabeledContent(.localized("App Extensions")) {
+				Text(_extensionCount.map { $0 == 0 ? String.localized("None") : "\($0)" } ?? "")
 			}
 		}
+	}
+
+	private var _extensionsWillBeRemoved: Bool {
+		guard _temporaryOptions.signingOption == .default, let cert = _selectedCert() else { return false }
+		return AppCompatibility.profileIsExplicit(for: cert)
 	}
 }
 
@@ -435,6 +499,9 @@ extension SigningView {
 
 	@MainActor
 	private func _runCheck() async {
+		if _extensionCount == nil, let directory = Storage.shared.getAppDirectory(for: app) {
+			_extensionCount = AppCompatibility.appExtensions(in: directory).count
+		}
 		if _appMegabytes == nil {
 			let directory = Storage.shared.getAppDirectory(for: app)
 			_appMegabytes = await Task.detached(priority: .userInitiated) {
