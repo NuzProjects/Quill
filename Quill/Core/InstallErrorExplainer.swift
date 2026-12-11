@@ -82,6 +82,12 @@ enum InstallErrorExplainer {
 				message: NSLocalizedString("Quill couldn't talk to your device's installer. Make sure LocalDevVPN is connected, then restart the heartbeat in Settings → Installation and try again.", comment: "")
 			)
 		}
+		if has("NIOCore.IOError", "NIOPosix", "IOError", "Broken pipe", "EPIPE", "Socket is not connected") {
+			return .init(
+				title: NSLocalizedString("iOS Stopped Downloading the App", comment: ""),
+				message: NSLocalizedString("iOS closed the connection while Quill was sending it the app, which usually means iOS refused the app partway through. Common causes are extensions or entitlements the certificate doesn't cover. Open the app in Signing, check App Extensions, and remove the ones you don't need, or sign with a wildcard certificate. Switching the Server Type in Settings → Installation can also help.", comment: "")
+			)
+		}
 		if has("AppBlacklisted", "denied by policy") {
 			return .init(
 				title: NSLocalizedString("iOS Blocked This App", comment: ""),
