@@ -130,6 +130,8 @@ struct InstallPreviewView: View {
 		case .completed(.failure(let failure)): error = failure
 		default: return
 		}
+		// iOS often asks for the payload twice, so the same failure arrives twice. Show it once.
+		guard _lifetime.claimFailure() else { return }
 		DevLog.shared.error(error, while: "Installing app", category: "Install")
 		guard !inBackground else { return }
 		let shown = InstallErrorExplainer.display(for: error, fallbackTitle: .localized("Install Failed"))
@@ -306,9 +308,10 @@ struct InstallPreviewView: View {
 				}
 			} catch {
 				await progressTask?.cancel()
-				DevLog.shared.error(error, while: "Installing app", category: "Install")
 
 				await MainActor.run {
+					guard _lifetime.claimFailure() else { return }
+					DevLog.shared.error(error, while: "Installing app", category: "Install")
 					let shown = InstallErrorExplainer.display(for: error, fallbackTitle: .localized("Install"))
 					UIAlertController.showAlertWithOk(
 						title: shown.title,
@@ -383,4 +386,12 @@ private final class _PromptWatcher {
 
 private final class _Lifetime {
 	var isActive = true
+	private var _failureShown = false
+
+	/// True the first time it's called, so one failed install shows one error.
+	func claimFailure() -> Bool {
+		guard !_failureShown else { return false }
+		_failureShown = true
+		return true
+	}
 }

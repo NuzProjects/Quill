@@ -72,16 +72,20 @@ class ServerInstaller: Identifiable, ObservableObject {
 					return Response(status: .notFound)
 				}
 
-				self._updateStatus(.sendingPayload)
+				let size = (try? FileManager.default.attributesOfItem(atPath: packageUrl.path)[.size] as? NSNumber)?.int64Value ?? 0
+				let header = req.headers.first(name: .range)
+				let expected = PayloadRange.bytes(header: header, size: size)
+				if self._began() { self._updateStatus(.sendingPayload) }
+				DevLog.shared.log(.info, "iOS asked for the app (\(header ?? "whole file"), \(expected) of \(size) bytes)", category: "Install")
 
 				return req.fileio.streamFile(
 					at: packageUrl.path
 				) { result in
 					switch result {
 					case .success:
-						self._updateStatus(.installing)
+						if self._finished(delivering: expected, of: size) { self._updateStatus(.installing) }
 					case .failure(let error):
-						self._updateStatus(.broken(error))
+						self._failed(error, size: size)
 					}
 				}
 			case "/install":
@@ -91,6 +95,45 @@ class ServerInstaller: Identifiable, ObservableObject {
 			default:
 				return Response(status: .notFound)
 			}
+		}
+	}
+
+	// iOS reads big apps in several overlapping requests and cancels some of them, so one cut-off
+	// request isn't a failed install. Count what was delivered and only give up when none are left running.
+	private let _lock = NSLock()
+	private var _active = 0
+	private var _delivered: Int64 = 0
+
+	/// Notes that a request started. False once the whole app has already been delivered.
+	private func _began() -> Bool {
+		_lock.lock(); defer { _lock.unlock() }
+		_active += 1
+		return _delivered == 0
+	}
+
+	/// Notes a request that finished. True once every byte of the app has been delivered.
+	private func _finished(delivering bytes: Int64, of size: Int64) -> Bool {
+		_lock.lock(); defer { _lock.unlock() }
+		_active = max(0, _active - 1)
+		_delivered += bytes
+		return size > 0 && _delivered >= size
+	}
+
+	private func _failed(_ error: Error, size: Int64) {
+		_lock.lock()
+		_active = max(0, _active - 1)
+		_lock.unlock()
+		DevLog.shared.log(.warning, "iOS closed a download of the app early: \(InstallErrorExplainer.rawMessage(for: error))", category: "Install")
+
+		DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+			guard let self else { return }
+			self._lock.lock()
+			let stalled = self._active == 0 && self._delivered < size
+			let delivered = self._delivered
+			self._lock.unlock()
+			guard stalled, case .sendingPayload = self.viewModel.status else { return }
+			DevLog.shared.log(.error, "iOS stopped downloading the app after \(delivered) of \(size) bytes", category: "Install")
+			self.viewModel.status = .broken(error)
 		}
 	}
 

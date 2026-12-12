@@ -22,6 +22,7 @@ final class InstallErrorExplainerTests: XCTestCase {
 		XCTAssertEqual(InstallErrorExplainer.explain("DeviceOSVersionTooLow")?.title, "Needs a Newer iOS")
 		XCTAssertEqual(InstallErrorExplainer.explain("Cannot find RSD adapter")?.title, "Couldn't Reach the Installer")
 		XCTAssertEqual(InstallErrorExplainer.explain("Missing Pairing")?.title, "Pairing File Needed")
+		XCTAssertEqual(InstallErrorExplainer.explain("The operation couldn’t be completed. (NIOCore.IOError error 1.)")?.title, "iOS Stopped Downloading the App")
 		XCTAssertNil(InstallErrorExplainer.explain("Something nobody has seen before"))
 	}
 

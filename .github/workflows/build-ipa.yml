@@ -209,7 +209,11 @@ jobs:
           set -euo pipefail
           LABEL="$(sed -n 's/^QUILL_VERSION_LABEL=//p' Quill.xcconfig)"
           SLUG="$(echo "$LABEL" | tr '[:upper:]' '[:lower:]' | sed -E 's/ beta ?/-beta/; s/ /-/g')"
-          TAG="v${SLUG}-build${{ github.run_number }}"
+          TAG="v${SLUG}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "A release tagged $TAG already exists. Bump QUILL_VERSION_LABEL or delete that release first."
+            exit 1
+          fi
           PRERELEASE=""
           case "$LABEL" in *[Bb]eta*) PRERELEASE="--prerelease" ;; esac
           gh release create "$TAG" packages/Quill.ipa packages/Feather.ipa --target "$GITHUB_SHA" \
