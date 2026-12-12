@@ -11,16 +11,16 @@ enum WhatsNew {
 
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	static let features: [Item] = [
-		Item(icon: "square.stack", title: "App Store-Style App Pages", detail: "App pages in Sources have a large icon, bold name, developer, GET and share buttons, and an info strip with version, size, category and last update."),
-		Item(icon: "photo", title: "Clear Banners", detail: "App page headers use the source's own header image and news cards are no longer blurred or darkened."),
-		Item(icon: "wrench.fill", title: "New Sources Tools Icon", detail: "The tools menu in Sources now uses a single wrench icon."),
-		Item(icon: "puzzlepiece.extension", title: "Extension Removal Warning", detail: "Before signing, Quill lists the extensions it will remove. A wildcard certificate keeps them."),
-		Item(icon: "link", title: "Add Sources from Links", detail: "A link that isn't an IPA but is a source is now added as a source instead of failing.")
+		Item(icon: "puzzlepiece.extension", title: "App Extensions in Signing", detail: "Signing lists the app's extensions under Advanced > App Extensions and says whether your certificate keeps or removes them."),
+		Item(icon: "pencil", title: "Edit Signing Fields in a Popup", detail: "Tapping Name, Identifier or Version opens a small popup to edit it instead of a full page."),
+		Item(icon: "star.square", title: "Icons for Each Change", detail: "What's New shows a different icon for each change."),
+		Item(icon: "wrench.fill", title: "Sources Tools Icon", detail: "The Sources tools menu uses a single wrench icon, and the Modify rows in Signing are grey like the rest.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "calendar.badge.clock", title: "Apple ID Expiry", detail: "Apple ID certificates show the real 7 days instead of about a year, and update after each signing."),
-		Item(icon: "rectangle.expand.vertical", title: "Inspect App Spacing", detail: "Removed the large empty gap at the bottom of the Compatibility card.")
+		Item(icon: "arrow.down.app", title: "Unbound Install Errors", detail: "Big apps no longer show a false install error when iOS cancels one of its overlapping downloads."),
+		Item(icon: "exclamationmark.bubble", title: "One Clear Install Error", detail: "A failed install shows its error once, in plain words, instead of in two identical popups."),
+		Item(icon: "icloud", title: "iCloud Sync", detail: "The Good to Know box is gone.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
