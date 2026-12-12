@@ -13,7 +13,7 @@ enum WhatsNew {
 	static let features: [Item] = [
 		Item(icon: "square.stack", title: "App Store-Style App Pages", detail: "App pages in Sources have a large icon, bold name, developer, GET and share buttons, and an info strip with version, size, category and last update."),
 		Item(icon: "photo", title: "Clear Banners", detail: "App page headers use the source's own header image and news cards are no longer blurred or darkened."),
-		Item(icon: "slider.horizontal.3", title: "New Sources Tools Icon", detail: "The tools menu in Sources now uses a cleaner sliders icon."),
+		Item(icon: "wrench.fill", title: "New Sources Tools Icon", detail: "The tools menu in Sources now uses a single wrench icon."),
 		Item(icon: "puzzlepiece.extension", title: "Extension Removal Warning", detail: "Before signing, Quill lists the extensions it will remove. A wildcard certificate keeps them."),
 		Item(icon: "link", title: "Add Sources from Links", detail: "A link that isn't an IPA but is a source is now added as a source instead of failing.")
 	]

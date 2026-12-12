@@ -371,7 +371,7 @@ extension SigningView {
 					)
 				}
 			}
-			.listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
+			.tint(Color(uiColor: .tertiaryLabel))
 
 			NavigationLink(.localized("Properties")) {
 				Form { SigningOptionsView(
