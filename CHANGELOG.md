@@ -19,6 +19,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - Tapping Name, Identifier or Version in Signing opens a small popup to edit it instead of a full page
 
 ### Fixes
+- Big apps such as Unbound no longer show a false install error when iOS cancels one of its overlapping downloads. Quill now waits to see whether the install really stopped, and the log shows what iOS asked for
 - A failed install shows its error once instead of in two identical popups, and install failures like NIOCore.IOError are explained in plain words
 - Apple ID certificates showed about 270 days left. They now show the real 7 days from the provisioning profile, and update after each signing
 - Inspect App no longer leaves a large empty gap at the bottom of the Compatibility card
