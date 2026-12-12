@@ -44,7 +44,7 @@ struct DownloadButtonView: View {
 						started.iconURL = app.iconURL
 					}
 				} label: {
-					Text(.localized("Get").uppercased())
+					Text(verbatim: String.localized("Get").uppercased())
 						.lineLimit(1)
 						.font(.subheadline.weight(.bold))
 						.foregroundStyle(Color.accentColor)
