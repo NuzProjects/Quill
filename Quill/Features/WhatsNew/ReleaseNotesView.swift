@@ -29,7 +29,7 @@ struct ReleaseNotesView: View {
 					}
 					ForEach(Array(group.items.enumerated()), id: \.offset) { _, item in
 						HStack(alignment: .firstTextBaseline, spacing: 10) {
-							Image(systemName: Self.icon(for: group.title))
+							Image(systemName: Self.icon(for: item, group: group.title))
 								.font(.subheadline.weight(.semibold))
 								.foregroundStyle(Color.accentColor)
 								.frame(width: 20)
@@ -44,6 +44,38 @@ struct ReleaseNotesView: View {
 			}
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
+	}
+
+	/// Picks an icon from the wording of the change, falling back to the group's icon.
+	static func icon(for item: String, group: String?) -> String {
+		let text = item.lowercased()
+		let rules: [(keys: [String], icon: String)] = [
+			(["icloud"], "icloud"),
+			(["backup", "restore"], "externaldrive.badge.timemachine"),
+			(["share extension", "share sheet", "share"], "square.and.arrow.up"),
+			(["shortcut", "siri"], "wand.and.stars"),
+			(["widget"], "square.grid.2x2"),
+			(["update", "upgrade"], "arrow.down.circle"),
+			(["install"], "arrow.down.app"),
+			(["certificate", "apple id", "signing", "sign "], "signature"),
+			(["extension", "plugin"], "puzzlepiece.extension"),
+			(["source", "repo"], "tray.full"),
+			(["banner", "image", "photo", "icon"], "photo"),
+			(["error", "crash", "fail"], "exclamationmark.triangle"),
+			(["inspect", "verdict", "compatib"], "checkmark.shield"),
+			(["library", "app page", "app list"], "square.stack"),
+			(["dark", "theme", "appearance", "color"], "paintpalette"),
+			(["download"], "arrow.down.circle"),
+			(["link", "url"], "link"),
+			(["secur", "encrypt", "password", "keychain"], "lock.shield"),
+			(["speed", "faster", "performance"], "bolt"),
+			(["setting", "option"], "gearshape"),
+			(["website", "site"], "globe")
+		]
+		for rule in rules where rule.keys.contains(where: { text.contains($0) }) {
+			return rule.icon
+		}
+		return icon(for: group)
 	}
 
 	static func icon(for title: String?) -> String {

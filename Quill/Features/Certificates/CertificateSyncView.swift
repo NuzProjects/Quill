@@ -67,13 +67,6 @@ struct CertificateSyncView: View {
 					}
 				}
 			}
-
-			NBSection(.localized("Good to Know")) {
-				Label(.localized("iCloud Keychain needs to be on for your Apple Account on each device."), systemImage: "key.icloud")
-				Label(.localized("Syncing only works between copies of Quill signed by the same team, because iOS keeps each team's keychain separate."), systemImage: "person.2")
-				Label(.localized("New certificates can take a few minutes to show up on your other devices."), systemImage: "clock")
-			}
-			.font(.footnote)
 		}
 		.navigationTitle(.localized("iCloud Sync"))
 		.navigationBarTitleDisplayMode(.inline)

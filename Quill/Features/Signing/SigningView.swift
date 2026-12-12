@@ -387,6 +387,7 @@ extension SigningView {
 					)
 				}
 			}
+			.tint(Color(uiColor: .tertiaryLabel))
 
 			NavigationLink(.localized("Properties")) {
 				Form { SigningOptionsView(
