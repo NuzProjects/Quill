@@ -25,12 +25,12 @@ struct SourceAppsDetailView: View {
 				_header().flexibleHeaderContent()
 			}
 
-			VStack(alignment: .leading, spacing: 10) {
-				HStack(spacing: 10) {
+			VStack(alignment: .leading, spacing: 16) {
+				HStack(alignment: .top, spacing: 16) {
 					if let iconURL = app.iconURL {
 						LazyImage(url: iconURL) { state in
 							if let image = state.image {
-								image.appIconStyle(size: 111, isCircle: false)
+								image.appIconStyle(size: 104, isCircle: false)
 							} else {
 								standardIcon
 							}
@@ -41,24 +41,33 @@ struct SourceAppsDetailView: View {
 
 					VStack(alignment: .leading, spacing: 2) {
 						Text(app.currentName)
-							.font(.title2)
-							.fontWeight(.semibold)
+							.font(.title2.bold())
 							.foregroundColor(.primary)
-						Text(app.currentDescription ?? .localized("An awesome application"))
+							.lineLimit(2)
+						Text(app.developer ?? source.name ?? "")
 							.font(.subheadline)
 							.foregroundColor(Color(uiColor: .secondaryLabel))
+							.lineLimit(1)
 
-						Spacer()
+						Spacer(minLength: 8)
 
-						DownloadButtonView(sourceURL: sourceURL, source: source, app: app)
+						HStack {
+							DownloadButtonView(sourceURL: sourceURL, source: source, app: app)
+							Spacer()
+							Button {
+								UIActivityViewController.show(activityItems: [_shareText])
+							} label: {
+								Image(systemName: "square.and.arrow.up")
+									.font(.title3)
+							}
+							.buttonStyle(.borderless)
+						}
 					}
-					.lineLimit(2)
 					.frame(maxWidth: .infinity, alignment: .leading)
+					.frame(minHeight: 104)
 				}
 
-				Divider()
-				_infoPills(app: app)
-				Divider()
+				_infoStrip(app: app)
 
 				if let screenshotURLs = app.screenshotURLs {
 					NBSection(.localized("Screenshots")) {
@@ -192,13 +201,7 @@ struct SourceAppsDetailView: View {
 				systemImage: "square.and.arrow.up",
 				placement: .topBarTrailing
 			) {
-				let sharedString = """
-				\(app.currentName) - \(app.currentVersion ?? "0")
-				\(app.currentDescription ?? .localized("An awesome application"))
-				---
-				\(source.website?.absoluteString ?? source.name ?? "")
-				"""
-				UIActivityViewController.show(activityItems: [sharedString])
+				UIActivityViewController.show(activityItems: [_shareText])
 			}
 		}
 		.fullScreenCover(isPresented: $_isScreenshotPreviewPresented) {
@@ -211,8 +214,17 @@ struct SourceAppsDetailView: View {
 		}
 	}
 
+	private var _shareText: String {
+		"""
+		\(app.currentName) - \(app.currentVersion ?? "0")
+		\(app.currentDescription ?? .localized("An awesome application"))
+		---
+		\(source.website?.absoluteString ?? source.name ?? "")
+		"""
+	}
+
 	var standardIcon: some View {
-		Image("App_Unknown").appIconStyle(size: 111, isCircle: false)
+		Image("App_Unknown").appIconStyle(size: 104, isCircle: false)
 	}
 
 	var standardHeader: some View {
@@ -229,8 +241,8 @@ extension SourceAppsDetailView {
 	@ViewBuilder
 	private func _header() -> some View {
 		ZStack {
-			if let iconURL = source.currentIconURL {
-				LazyImage(url: iconURL) { state in
+			if let bannerURL = source.headerURL ?? source.currentIconURL {
+				LazyImage(url: bannerURL) { state in
 					if let image = state.image {
 						image.resizable()
 							.aspectRatio(contentMode: .fill)
@@ -243,51 +255,42 @@ extension SourceAppsDetailView {
 			} else {
 				standardHeader
 			}
-
-			NBVariableBlurView()
-				.rotationEffect(.degrees(-180))
-				.overlay(
-					LinearGradient(
-						gradient: Gradient(colors: [
-							Color.black.opacity(0.8),
-							Color.black.opacity(0)
-						]),
-						startPoint: .top,
-						endPoint: .bottom
-					)
-				)
 		}
 	}
 
+	/// App Store style row of facts under the title: label on top, value below, divided by hairlines.
 	@ViewBuilder
-	private func _infoPills(app: ASRepository.App) -> some View {
-		let pillItems = _buildPills(from: app)
-		HStack(spacing: 6) {
-			ForEach(pillItems.indices, id: \.hashValue) { index in
-				let pill = pillItems[index]
-				NBPillView(
-					title: pill.title,
-					icon: pill.icon,
-					color: pill.color,
-					index: index,
-					count: pillItems.count
-				)
+	private func _infoStrip(app: ASRepository.App) -> some View {
+		var items: [(String, String)] = []
+		if let version = app.currentVersion { items.append((String.localized("Version"), version)) }
+		if let size = app.size { items.append((String.localized("Size"), size.formattedByteCount)) }
+		if let category = app.category { items.append((String.localized("Category"), category.capitalized)) }
+		if let date = app.currentDate?.date {
+			items.append((String.localized("Updated"), DateFormatter.localizedString(from: date, dateStyle: .medium, timeStyle: .none)))
+		}
+		if !items.isEmpty {
+			ScrollView(.horizontal, showsIndicators: false) {
+				HStack(spacing: 0) {
+					ForEach(items.indices, id: \.self) { index in
+						if index > 0 {
+							Divider().frame(height: 32)
+						}
+						VStack(spacing: 4) {
+							Text(items[index].0.uppercased())
+								.font(.caption2.weight(.semibold))
+								.foregroundStyle(Color(uiColor: .secondaryLabel))
+							Text(items[index].1)
+								.font(.callout.weight(.semibold))
+								.foregroundStyle(Color(uiColor: .secondaryLabel))
+								.lineLimit(1)
+						}
+						.padding(.horizontal, 18)
+					}
+				}
+				.padding(.vertical, 4)
 			}
+			Divider()
 		}
-	}
-
-	private func _buildPills(from app: ASRepository.App) -> [NBPillItem] {
-		var pills: [NBPillItem] = []
-
-		if let version = app.currentVersion {
-			pills.append(NBPillItem(title: version, icon: "tag", color: Color.accentColor))
-		}
-
-		if let size = app.size {
-			pills.append(NBPillItem(title: size.formattedByteCount, icon: "archivebox", color: .secondary))
-		}
-
-		return pills
 	}
 
 	@ViewBuilder
@@ -311,9 +314,9 @@ extension SourceAppsDetailView {
 									maxWidth: UIScreen.main.bounds.width - 32,
 									maxHeight: 400
 								)
-								.clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+								.clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
 								.overlay {
-									RoundedRectangle(cornerRadius: 16, style: .continuous)
+									RoundedRectangle(cornerRadius: 22, style: .continuous)
 										.strokeBorder(.gray.opacity(0.3), lineWidth: 1)
 								}
 								.onTapGesture {
