@@ -259,8 +259,7 @@ extension SourceAppsDetailView {
 	}
 
 	/// App Store style row of facts under the title: label on top, value below, divided by hairlines.
-	@ViewBuilder
-	private func _infoStrip(app: ASRepository.App) -> some View {
+	private func _infoItems(app: ASRepository.App) -> [(String, String)] {
 		var items: [(String, String)] = []
 		if let version = app.currentVersion { items.append((String.localized("Version"), version)) }
 		if let size = app.size { items.append((String.localized("Size"), size.formattedByteCount)) }
@@ -268,6 +267,12 @@ extension SourceAppsDetailView {
 		if let date = app.currentDate?.date {
 			items.append((String.localized("Updated"), DateFormatter.localizedString(from: date, dateStyle: .medium, timeStyle: .none)))
 		}
+		return items
+	}
+
+	@ViewBuilder
+	private func _infoStrip(app: ASRepository.App) -> some View {
+		let items = _infoItems(app: app)
 		if !items.isEmpty {
 			ScrollView(.horizontal, showsIndicators: false) {
 				HStack(spacing: 0) {

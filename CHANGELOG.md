@@ -4,6 +4,16 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## 1.4.0 Beta 6 (pre-release) - 2026-12-12
+
+### New
+- Signing lists the app's extensions under Advanced > App Extensions and says whether your certificate keeps or removes them
+- Tapping Name, Identifier or Version in Signing opens a small popup to edit it instead of a full page
+
+### Fixes
+- Big apps such as Unbound no longer show a false install error when iOS cancels one of its overlapping downloads. Quill now waits to see whether the install really stopped, and the log shows what iOS asked for
+- A failed install shows its error once instead of in two identical popups, and install failures like NIOCore.IOError are explained in plain words
+
 ## 1.4.0 Beta 5 (pre-release) - 2026-12-08
 
 ### New
@@ -15,12 +25,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - The Sources tools menu uses a wrench and screwdriver icon instead of circled dots
 - What's New lists only the changes in each beta and doesn't pop up after updating a beta. Open it from Settings > Updates
 
-- Signing lists the app's extensions under Advanced > App Extensions and says whether your certificate keeps or removes them
-- Tapping Name, Identifier or Version in Signing opens a small popup to edit it instead of a full page
-
 ### Fixes
-- Big apps such as Unbound no longer show a false install error when iOS cancels one of its overlapping downloads. Quill now waits to see whether the install really stopped, and the log shows what iOS asked for
-- A failed install shows its error once instead of in two identical popups, and install failures like NIOCore.IOError are explained in plain words
 - Apple ID certificates showed about 270 days left. They now show the real 7 days from the provisioning profile, and update after each signing
 - Inspect App no longer leaves a large empty gap at the bottom of the Compatibility card
 
