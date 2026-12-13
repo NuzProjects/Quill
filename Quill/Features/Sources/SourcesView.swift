@@ -9,7 +9,6 @@ struct SourcesView: View {
 	@State private var _isAddingPresenting = false
 	@State private var _addingSourceLoading = false
 	@State private var _searchText = ""
-	@State private var _isCheckingPresenting = false
 	@State private var _isCreatorPresenting = false
 
 	private var _filteredSources: [AltSource] {
@@ -136,14 +135,12 @@ struct SourcesView: View {
 			}
 			.toolbar {
 				ToolbarItem(placement: .topBarLeading) {
-					Menu {
-						Button(.localized("Check Sources"), systemImage: "stethoscope") { _isCheckingPresenting = true }
-							.disabled(_sources.isEmpty)
-						Button(.localized("Make a Source"), systemImage: "hammer") { _isCreatorPresenting = true }
+					Button {
+						_isCreatorPresenting = true
 					} label: {
 						Image(systemName: "wrench.fill")
 					}
-					.accessibilityLabel(Text(.localized("Source Tools")))
+					.accessibilityLabel(Text(.localized("Make a Source")))
 				}
 				NBToolbarButton(
 					systemImage: "plus",
@@ -161,7 +158,6 @@ struct SourcesView: View {
 			.sheet(isPresented: $_isAddingPresenting) {
 				SourcesAddView()
 			}
-			.navigationDestination(isPresented: $_isCheckingPresenting) { SourceHealthView() }
 			.navigationDestination(isPresented: $_isCreatorPresenting) { SourceCreatorView() }
 		}
 		.task(id: Array(_sources)) {

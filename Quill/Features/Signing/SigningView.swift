@@ -19,6 +19,7 @@ struct SigningView: View {
 	@State private var _editingField: EditableField?
 	@State private var _editText = ""
 	@State private var _extensionCount: Int?
+	@State private var _modifyExpanded = false
 
 	enum EditableField: String, Identifiable {
 		case name, identifier, version
@@ -358,36 +359,55 @@ extension SigningView {
 		NBSection(.localized("Advanced")) {
 			_extensionsCell()
 
-			DisclosureGroup(.localized("Modify")) {
-				NavigationLink(.localized("Existing Dylibs")) {
-					SigningDylibView(
-						app: app,
-						options: $_temporaryOptions.optional()
-					)
+			// A hand-made disclosure row: the system one always draws its arrow in the accent color.
+			Button {
+				withAnimation(.snappy) { _modifyExpanded.toggle() }
+			} label: {
+				HStack {
+					Text(.localized("Modify"))
+						.foregroundStyle(.primary)
+					Spacer()
+					Image(systemName: "chevron.right")
+						.font(.footnote.weight(.semibold))
+						.foregroundStyle(Color(uiColor: .tertiaryLabel))
+						.rotationEffect(.degrees(_modifyExpanded ? 90 : 0))
 				}
-
-				NavigationLink(.localized("Frameworks & PlugIns")) {
-					SigningFrameworksView(
-						app: app,
-						options: $_temporaryOptions.optional()
-					)
-				}
-
-				NavigationLink(.localized("Entitlements") + " (BETA)") {
-					SigningEntitlementsView(
-						bindingValue: $_temporaryOptions.appEntitlementsFile
-					)
-				}
-
-				NavigationLink(.localized("Tweaks")) {
-					SigningTweaksView(
-						options: $_temporaryOptions,
-						app: app,
-						findings: $_tweakFindings
-					)
-				}
+				.contentShape(Rectangle())
 			}
-			.tint(Color(uiColor: .tertiaryLabel))
+			.buttonStyle(.plain)
+
+			if _modifyExpanded {
+				Group {
+					NavigationLink(.localized("Existing Dylibs")) {
+						SigningDylibView(
+							app: app,
+							options: $_temporaryOptions.optional()
+						)
+					}
+
+					NavigationLink(.localized("Frameworks & PlugIns")) {
+						SigningFrameworksView(
+							app: app,
+							options: $_temporaryOptions.optional()
+						)
+					}
+
+					NavigationLink(.localized("Entitlements") + " (BETA)") {
+						SigningEntitlementsView(
+							bindingValue: $_temporaryOptions.appEntitlementsFile
+						)
+					}
+
+					NavigationLink(.localized("Tweaks")) {
+						SigningTweaksView(
+							options: $_temporaryOptions,
+							app: app,
+							findings: $_tweakFindings
+						)
+					}
+				}
+				.padding(.leading, 16)
+			}
 
 			NavigationLink(.localized("Properties")) {
 				Form { SigningOptionsView(
