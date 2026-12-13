@@ -33,22 +33,16 @@ struct AppearanceView: View {
 
 	var body: some View {
 		NBList(.localized("Appearance")) {
-			Section {
+			NBSection(.localized("Look")) {
 				Picker(.localized("Appearance"), selection: $_userIntefacerStyle) {
 					ForEach(UIUserInterfaceStyle.allCases.sorted(by: { $0.rawValue < $1.rawValue }), id: \.rawValue) { style in
 						Text(style.label).tag(style.rawValue)
 					}
 				}
 				.pickerStyle(.segmented)
-			}
-
-			NBSection(.localized("Theme")) {
 				AppearanceTintColorView()
 					.listRowInsets(EdgeInsets())
 					.listRowBackground(EmptyView())
-			}
-
-			Section {
 				ColorPicker(
 					.localized("Custom Theme Color"),
 					selection: _tintColorBinding,
@@ -56,17 +50,14 @@ struct AppearanceView: View {
 				)
 			}
 
-			Section {
+			NBSection(.localized("Icons")) {
 				NavigationLink(destination: AppIconView(currentIcon: $_currentIcon)) {
 					Label(.localized("App Icon"), systemImage: "app.badge")
 				}
 				NavigationLink(destination: NavigatorView()) {
 					Label(.localized("Navigator"), systemImage: "dock.rectangle")
 				}
-			}
-
-			if #available(iOS 18.0, *) {
-				NBSection(.localized("Library")) {
+				if #available(iOS 18.0, *) {
 					Toggle(.localized("Dynamic Icons"), isOn: $_shouldChangeIconsBasedOffStyle)
 					if #available(iOS 18.2, *) {
 						Toggle(.localized("Tinted Icons"), isOn: $_shouldTintIcons)

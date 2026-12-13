@@ -12,7 +12,7 @@ struct ConfigurationView: View {
 
 	var body: some View {
 		NBList(.localized("Signing & Installation")) {
-			Section {
+			NBSection(.localized("Replacement Rules")) {
 				NavigationLink(destination: ConfigurationDictView(
 					title: .localized("Display Names"),
 					dataDict: $_optionsManager.options.displayNames

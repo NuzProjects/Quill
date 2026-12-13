@@ -13,7 +13,7 @@ struct InstallationView: View {
 
 	var body: some View {
 		Group {
-			Section {
+			NBSection(.localized("Installation")) {
 				Picker(.localized("Installation Type"), systemImage: "arrow.down.app", selection: $_installationMethod) {
 					ForEach(_installationMethods.indices, id: \.description) { index in
 						Text(_installationMethods[index]).tag(index)
