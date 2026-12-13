@@ -75,20 +75,16 @@ private struct ImportProgressCard: View {
 	var iconURL: URL? = nil
 	let fraction: Double
 	var body: some View {
-		ProgressPanelSurface(cornerRadius: 22) {
+		ProgressPanelSurface {
 			HStack(spacing: 12) {
 				ProgressPanelIcon(image: icon, url: iconURL)
 				VStack(alignment: .leading, spacing: 7) {
 					HStack {
 						Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
-						Spacer(minLength: 8)
-						Text("\(Int(min(1, max(0, fraction)) * 100))%")
-							.font(.caption.monospacedDigit()).foregroundStyle(Color(uiColor: .secondaryLabel))
-							.numericRoll(Int(min(1, max(0, fraction)) * 100))
 					}
 					ProgressView(value: min(1, max(0, fraction))).progressViewStyle(.linear)
 				}
-			}.padding(14)
+			}.padding(.horizontal, 18).padding(.vertical, 12)
 		}
 		.padding(.horizontal, 12)
 		.animation(.snappy, value: Int(min(1, max(0, fraction)) * 100))
