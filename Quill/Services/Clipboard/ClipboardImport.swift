@@ -2,29 +2,36 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import NimbleExtensions
+import NimbleJSON
+import AltSourceKit
 
-/// Offers to import an `.ipa` link the user copied before opening Quill.
+/// Offers to import an `.ipa` link or a source (repo JSON) link the user copied before opening Quill.
 ///
-/// Quill never reads the clipboard itself, because that shows iOS's "Allow Paste" prompt for every copied link.
-/// It only asks iOS whether a web link is there (which doesn't prompt), then shows a pill with Apple's Paste
-/// button. Tapping Paste hands Quill the link without a prompt, and only then is it checked for `.ipa`/`.tipa`.
+/// iOS can say whether the clipboard holds a web link without prompting. Only then does Quill read the link,
+/// and the offer appears only when it is an IPA or a source, so ordinary copied links never trigger a pill.
 @MainActor
 final class ClipboardImport: ObservableObject {
 	static let shared = ClipboardImport()
 	private nonisolated static let lastChangeKey = "Quill.clipboardLastChangeCount"
 
+	enum Kind: Equatable {
+		case ipa
+		case source
+	}
+
 	enum State: Equatable {
 		case hidden
-		case offering
+		case offering(Kind, URL)
 		case notAnIPA
 	}
 
 	@Published private(set) var state: State = .hidden
 	private var _isChecking = false
 	private var _hideTask: Task<Void, Never>?
+	private let _dataService = NBFetchService()
 
 	/// Called when Quill comes to the foreground. Shows the pill when the clipboard changed since the last
-	/// check and iOS says it holds a web link.
+	/// check and holds an IPA or source link.
 	static func check() { shared._check() }
 
 	private func _check() {
@@ -39,7 +46,9 @@ final class ClipboardImport: ObservableObject {
 				self._isChecking = false
 				UserDefaults.standard.set(changeCount, forKey: Self.lastChangeKey)
 				guard case .success(let patterns) = result, patterns.contains(.probableWebURL) else { return }
-				self._show(.offering, for: 10)
+				let strings = [UIPasteboard.general.url?.absoluteString, UIPasteboard.general.string].compactMap { $0 }
+				guard let (kind, url) = strings.lazy.compactMap(Self.classify(_:)).first else { return }
+				self._show(.offering(kind, url), for: 10)
 			}
 		}
 	}
@@ -49,36 +58,33 @@ final class ClipboardImport: ObservableObject {
 		UserDefaults.standard.set(UIPasteboard.general.changeCount, forKey: lastChangeKey)
 	}
 
-	/// Handles what the Paste button handed over. Links copied as a URL and links copied as text both work.
-	func paste(_ providers: [NSItemProvider]) {
-		Task { @MainActor in
-			var strings: [String] = []
-			for provider in providers {
-				if let text = await Self._text(from: provider) { strings.append(text) }
-			}
-			self.paste(strings)
+	/// Imports what the pill offered.
+	func accept() {
+		guard case .offering(let kind, let url) = state else { return }
+		dismiss()
+		UINotificationFeedbackGenerator().notificationOccurred(.success)
+		switch kind {
+		case .ipa:
+			_ = DownloadManager.shared.startDownload(from: url, id: "QuillManualDownload_\(UUID().uuidString)")
+		case .source:
+			_addSource(url)
 		}
 	}
 
-	private static func _text(from provider: NSItemProvider) async -> String? {
-		if provider.canLoadObject(ofClass: NSURL.self), let url = await _load(NSURL.self, from: provider) {
-			return url.absoluteString
-		}
-		if provider.canLoadObject(ofClass: NSString.self), let text = await _load(NSString.self, from: provider) {
-			return text as String
-		}
-		return nil
-	}
-
-	private static func _load<T: NSItemProviderReading>(_ type: T.Type, from provider: NSItemProvider) async -> T? {
-		await withCheckedContinuation { continuation in
-			_ = provider.loadObject(ofClass: type) { object, _ in
-				continuation.resume(returning: object as? T)
+	private func _addSource(_ url: URL) {
+		_dataService.fetch(from: url) { (result: Result<ASRepository, Error>) in
+			Task { @MainActor in
+				switch result {
+				case .success(let repository):
+					Storage.shared.addSource(url, repository: repository) { _ in }
+				case .failure:
+					UINotificationFeedbackGenerator().notificationOccurred(.error)
+				}
 			}
 		}
 	}
 
-	/// Checks the pasted text for an `.ipa`/`.tipa` link and downloads it.
+	/// Used by the paste control: checks the text for an `.ipa`/`.tipa` link and downloads it.
 	func paste(_ strings: [String]) {
 		guard let url = strings.lazy.compactMap(Self.ipaURL(from:)).first else {
 			UINotificationFeedbackGenerator().notificationOccurred(.warning)
@@ -105,12 +111,23 @@ final class ClipboardImport: ObservableObject {
 		}
 	}
 
+	/// Whether the text is an IPA link or a source (`.json`) link.
+	nonisolated static func classify(_ text: String) -> (Kind, URL)? {
+		if let url = ipaURL(from: text) { return (.ipa, url) }
+		if let url = webURL(from: text), url.pathExtension.lowercased() == "json" { return (.source, url) }
+		return nil
+	}
+
 	/// The link, if it points at an `.ipa` or `.tipa` file.
-	static func ipaURL(from text: String) -> URL? {
+	nonisolated static func ipaURL(from text: String) -> URL? {
+		guard let url = webURL(from: text), ["ipa", "tipa"].contains(url.pathExtension.lowercased()) else { return nil }
+		return url
+	}
+
+	private nonisolated static func webURL(from text: String) -> URL? {
 		guard
 			let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
-			let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
-			["ipa", "tipa"].contains(url.pathExtension.lowercased())
+			let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http"
 		else { return nil }
 		return url
 	}
@@ -138,15 +155,16 @@ struct ClipboardImportPill: View {
 
 	private var _pill: some View {
 		HStack(spacing: 10) {
-			if _clipboard.state == .notAnIPA {
+			switch _clipboard.state {
+			case .notAnIPA:
 				Label(.localized("That link isn't an IPA file"), systemImage: "exclamationmark.triangle.fill")
 					.foregroundStyle(.orange)
-			} else {
-				Label(.localized("Import copied link?"), systemImage: "doc.on.clipboard")
-				PasteButton(supportedContentTypes: [.url, .plainText]) { providers in
-					Task { @MainActor in ClipboardImport.shared.paste(providers) }
+			case .offering(let kind, _):
+				Label(kind == .source ? .localized("Add copied source?") : .localized("Import copied link?"), systemImage: "doc.on.clipboard")
+				Button(kind == .source ? .localized("Add") : .localized("Import")) {
+					_clipboard.accept()
 				}
-				.labelStyle(.titleOnly)
+				.buttonStyle(.borderedProminent)
 				.buttonBorderShape(.capsule)
 				.controlSize(.small)
 				Button {
@@ -157,6 +175,8 @@ struct ClipboardImportPill: View {
 						.foregroundStyle(.secondary)
 				}
 				.accessibilityLabel(Text(.localized("Dismiss")))
+			case .hidden:
+				EmptyView()
 			}
 		}
 		.font(.callout.weight(.semibold))
