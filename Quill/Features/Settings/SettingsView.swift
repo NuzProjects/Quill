@@ -65,14 +65,11 @@ struct SettingsView: View {
 							}
 						}
 					}
-					NavigationLink(destination: CertificatesView()) {
+					NavigationLink(destination: CertificatesSettingsView()) {
 						Label(.localized("Certificates"), systemImage: "checkmark.seal")
 					}
-					NavigationLink(destination: CertificateSyncView()) {
-						Label(.localized("iCloud Sync"), systemImage: "icloud")
-					}
 				} footer: {
-					Text(.localized("Add and manage certificates used for signing applications."))
+					Text(.localized("Add and manage certificates used for signing applications, sync them with iCloud, and see when they expire."))
 				}
 
 				NBSection(.localized("Features")) {
@@ -80,10 +77,7 @@ struct SettingsView: View {
 						Label(.localized("Appearance"), systemImage: "paintbrush")
 					}
 					NavigationLink(destination: ConfigurationView()) {
-						Label(.localized("Signing Options"), systemImage: "signature")
-					}
-					NavigationLink(destination: InstallationView()) {
-						Label(.localized("Installation"), systemImage: "arrow.down.circle")
+						Label(.localized("Signing & Installation"), systemImage: "signature")
 					}
 				} footer: {
 					Text(.localized("Configure the apps way of installing, its zip compression levels, and custom modifications to apps."))

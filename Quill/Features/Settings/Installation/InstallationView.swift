@@ -1,6 +1,7 @@
 import SwiftUI
 import NimbleViews
 
+/// The installation method picker and its server or idevice options. Shown inside Settings → Signing & Installation.
 struct InstallationView: View {
 	@AppStorage("Feather.installationMethod") private var _installationMethod: Int = 0
 	@State private var _showMethodChangedAlert = false
@@ -11,7 +12,7 @@ struct InstallationView: View {
 	]
 
 	var body: some View {
-		NBList(.localized("Installation")) {
+		Group {
 			Section {
 				Picker(.localized("Installation Type"), systemImage: "arrow.down.app", selection: $_installationMethod) {
 					ForEach(_installationMethods.indices, id: \.description) { index in
