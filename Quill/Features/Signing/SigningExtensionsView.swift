@@ -15,7 +15,11 @@ struct SigningExtensionsView: View {
 	@State private var _items: [Item]?
 
 	var app: AppInfoPresentable
-	var willBeRemoved: Bool
+	@Binding var removed: [String]
+	/// The certificate is a free Apple ID one, so every extension goes.
+	var autoRemoved: Bool
+	/// The certificate's profile is for one app ID, so extensions may not install.
+	var profileIsExplicit: Bool
 
 	var body: some View {
 		NBList(.localized("App Extensions")) {
@@ -27,20 +31,23 @@ struct SigningExtensionsView: View {
 				} else {
 					Section {
 						ForEach(items) { item in
-							VStack(alignment: .leading, spacing: 3) {
-								Text(item.name)
-								if let identifier = item.identifier {
-									Text(identifier).font(.caption).foregroundStyle(.secondary)
-								}
-								if let kind = item.kind {
-									Text(kind).font(.caption).foregroundStyle(.secondary)
+							Toggle(isOn: keepBinding(item)) {
+								VStack(alignment: .leading, spacing: 3) {
+									Text(item.name)
+									if let identifier = item.identifier {
+										Text(identifier).font(.caption).foregroundStyle(.secondary)
+									}
+									if let kind = item.kind {
+										Text(kind).font(.caption).foregroundStyle(.secondary)
+									}
 								}
 							}
+							.disabled(autoRemoved)
 						}
+					} header: {
+						Text(.localized("Keep when signing"))
 					} footer: {
-						Text(willBeRemoved
-							? String.localized("The selected certificate's profile only covers one app ID, so Quill removes these when signing. A wildcard (*) certificate keeps them.")
-							: String.localized("The selected certificate keeps these when signing."))
+						Text(footer)
 					}
 				}
 			} else {
@@ -48,6 +55,26 @@ struct SigningExtensionsView: View {
 			}
 		}
 		.task { await _load() }
+	}
+
+	private func keepBinding(_ item: Item) -> Binding<Bool> {
+		Binding(
+			get: { !autoRemoved && !removed.contains(item.folder) },
+			set: { keep in
+				removed.removeAll { $0 == item.folder }
+				if !keep { removed.append(item.folder) }
+			}
+		)
+	}
+
+	private var footer: String {
+		if autoRemoved {
+			return .localized("Free Apple ID accounts can't sign app extensions without using up more App IDs, so Quill removes them when signing. Sign with a paid or imported certificate to keep them.")
+		}
+		if profileIsExplicit {
+			return .localized("Quill keeps the extensions you leave on. This certificate's profile is for one app ID, so iOS may refuse to install the app with them. If it does, turn them off or use a wildcard (*) certificate.")
+		}
+		return .localized("Quill keeps the extensions you leave on. Turn one off to remove it from the signed app.")
 	}
 
 	private func _load() async {

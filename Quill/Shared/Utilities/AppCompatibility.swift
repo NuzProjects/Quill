@@ -76,7 +76,7 @@ enum AppCompatibility {
 			case .entitlementsNotAllowed(let names):
 				return String(format: .localized("Your entitlements file asks for %@, which this certificate doesn't allow, so iOS may refuse to install the app."), ListFormatter.localizedString(byJoining: names))
 			case .extensionsRemoved(let names):
-				return String(format: .localized("This certificate's profile only covers one app ID, so Quill will remove %@ when signing. Features that rely on them, like share sheet or Safari extensions, won't work. A wildcard (*) profile keeps them."), ListFormatter.localizedString(byJoining: names))
+				return String(format: .localized("Free Apple ID accounts can't sign app extensions without using up more App IDs, so Quill will remove %@ when signing. Features that rely on them, like share sheets or Safari extensions, won't work. A paid or imported certificate keeps them."), ListFormatter.localizedString(byJoining: names))
 			case .tweak(let file, let message):
 				return "\(file): \(message)"
 			}
@@ -115,7 +115,7 @@ enum AppCompatibility {
 			if deviceIsListed(in: certificate) == false {
 				result.append(.deviceNotInProfile(name))
 			}
-			if let bundle, profileIsExplicit(for: certificate) {
+			if let bundle, extensionsAreRemoved(for: certificate) {
 				let extensions = appExtensions(in: bundle)
 				if !extensions.isEmpty { result.append(.extensionsRemoved(extensions)) }
 			}
@@ -144,8 +144,14 @@ enum AppCompatibility {
 		return result
 	}
 
-	/// Whether signing with this certificate uses a profile for one specific app ID. Extensions need their
-	/// own app ID, so the signer has to remove them. Free Apple ID certificates always get explicit profiles.
+	/// Whether Quill removes app extensions on its own for this certificate. Only free Apple ID certificates
+	/// do, because each extension would use up another App ID from the weekly limit. Every other certificate keeps them.
+	static func extensionsAreRemoved(for certificate: CertificatePair) -> Bool {
+		AppleIDAccount.isAppleID(certificate)
+	}
+
+	/// Whether the certificate's profile is for one specific app ID, which extensions can't share.
+	/// Extensions are kept anyway, but they may fail to install.
 	static func profileIsExplicit(for certificate: CertificatePair) -> Bool {
 		if AppleIDAccount.isAppleID(certificate) { return true }
 		return profileIsExplicit(Storage.shared.getProvisionFileDecoded(for: certificate))

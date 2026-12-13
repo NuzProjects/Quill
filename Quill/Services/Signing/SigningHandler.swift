@@ -115,7 +115,7 @@ final class SigningHandler: NSObject {
 			try await _mergeEntitlements(for: movedAppPath, with: _options)
 		}
 
-		try await _removeExtensionsIfProfileIsExplicit(for: movedAppPath)
+		try await _removeExtensionsIfNeeded(for: movedAppPath)
 
 		// Stop here if the person cancelled while Quill was preparing the app, before the slow signing step.
 		if let progressID, await SigningProgress.shared.isCancelled(progressID) { throw CancellationError() }
@@ -357,15 +357,14 @@ extension SigningHandler {
 		}
 	}
 
-	private func _removeExtensionsIfProfileIsExplicit(for app: URL) async throws {
-		guard let certificate = appCertificate else { return }
-		let override = _provisionOverride
-		let isExplicit = await MainActor.run {
-			AppCompatibility.profileIsExplicit(override.flatMap { CertificateReader($0).decoded } ?? Storage.shared.getProvisionFileDecoded(for: certificate))
+	/// Keeps app extensions unless the certificate is a free Apple ID one or the person turned some off.
+	private func _removeExtensionsIfNeeded(for app: URL) async throws {
+		var doomed = Set(_options.removedExtensions)
+		if let certificate = appCertificate, AppCompatibility.extensionsAreRemoved(for: certificate) {
+			doomed.formUnion(AppCompatibility.appExtensions(in: app))
 		}
-		guard isExplicit else { return }
-		for path in AppCompatibility.appExtensions(in: app) {
-			Logger.misc.info("[\(self._uuid)] Removing \(path): the profile only covers one app ID")
+		for path in AppCompatibility.appExtensions(in: app) where doomed.contains(path) {
+			Logger.misc.info("[\(self._uuid)] Removing \(path)")
 			try? _fileManager.removeItem(at: app.appendingPathComponent(path))
 		}
 	}

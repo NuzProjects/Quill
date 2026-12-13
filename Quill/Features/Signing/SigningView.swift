@@ -465,16 +465,28 @@ extension SigningView {
 	@ViewBuilder
 	private func _extensionsCell() -> some View {
 		NavigationLink {
-			SigningExtensionsView(app: app, willBeRemoved: _extensionsWillBeRemoved)
+			SigningExtensionsView(app: app, removed: $_temporaryOptions.removedExtensions, autoRemoved: _extensionsWillBeRemoved, profileIsExplicit: _profileIsExplicit)
 		} label: {
 			LabeledContent(.localized("App Extensions")) {
-				Text(_extensionCount.map { $0 == 0 ? String.localized("None") : "\($0)" } ?? "")
+				Text(_extensionSummary)
 			}
 		}
 	}
 
+	private var _extensionSummary: String {
+		guard let count = _extensionCount else { return "" }
+		if count == 0 { return .localized("None") }
+		let removed = _extensionsWillBeRemoved ? count : min(_temporaryOptions.removedExtensions.count, count)
+		return removed == 0 ? "\(count)" : String(format: .localized("%ld, %ld removed"), count, removed)
+	}
+
 	private var _extensionsWillBeRemoved: Bool {
 		guard _temporaryOptions.signingOption == .default, let cert = _selectedCert() else { return false }
+		return AppCompatibility.extensionsAreRemoved(for: cert)
+	}
+
+	private var _profileIsExplicit: Bool {
+		guard let cert = _selectedCert() else { return false }
 		return AppCompatibility.profileIsExplicit(for: cert)
 	}
 }
