@@ -49096,17 +49096,6 @@
         }
       }
     },
-    "Add copied source?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add copied source?"
-          }
-        }
-      }
-    },
     "Import copied link?" : {
       "extractionState" : "manual",
       "localizations" : {
