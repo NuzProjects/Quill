@@ -11,14 +11,14 @@ enum WhatsNew {
 
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	static let features: [Item] = [
-		Item(icon: "line.3.horizontal", title: "Cleaner Lists", detail: "Sources and Library lists show a line only between rows, not above the first or below the last."),
-		Item(icon: "gearshape", title: "Tidier Settings", detail: "One Open Files menu, Developer Logs next to Report an Issue, and Backup & Transfer and Reset together under Advanced."),
-		Item(icon: "wrench.fill", title: "Sources Tools", detail: "The wrench in Sources opens Make a Source, and the Modify arrow in Signing is grey.")
+		Item(icon: "gearshape", title: "Reorganized Settings", detail: "Settings is grouped into Certificates, Signing & Installation, Data and Appearance."),
+		Item(icon: "puzzlepiece.extension", title: "Keep App Extensions", detail: "Signing keeps an app's extensions unless you use a free Apple ID. Advanced > App Extensions has a switch for each."),
+		Item(icon: "arrow.up.arrow.down", title: "Edit and Sort Sources", detail: "Sources has an Edit button to delete several at once and a Sort By menu."),
+		Item(icon: "capsule", title: "Capsule Progress", detail: "Signing, download and update progress is a rounded capsule with no timer or percent.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "doc.on.clipboard", title: "Copied IPA Links", detail: "Copied links are always offered with the Paste button, so the setting is gone."),
-		Item(icon: "xmark.circle", title: "Cancel Signing", detail: "Cancelling a signing now stops before the slow signing step.")
+		Item(icon: "trash", title: "Library Edit Spacing", detail: "No more empty space to the left of the trash button.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
