@@ -163,42 +163,8 @@ struct LibraryView: View {
 					}
 				}
 
-				ToolbarItem(placement: .topBarTrailing) {
-					Menu {
-						Picker(selection: $_sort.animation(.snappy)) {
-							ForEach(Sort.allCases, id: \.self) { sort in
-								Label(sort.displayName, systemImage: sort.icon).tag(sort)
-							}
-						} label: {
-							Text(.localized("Sort By"))
-						}
-						Picker(selection: $_layout.animation(.snappy)) {
-							ForEach(Layout.allCases, id: \.self) { layout in
-								Label(layout.displayName, systemImage: layout.icon).tag(layout)
-							}
-						} label: {
-							Text(.localized("View As"))
-						}
-					} label: {
-						Image(systemName: "line.3.horizontal.decrease")
-					}
-					.accessibilityLabel(String.localized("Sort and View"))
-					.opacity(_editMode.isEditing ? 0 : 1)
-					.allowsHitTesting(!_editMode.isEditing)
-					.accessibilityHidden(_editMode.isEditing)
-				}
-
-				ToolbarItem(placement: .topBarTrailing) {
-					ZStack {
-						Menu {
-							_importActions()
-						} label: {
-							Image(systemName: "plus")
-						}
-						.opacity(_editMode.isEditing ? 0 : 1)
-						.allowsHitTesting(!_editMode.isEditing)
-						.accessibilityHidden(_editMode.isEditing)
-
+				ToolbarItemGroup(placement: .topBarTrailing) {
+					if _editMode.isEditing {
 						Button {
 							_bulkDeleteSelectedApps()
 						} label: {
@@ -206,12 +172,34 @@ struct LibraryView: View {
 								.foregroundStyle(_selectedAppUUIDs.isEmpty ? Color.secondary : Color.red)
 						}
 						.disabled(_selectedAppUUIDs.isEmpty)
-						.opacity(_editMode.isEditing ? 1 : 0)
-						.allowsHitTesting(_editMode.isEditing)
-						.accessibilityHidden(!_editMode.isEditing)
 						.accessibilityLabel(String.localized("Delete"))
+					} else {
+						Menu {
+							Picker(selection: $_sort.animation(.snappy)) {
+								ForEach(Sort.allCases, id: \.self) { sort in
+									Label(sort.displayName, systemImage: sort.icon).tag(sort)
+								}
+							} label: {
+								Text(.localized("Sort By"))
+							}
+							Picker(selection: $_layout.animation(.snappy)) {
+								ForEach(Layout.allCases, id: \.self) { layout in
+									Label(layout.displayName, systemImage: layout.icon).tag(layout)
+								}
+							} label: {
+								Text(.localized("View As"))
+							}
+						} label: {
+							Image(systemName: "line.3.horizontal.decrease")
+						}
+						.accessibilityLabel(String.localized("Sort and View"))
+
+						Menu {
+							_importActions()
+						} label: {
+							Image(systemName: "plus")
+						}
 					}
-					.animation(.easeInOut(duration: 0.2), value: _editMode)
 				}
 			}
 			.environment(\.editMode, $_editMode)
