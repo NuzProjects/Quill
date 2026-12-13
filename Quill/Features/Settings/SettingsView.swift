@@ -8,6 +8,7 @@ struct SettingsView: View {
 	@AppStorage("feather.selectedCert") private var _storedSelectedCert: Int = 0
 	@State private var _isGetCertificatePresenting = false
 	@State private var _widgetsNeedReinstall = false
+	@AppStorage("Feather.installationMethod") private var _installationMethod: Int = 0
 	@ObservedObject private var _updater = QuillUpdater.shared
 	@FetchRequest(
 		entity: CertificatePair.entity(),
@@ -28,11 +29,8 @@ struct SettingsView: View {
 	var body: some View {
 		NBNavigationView(.localized("Settings")) {
 			Form {
-				Section {
-					NavigationLink(destination: UpdatesView()) {
-						Label(.localized("Updates"), systemImage: "arrow.down.app")
-					}
-					if _widgetsNeedReinstall {
+				if _widgetsNeedReinstall {
+					Section {
 						Button {
 							QuillUpdater.shared.install()
 						} label: {
@@ -65,14 +63,11 @@ struct SettingsView: View {
 							}
 						}
 					}
-					NavigationLink(destination: CertificatesView()) {
+					NavigationLink(destination: CertificatesSettingsView()) {
 						Label(.localized("Certificates"), systemImage: "checkmark.seal")
 					}
-					NavigationLink(destination: CertificateSyncView()) {
-						Label(.localized("iCloud Sync"), systemImage: "icloud")
-					}
 				} footer: {
-					Text(.localized("Add and manage certificates used for signing applications."))
+					Text(.localized("Add and manage certificates used for signing applications, sync them with iCloud, and see when they expire."))
 				}
 
 				NBSection(.localized("Features")) {
@@ -80,10 +75,7 @@ struct SettingsView: View {
 						Label(.localized("Appearance"), systemImage: "paintbrush")
 					}
 					NavigationLink(destination: ConfigurationView()) {
-						Label(.localized("Signing Options"), systemImage: "signature")
-					}
-					NavigationLink(destination: InstallationView()) {
-						Label(.localized("Installation"), systemImage: "arrow.down.circle")
+						_row(.localized("Signing & Installation"), systemImage: "signature", value: _installationMethod == 1 ? .localized("idevice") : .localized("Server"))
 					}
 				} footer: {
 					Text(.localized("Configure the apps way of installing, its zip compression levels, and custom modifications to apps."))
@@ -101,6 +93,9 @@ struct SettingsView: View {
 					NavigationLink(destination: DeveloperLogsView()) {
 						Label("Developer Logs", systemImage: "ladybug")
 					}
+					NavigationLink(destination: UpdatesView()) {
+						_row(.localized("Updates"), systemImage: "arrow.down.app", value: _updater.currentVersion)
+					}
 					NavigationLink(destination: AboutView()) {
 						Label(.localized("About"), systemImage: "info.circle")
 					}
@@ -110,13 +105,10 @@ struct SettingsView: View {
 
 				NBSection(.localized("Advanced")) {
 					NavigationLink(destination: DataTransferView()) {
-						Label(.localized("Backup & Transfer"), systemImage: "externaldrive")
-					}
-					NavigationLink(destination: ResetView()) {
-						Label(.localized("Reset"), systemImage: "trash")
+						Label(.localized("Data"), systemImage: "externaldrive")
 					}
 				} footer: {
-					Text(.localized("Back up or move your data, or reset sources, certificates, apps, and general contents."))
+					Text(.localized("Back up, restore or move your data, or reset sources, certificates, apps, and general contents."))
 				}
 				.symbolVariant(.fill)
 			}
@@ -142,6 +134,15 @@ extension SettingsView {
 	private func _repairSelectedCertificate() {
 		guard !_certificates.isEmpty, !_certificates.indices.contains(_storedSelectedCert) else { return }
 		_storedSelectedCert = 0
+	}
+
+	private func _row(_ title: String, systemImage: String, value: String) -> some View {
+		HStack {
+			Label(title, systemImage: systemImage)
+			Spacer()
+			Text(value)
+				.foregroundStyle(.secondary)
+		}
 	}
 
 	@ViewBuilder

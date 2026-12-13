@@ -11,8 +11,8 @@ struct ConfigurationView: View {
 	@AppStorage("Quill.signAfterOpening") private var _signAfterOpening: Bool = true
 
 	var body: some View {
-		NBList(.localized("Signing Options")) {
-			Section {
+		NBList(.localized("Signing & Installation")) {
+			NBSection(.localized("Replacement Rules")) {
 				NavigationLink(destination: ConfigurationDictView(
 					title: .localized("Display Names"),
 					dataDict: $_optionsManager.options.displayNames
@@ -48,6 +48,8 @@ struct ConfigurationView: View {
 			} footer: {
 				Text(.localized("Toggling show sheet will present a share sheet after exporting to your files."))
 			}
+
+			InstallationView()
 		}
 		.toolbar {
 			NBToolbarMenu(

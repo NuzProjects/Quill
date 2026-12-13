@@ -3,9 +3,10 @@ import NimbleViews
 import Nuke
 import CoreData
 
+/// The reset sections. Shown at the bottom of Settings → Data.
 struct ResetView: View {
 	var body: some View {
-		NBList(.localized("Reset")) {
+		Group {
 			_cache()
 			_coredata()
 			_all()

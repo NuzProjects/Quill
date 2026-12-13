@@ -24,7 +24,7 @@ struct DataTransferView: View {
 	}
 
 	var body: some View {
-		NBList("Backup & Transfer") {
+		NBList(.localized("Data")) {
 			Section {
 				Button("Back Up Everything", systemImage: "square.and.arrow.up") { start(includeApps: true) }
 				Button("Back Up Without Apps", systemImage: "square.and.arrow.up.on.square") { start(includeApps: false) }
@@ -36,6 +36,8 @@ struct DataTransferView: View {
 				Text("Backups hold your certificates and their passwords. With this on, the backup is one encrypted file (AES-256) that can only be restored with the password you choose. Quill can't recover a forgotten password.")
 			}
 			if busy { ProgressView("Transferring…") }
+
+			ResetView()
 		}
 		.symbolVariant(.fill)
 		.disabled(busy)
