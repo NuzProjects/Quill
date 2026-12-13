@@ -4,6 +4,11 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## Unreleased
+
+### New
+- Signing keeps an app's extensions (share sheets, widgets, Safari extensions) unless you sign with a free Apple ID, which can't sign them. Advanced > App Extensions lists them with a switch for each, so you can still remove any you don't want
+
 ## 1.4.0 Beta 7 (pre-release) - 2026-12-13
 
 ### New

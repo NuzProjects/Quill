@@ -80,6 +80,8 @@ struct Options: Codable, Equatable {
 	var removeUnusedLanguages: Bool
 	var changeLanguageFilesForCustomDisplayName: Bool
 	var injectIntoExtensions: Bool
+	/// App extensions (relative paths such as PlugIns/Share.appex) the person chose to remove when signing.
+	var removedExtensions: [String]
 	var mergeEntitlements: Bool
 
 	var experiment_supportLiquidGlass: Bool
@@ -116,6 +118,7 @@ struct Options: Codable, Equatable {
 		removeUnusedLanguages: false,
 		changeLanguageFilesForCustomDisplayName: false,
 		injectIntoExtensions: false,
+		removedExtensions: [],
 		mergeEntitlements: false,
 
 		experiment_supportLiquidGlass: false,
