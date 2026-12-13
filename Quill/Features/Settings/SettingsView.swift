@@ -9,7 +9,6 @@ struct SettingsView: View {
 	@State private var _isGetCertificatePresenting = false
 	@State private var _widgetsNeedReinstall = false
 	@ObservedObject private var _updater = QuillUpdater.shared
-	@AppStorage(ClipboardImport.enabledKey) private var _clipboardImport = true
 	@FetchRequest(
 		entity: CertificatePair.entity(),
 		sortDescriptors: [NSSortDescriptor(keyPath: \CertificatePair.date, ascending: false)],
@@ -145,12 +144,6 @@ extension SettingsView {
 	@ViewBuilder
 	private func _directories() -> some View {
 		NBSection(.localized("Misc")) {
-			Toggle(isOn: $_clipboardImport) {
-				Label(.localized("Offer Copied IPA Links"), systemImage: "doc.on.clipboard")
-			}
-			.onChange(of: _clipboardImport) { isOn in
-				if !isOn { ClipboardImport.shared.dismiss() }
-			}
 			Button(.localized("Open Documents"), systemImage: "folder") {
 				UIApplication.open(URL.documentsDirectory.toSharedDocumentsURL()!)
 			}

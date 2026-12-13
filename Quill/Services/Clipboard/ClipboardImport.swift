@@ -11,7 +11,6 @@ import NimbleExtensions
 @MainActor
 final class ClipboardImport: ObservableObject {
 	static let shared = ClipboardImport()
-	nonisolated static let enabledKey = "Quill.clipboardImport"
 	private nonisolated static let lastChangeKey = "Quill.clipboardLastChangeCount"
 
 	enum State: Equatable {
@@ -24,16 +23,12 @@ final class ClipboardImport: ObservableObject {
 	private var _isChecking = false
 	private var _hideTask: Task<Void, Never>?
 
-	static var isEnabled: Bool {
-		UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
-	}
-
 	/// Called when Quill comes to the foreground. Shows the pill when the clipboard changed since the last
 	/// check and iOS says it holds a web link.
 	static func check() { shared._check() }
 
 	private func _check() {
-		guard Self.isEnabled, !_isChecking else { return }
+		guard !_isChecking else { return }
 		let pasteboard = UIPasteboard.general
 		let changeCount = pasteboard.changeCount
 		guard changeCount != UserDefaults.standard.integer(forKey: Self.lastChangeKey), pasteboard.hasURLs || pasteboard.hasStrings else { return }

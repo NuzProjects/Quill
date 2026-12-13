@@ -49096,17 +49096,6 @@
         }
       }
     },
-    "Offer Copied IPA Links" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offer Copied IPA Links"
-          }
-        }
-      }
-    },
     "Import copied link?" : {
       "extractionState" : "manual",
       "localizations" : {

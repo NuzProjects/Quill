@@ -58,13 +58,14 @@ struct SourcesView: View {
 						"GitHub",
 						secondary: _filteredRepositories.count.description
 					) {
-						ForEach(_filteredRepositories) { repository in
+						ForEach(Array(_filteredRepositories.enumerated()), id: \.element.id) { index, repository in
 							NavigationLink {
 								GitHubImportView(repository: repository)
 							} label: {
 								GitHubSourceCellView(repository: repository)
 							}
 							.buttonStyle(.plain)
+							.nbRowSeparators(index: index, count: _filteredRepositories.count)
 						}
 					}
 				}
@@ -82,26 +83,28 @@ struct SourcesView: View {
 							}
 						}
 						.buttonStyle(.plain)
+						.nbRowSeparators(index: 0, count: 1)
 					}
 
 					NBSection(
 						.localized("Repositories"),
 						secondary: _filteredSources.count.description
 					) {
-						ForEach(_filteredSources) { source in
+						ForEach(Array(_filteredSources.enumerated()), id: \.element.objectID) { index, source in
 							NavigationLink {
 								SourceAppsView(object: [source], viewModel: viewModel)
 							} label: {
 								SourcesCellView(source: source)
 							}
 							.buttonStyle(.plain)
+							.nbRowSeparators(index: index, count: _filteredSources.count)
 						}
 					}
 				}
 
 				if !_matchingApps.isEmpty {
 					NBSection("Apps", secondary: _matchingApps.count.description) {
-						ForEach(_matchingApps) { match in
+						ForEach(Array(_matchingApps.enumerated()), id: \.element.id) { index, match in
 							NavigationLink {
 								SourceAppsDetailView(sourceURL: match.source.sourceURL, source: match.repository, app: match.app)
 							} label: {
@@ -112,6 +115,7 @@ struct SourcesView: View {
 								)
 							}
 							.buttonStyle(.plain)
+							.nbRowSeparators(index: index, count: _matchingApps.count)
 						}
 					}
 				}
