@@ -321,12 +321,18 @@ extension LibraryView {
 		NBListAdaptable {
 			if _showsSigned {
 				NBSection(.localized("Signed"), secondary: _filteredSignedApps.count.description) {
-					ForEach(_filteredSignedApps, id: \.uuid) { _cell($0, grid: false) }
+					ForEach(Array(_filteredSignedApps.enumerated()), id: \.element.uuid) { index, app in
+						_cell(app, grid: false)
+							.nbRowSeparators(index: index, count: _filteredSignedApps.count)
+					}
 				}
 			}
 			if _showsImported {
 				NBSection(.localized("Imported"), secondary: _filteredImportedApps.count.description) {
-					ForEach(_filteredImportedApps, id: \.uuid) { _cell($0, grid: false) }
+					ForEach(Array(_filteredImportedApps.enumerated()), id: \.element.uuid) { index, app in
+						_cell(app, grid: false)
+							.nbRowSeparators(index: index, count: _filteredImportedApps.count)
+					}
 				}
 			}
 		}

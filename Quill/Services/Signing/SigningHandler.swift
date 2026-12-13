@@ -117,6 +117,9 @@ final class SigningHandler: NSObject {
 
 		try await _removeExtensionsIfProfileIsExplicit(for: movedAppPath)
 
+		// Stop here if the person cancelled while Quill was preparing the app, before the slow signing step.
+		if let progressID, await SigningProgress.shared.isCancelled(progressID) { throw CancellationError() }
+
 		let handler = ZsignHandler(appUrl: movedAppPath, options: _options, cert: appCertificate, provisionOverride: _provisionOverride)
 		try await handler.disinject()
 
