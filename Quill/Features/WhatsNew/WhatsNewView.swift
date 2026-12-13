@@ -11,16 +11,14 @@ enum WhatsNew {
 
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	static let features: [Item] = [
-		Item(icon: "puzzlepiece.extension", title: "App Extensions in Signing", detail: "Signing lists the app's extensions under Advanced > App Extensions and says whether your certificate keeps or removes them."),
-		Item(icon: "pencil", title: "Edit Signing Fields in a Popup", detail: "Tapping Name, Identifier or Version opens a small popup to edit it instead of a full page."),
-		Item(icon: "star.square", title: "Icons for Each Change", detail: "What's New shows a different icon for each change."),
-		Item(icon: "wrench.fill", title: "Sources Tools Icon", detail: "The Sources tools menu uses a single wrench icon, and the Modify rows in Signing are grey like the rest.")
+		Item(icon: "line.3.horizontal", title: "Cleaner Lists", detail: "Sources and Library lists show a line only between rows, not above the first or below the last."),
+		Item(icon: "gearshape", title: "Tidier Settings", detail: "One Open Files menu, Developer Logs next to Report an Issue, and Backup & Transfer and Reset together under Advanced."),
+		Item(icon: "wrench.fill", title: "Sources Tools", detail: "The wrench in Sources opens Make a Source, and the Modify arrow in Signing is grey.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "arrow.down.app", title: "Unbound Install Errors", detail: "Big apps no longer show a false install error when iOS cancels one of its overlapping downloads."),
-		Item(icon: "exclamationmark.bubble", title: "One Clear Install Error", detail: "A failed install shows its error once, in plain words, instead of in two identical popups."),
-		Item(icon: "icloud", title: "iCloud Sync", detail: "The Good to Know box is gone.")
+		Item(icon: "doc.on.clipboard", title: "Copied IPA Links", detail: "Copied links are always offered with the Paste button, so the setting is gone."),
+		Item(icon: "xmark.circle", title: "Cancel Signing", detail: "Cancelling a signing now stops before the slow signing step.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"

@@ -1,12 +1,11 @@
-## Update 1.4.0 Beta 6
+## Update 1.4.0 Beta 7
 
 **New:**
-* Signing lists the app's extensions under Advanced > App Extensions and says whether your certificate keeps or removes them
-* Tapping Name, Identifier or Version in Signing opens a small popup to edit it instead of a full page
-* What's New shows a different icon for each change
-* The Sources tools menu uses a single wrench icon, and the Modify rows in Signing are grey like the rest
+* The Modify arrow in Signing is grey, and the wrench in Sources opens Make a Source
+* Sources and Library lists show a line only between rows, not above the first or below the last
+* Settings is tidier: one Open Files menu, Developer Logs next to Report an Issue, and Backup & Transfer and Reset together under Advanced
 
 **Fixes:**
-* Big apps such as Unbound no longer show a false install error when iOS cancels one of its overlapping downloads
-* A failed install shows its error once instead of in two identical popups, and errors like NIOCore.IOError are explained in plain words
-* iCloud Sync no longer shows the Good to Know box
+* Copied IPA links are always offered with the Paste button. The Offer Copied IPA Links setting is gone
+* Check Sources is removed from the Sources tools menu
+* Cancelling a signing now stops before the slow signing step instead of finishing anyway
