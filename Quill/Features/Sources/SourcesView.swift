@@ -186,7 +186,7 @@ struct SourcesView: View {
 			}
 			.toolbar {
 				ToolbarItemGroup(placement: .topBarLeading) {
-					Button(_isEditing ? .localized("Done") : .localized("Edit")) {
+					EditDoneButton(isEditing: _isEditing) {
 						withAnimation(.easeInOut(duration: 0.2)) {
 							_isEditing.toggle()
 							_selected.removeAll()
