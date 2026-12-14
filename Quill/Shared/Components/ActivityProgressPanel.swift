@@ -31,18 +31,10 @@ final class ImportProgress: ObservableObject {
 }
 
 struct ActivityProgressPanel: View {
-	@ObservedObject private var downloads = DownloadManager.shared
-	@ObservedObject private var imports = ImportProgress.shared
-	private var importJob: ImportProgress.Job? { imports.jobs.first { !$0.isUpdate } }
 	var body: some View {
 		VStack(spacing: 8) {
 			UpdateProgressPanel()
-			SigningProgressPanel()
-			if let download = downloads.downloads.first { DownloadProgressCard(download: download).transition(.progressPanel) }
-			else if let job = importJob { ImportProgressCard(name: job.name, icon: job.icon, fraction: job.fraction).transition(.progressPanel) }
 		}
-		.animation(.smooth(duration: 0.4), value: downloads.downloads.first?.id)
-		.animation(.smooth(duration: 0.4), value: importJob?.id)
 	}
 }
 
@@ -52,42 +44,5 @@ extension AnyTransition {
 			insertion: .opacity.combined(with: .scale(scale: 0.94, anchor: .bottom)).combined(with: .offset(y: 16)),
 			removal: .opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)).combined(with: .offset(y: 10))
 		)
-	}
-}
-
-private struct DownloadProgressCard: View {
-	@ObservedObject var download: Download
-	@State private var confirming = false
-	var body: some View {
-		ImportProgressCard(name: download.displayName ?? download.fileName, icon: download.appIcon, iconURL: download.iconURL, fraction: download.overallProgress)
-			.contentShape(Rectangle())
-			.onTapGesture { confirming = true }
-			.confirmationDialog("Cancel downloading \(download.displayName ?? download.fileName)?", isPresented: $confirming, titleVisibility: .visible) {
-				Button("Cancel Download", role: .destructive) { DownloadManager.shared.cancelDownload(download) }
-				Button("Keep Downloading", role: .cancel) {}
-			}
-	}
-}
-
-private struct ImportProgressCard: View {
-	let name: String
-	let icon: UIImage?
-	var iconURL: URL? = nil
-	let fraction: Double
-	var body: some View {
-		ProgressPanelSurface {
-			HStack(spacing: 12) {
-				ProgressPanelIcon(image: icon, url: iconURL, progress: fraction)
-				VStack(alignment: .leading, spacing: 7) {
-					HStack {
-						Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
-					}
-					ProgressView(value: min(1, max(0, fraction))).progressViewStyle(.linear)
-				}
-			}.padding(.horizontal, 18).padding(.vertical, 12)
-		}
-		.padding(.horizontal, 12)
-		.animation(.snappy, value: Int(min(1, max(0, fraction)) * 100))
-		.accessibilityElement(children: .combine)
 	}
 }
