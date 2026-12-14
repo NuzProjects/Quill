@@ -12,8 +12,7 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "gearshape", title: "Flatter Settings", detail: "Certificates, App Icon, Signing and Installation options are rows on the main Settings page, not pages inside pages."),
-		Item(icon: "circle.dashed", title: "Icon Progress", detail: "Signing, importing and downloading fill the app icon in like installing does.")
+		Item(icon: "circle.dashed", title: "Install-Style Popup", detail: "Signing, importing and downloading use the same popup as installing, with the icon filling in as it goes.")
 	]
 
 	static let fixes: [Item] = []
