@@ -34,38 +34,10 @@ struct IdentifierRulesView: View {
 /// Default signing options page, opened from Settings → Signing.
 struct DefaultSigningOptionsView: View {
 	@StateObject private var _optionsManager = OptionsManager.shared
-	@State private var _isRandomAlertPresenting = false
-	@State private var _randomString = ""
 
 	var body: some View {
 		NBList(.localized("Default Signing Options")) {
 			SigningOptionsView(options: $_optionsManager.options)
-		}
-		.toolbar {
-			NBToolbarMenu(
-				systemImage: "character.textbox",
-				style: .icon,
-				placement: .topBarTrailing
-			) {
-				Section(_optionsManager.options.ppqString) {
-					Button(.localized("Change")) {
-						_isRandomAlertPresenting = true
-					}
-					Button(.localized("Copy")) {
-						UIPasteboard.general.string = _optionsManager.options.ppqString
-						ClipboardImport.markOwnCopy()
-					}
-				}
-			}
-		}
-		.alert(_optionsManager.options.ppqString, isPresented: $_isRandomAlertPresenting) {
-			TextField(.localized("String"), text: $_randomString)
-			Button(.localized("Save")) {
-				if !_randomString.isEmpty {
-					_optionsManager.options.ppqString = _randomString
-				}
-			}
-			Button(.localized("Cancel"), role: .cancel) {}
 		}
 		.onChange(of: _optionsManager.options) { _ in
 			_optionsManager.saveOptions()
