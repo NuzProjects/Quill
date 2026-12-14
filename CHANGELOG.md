@@ -6,9 +6,6 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
-### New
-- Auto-VPN Connection (Settings → Installation Method, idevice): before an idevice install, Quill checks the LocalDevVPN tunnel and, if it's down, opens LocalDevVPN to connect and returns to finish the install.
-
 ## [1.4.0](https://github.com/NuzProjects/Quill/releases/tag/v1.4.0) - 2026-12-14
 
 ### New
@@ -23,6 +20,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - Settings is reorganized, and Default Signing Options and Installation Method have their own pages
 - Signing, download and update progress show in a rounded capsule
 - Quill warns before signing or installing if this device isn't in your certificate's provisioning profile
+- Auto-VPN Connection (Settings → Installation Method, idevice): before an idevice install, Quill checks the LocalDevVPN tunnel and, if it's down, opens LocalDevVPN to connect and returns to finish the install.
 - Quill opens quill:// links. Older feather:// links still work
 
 ### Fixes
