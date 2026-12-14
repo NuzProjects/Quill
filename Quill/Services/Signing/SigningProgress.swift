@@ -180,7 +180,7 @@ struct SigningProgressPanel: View {
 		ProgressPanelSurface {
 			VStack(alignment: .leading, spacing: 9) {
 				HStack(spacing: 12) {
-					ProgressPanelIcon(image: job.icon)
+					ProgressPanelIcon(image: job.icon, progress: job.stage == .failed ? nil : job.stage.fraction)
 					VStack(alignment: .leading, spacing: 2) {
 						Text(job.name).font(.subheadline.weight(.semibold)).lineLimit(1)
 						if job.stage == .failed, let reason = job.failureReason {
@@ -240,7 +240,7 @@ struct UpdateProgressPanel: View {
 		ProgressPanelSurface {
 			VStack(alignment: .leading, spacing: 9) {
 				HStack(spacing: 12) {
-					ProgressPanelIcon(image: icon)
+					ProgressPanelIcon(image: icon, progress: state.fraction)
 					VStack(alignment: .leading, spacing: 2) {
 						Text("Quill").font(.subheadline.weight(.semibold)).lineLimit(1)
 						Text(state.title).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
@@ -259,7 +259,32 @@ struct UpdateProgressPanel: View {
 struct ProgressPanelIcon: View {
 	let image: UIImage?
 	var url: URL? = nil
+	/// When set, the icon fills in as a pie like the install screen and gently pulses until it completes.
+	var progress: Double? = nil
+	@State private var _isPulsing = false
 	var body: some View {
+		if let progress {
+			let clamped = min(1, max(0, progress))
+			ZStack {
+				icon.opacity(0.2)
+				icon.mask(
+					ZStack {
+						Circle().strokeBorder(Color.white, lineWidth: 3.5)
+						InstallProgressView.PieShape(progress: clamped)
+							.scaleEffect(clamped >= 1 ? 2.2 : 1)
+							.animation(.smooth, value: clamped >= 1)
+					}
+				)
+				.animation(.smooth, value: clamped)
+			}
+			.scaleEffect(_isPulsing ? 0.97 : 0.9)
+			.animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: _isPulsing)
+			.onAppear { _isPulsing = true }
+		} else {
+			icon
+		}
+	}
+	private var icon: some View {
 		Group {
 			if let image { Image(uiImage: image).resizable().scaledToFill() }
 			else if let url {
