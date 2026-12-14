@@ -94,6 +94,7 @@ struct TabbarView: View {
 	var body: some View {
 		_tabView
 		.symbolVariant(.fill)
+		.progressPopup()
 		.background(TabLabelApplier(tabs: navigator.tabs, showLabels: navigator.showLabels))
 		.overlay(alignment: .bottom) {
 			VStack(spacing: 0) {

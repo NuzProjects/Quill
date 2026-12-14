@@ -261,6 +261,7 @@ struct ProgressPanelIcon: View {
 	var url: URL? = nil
 	/// When set, the icon fills in as a pie like the install screen and gently pulses until it completes.
 	var progress: Double? = nil
+	var size: CGFloat = 42
 	@State private var _isPulsing = false
 	var body: some View {
 		if let progress {
@@ -269,7 +270,7 @@ struct ProgressPanelIcon: View {
 				icon.opacity(0.2)
 				icon.mask(
 					ZStack {
-						Circle().strokeBorder(Color.white, lineWidth: 3.5)
+						Circle().strokeBorder(Color.white, lineWidth: size > 48 ? 4.5 : 3.5)
 						InstallProgressView.PieShape(progress: clamped)
 							.scaleEffect(clamped >= 1 ? 2.2 : 1)
 							.animation(.smooth, value: clamped >= 1)
@@ -294,8 +295,8 @@ struct ProgressPanelIcon: View {
 			} else { placeholder }
 		}
 		.scaleEffect(1.06)
-		.frame(width: 42, height: 42)
-		.clipShape(RoundedRectangle(cornerRadius: 42 * .appIconCornerRatio, style: .continuous))
+		.frame(width: size, height: size)
+		.clipShape(RoundedRectangle(cornerRadius: size * .appIconCornerRatio, style: .continuous))
 	}
 	private var placeholder: some View {
 		Image("App_Unknown").resizable().scaledToFill()

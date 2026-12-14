@@ -10,7 +10,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### Changed
 - Settings is flatter: Certificates, iCloud Sync, App Icon, Navigator, Default Signing Options, Display Names, Identifiers and Installation Method are now rows on the main Settings page instead of sub-pages inside other pages
-- Signing, importing and downloading progress cards now fill the app icon in as a pie and gently pulse, matching the install screen
+- Signing, importing and downloading now show the same popup as installing, with the app icon filling in as a pie, instead of the rounded capsule
 - Removed the string menu button from Default Signing Options
 - Open Files moved from the main Settings page into Data
 
