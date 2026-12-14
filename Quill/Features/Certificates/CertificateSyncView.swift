@@ -68,6 +68,11 @@ struct CertificateSyncView: View {
 				}
 			}
 		}
+		.animation(.smooth(duration: 0.35), value: _isEnabled)
+		.animation(.smooth(duration: 0.35), value: _isSourceSyncEnabled)
+		.animation(.smooth(duration: 0.35), value: _isSyncing)
+		.animation(.smooth(duration: 0.35), value: _message)
+		.animation(.smooth(duration: 0.35), value: _lastSync)
 		.navigationTitle(.localized("iCloud Sync"))
 		.navigationBarTitleDisplayMode(.inline)
 		.onChange(of: _isEnabled) { enabled in

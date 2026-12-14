@@ -9,6 +9,16 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ### Changed
 - The signing, importing and downloading popup matches the install popup more closely and no longer has a Cancel button
 
+## 1.4.1 Beta 3 (pre-release) - 2026-12-14
+
+### Added
+- Search in Settings: finds pages by name, related words and typos, using on-device language models
+
+### Changed
+- Expand arrows are grey and expanded rows no longer show a black background
+- iCloud Sync rows animate in smoothly
+- Display Names and Identifiers explain how they work and show an empty state
+
 ## 1.4.1 Beta 2 (pre-release) - 2026-12-14
 
 ### Changed
