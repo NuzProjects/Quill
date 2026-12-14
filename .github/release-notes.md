@@ -1,10 +1,9 @@
-## Update 1.4.0 Beta 8
+## Update 1.4.0 Beta 9
 
 **New:**
-* Settings is reorganized into Certificates, Signing & Installation, Data and Appearance
-* Signing keeps an app's extensions (share sheets, widgets, Safari extensions) unless you sign with a free Apple ID. Advanced > App Extensions lists them with a switch for each
-* Sources has an Edit button to select and delete several sources, and a Sort By menu (Name, Newest First, Oldest First)
-* Signing, download and update progress now show in a rounded capsule with no timer or percent
+* Signing & Installation is split up: Default Signing Options and Installation Method now have their own pages
+* Edit in Library and Sources shows an accent-colored Liquid Glass checkmark instead of "Done"
 
 **Fixes:**
-* Library Edit no longer leaves an empty space to the left of the trash button
+* The accent color picker in Appearance now blends with its section
+* Removed the wrench (Make a Source) button from Sources

@@ -9,7 +9,6 @@ struct SourcesView: View {
 	@State private var _isAddingPresenting = false
 	@State private var _addingSourceLoading = false
 	@State private var _searchText = ""
-	@State private var _isCreatorPresenting = false
 	@State private var _isEditing = false
 	@State private var _selected: Set<NSManagedObjectID> = []
 	@State private var _isConfirmingDelete = false
@@ -187,15 +186,7 @@ struct SourcesView: View {
 			}
 			.toolbar {
 				ToolbarItemGroup(placement: .topBarLeading) {
-					if !_isEditing {
-						Button {
-							_isCreatorPresenting = true
-						} label: {
-							Image(systemName: "wrench.fill")
-						}
-						.accessibilityLabel(Text(.localized("Make a Source")))
-					}
-					Button(_isEditing ? .localized("Done") : .localized("Edit")) {
+					EditDoneButton(isEditing: _isEditing) {
 						withAnimation(.easeInOut(duration: 0.2)) {
 							_isEditing.toggle()
 							_selected.removeAll()
@@ -254,7 +245,6 @@ struct SourcesView: View {
 			.sheet(isPresented: $_isAddingPresenting) {
 				SourcesAddView()
 			}
-			.navigationDestination(isPresented: $_isCreatorPresenting) { SourceCreatorView() }
 		}
 		.task(id: Array(_sources)) {
 			await viewModel.fetchSources(_sources)

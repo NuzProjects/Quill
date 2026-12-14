@@ -11,14 +11,13 @@ enum WhatsNew {
 
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	static let features: [Item] = [
-		Item(icon: "gearshape", title: "Reorganized Settings", detail: "Settings is grouped into Certificates, Signing & Installation, Data and Appearance."),
-		Item(icon: "puzzlepiece.extension", title: "Keep App Extensions", detail: "Signing keeps an app's extensions unless you use a free Apple ID. Advanced > App Extensions has a switch for each."),
-		Item(icon: "arrow.up.arrow.down", title: "Edit and Sort Sources", detail: "Sources has an Edit button to delete several at once and a Sort By menu."),
-		Item(icon: "capsule", title: "Capsule Progress", detail: "Signing, download and update progress is a rounded capsule with no timer or percent.")
+		Item(icon: "slider.horizontal.3", title: "Smaller Signing Page", detail: "Default Signing Options and Installation Method have their own pages under Signing & Installation."),
+		Item(icon: "checkmark", title: "Glass Checkmark", detail: "Edit in Library and Sources shows an accent-colored Liquid Glass checkmark instead of Done.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "trash", title: "Library Edit Spacing", detail: "No more empty space to the left of the trash button.")
+		Item(icon: "paintpalette", title: "Accent Picker Background", detail: "The accent color picker blends with its section."),
+		Item(icon: "wrench.fill", title: "Wrench Removed", detail: "The Make a Source button is gone from Sources.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"

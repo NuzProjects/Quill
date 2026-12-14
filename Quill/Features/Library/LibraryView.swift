@@ -150,16 +150,10 @@ struct LibraryView: View {
 			}
 			.toolbar {
 				ToolbarItem(placement: .topBarLeading) {
-					Button {
+					EditDoneButton(isEditing: _editMode.isEditing) {
 						withAnimation(.easeInOut(duration: 0.2)) {
 							_editMode = _editMode.isEditing ? .inactive : .active
 						}
-					} label: {
-						ZStack {
-							Text(.localized("Edit")).opacity(_editMode.isEditing ? 0 : 1)
-							Text(.localized("Done")).opacity(_editMode.isEditing ? 1 : 0)
-						}
-						.animation(.easeInOut(duration: 0.2), value: _editMode)
 					}
 				}
 
