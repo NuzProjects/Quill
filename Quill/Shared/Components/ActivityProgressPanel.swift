@@ -77,7 +77,7 @@ private struct ImportProgressCard: View {
 	var body: some View {
 		ProgressPanelSurface {
 			HStack(spacing: 12) {
-				ProgressPanelIcon(image: icon, url: iconURL)
+				ProgressPanelIcon(image: icon, url: iconURL, progress: fraction)
 				VStack(alignment: .leading, spacing: 7) {
 					HStack {
 						Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)

@@ -22,7 +22,6 @@ struct AppearanceView: View {
 	@AppStorage("Feather.userTintColor")
 	private var _selectedColorHex: String = "#5B85F0"
 
-	@State private var _currentIcon: String? = UIApplication.shared.alternateIconName
 
 	private var _tintColorBinding: Binding<Color> {
 		Binding(
@@ -50,12 +49,6 @@ struct AppearanceView: View {
 			}
 
 			NBSection(.localized("Icons")) {
-				NavigationLink(destination: AppIconView(currentIcon: $_currentIcon)) {
-					Label(.localized("App Icon"), systemImage: "app.badge")
-				}
-				NavigationLink(destination: NavigatorView()) {
-					Label(.localized("Navigator"), systemImage: "dock.rectangle")
-				}
 				if #available(iOS 18.0, *) {
 					Toggle(.localized("Dynamic Icons"), isOn: $_shouldChangeIconsBasedOffStyle)
 					if #available(iOS 18.2, *) {

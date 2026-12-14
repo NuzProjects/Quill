@@ -1,7 +1,7 @@
 import SwiftUI
 import NimbleViews
 
-/// The installation method picker and its server or idevice options. Shown inside Settings → Signing & Installation.
+/// The installation method picker and its server or idevice options. Opened from Settings → Installation.
 struct InstallationView: View {
 	@AppStorage("Feather.installationMethod") private var _installationMethod: Int = 0
 	@State private var _showMethodChangedAlert = false
