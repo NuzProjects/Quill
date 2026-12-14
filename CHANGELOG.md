@@ -6,6 +6,11 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## 1.4.1 Beta 2 (pre-release) - 2026-12-14
+
+### Changed
+- Signing, importing and downloading now show the same popup as installing, with the app icon filling in as a pie, instead of the rounded capsule
+
 ## 1.4.1 Beta 1 (pre-release) - 2026-12-14
 
 ### Changed
