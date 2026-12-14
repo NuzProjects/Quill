@@ -12,7 +12,9 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "circle.dashed", title: "Install-Style Popup", detail: "Signing, importing and downloading use the same popup as installing, with the icon filling in as it goes.")
+		Item(icon: "magnifyingglass", title: "Settings Search", detail: "Find any settings page by name, related words or even a typo, all on your device."),
+		Item(icon: "chevron.right.circle", title: "Grey Expand Arrows", detail: "Expandable rows use a grey arrow and no longer show a black background."),
+		Item(icon: "icloud", title: "Smoother iCloud Sync", detail: "Sync rows animate in when you turn syncing on.")
 	]
 
 	static let fixes: [Item] = []

@@ -21,6 +21,7 @@ struct QuillApp: App {
 				TabbarView()
 					.modifier(_UpdateCertificateSheet())
 					.environment(\.managedObjectContext, storage.context)
+					.disclosureGroupStyle(QuillDisclosureStyle())
 					.onOpenURL(perform: _handleURL)
 					.onContinueUserActivity(CSSearchableItemActionType) { activity in
 						if let app = SpotlightIndexer.app(for: activity) {
