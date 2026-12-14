@@ -278,7 +278,7 @@ struct ProgressPanelIcon: View {
 				)
 				.animation(.smooth, value: clamped)
 			}
-			.scaleEffect(_isPulsing ? 0.97 : 0.9)
+			.scaleEffect(size > 48 ? (_isPulsing ? 0.85 : 0.81) : (_isPulsing ? 0.97 : 0.9))
 			.animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: _isPulsing)
 			.onAppear { _isPulsing = true }
 		} else {

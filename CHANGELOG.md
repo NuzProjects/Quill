@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- The signing, importing and downloading popup matches the install popup more closely and no longer has a Cancel button
+
 ## 1.4.1 Beta 2 (pre-release) - 2026-12-14
 
 ### Changed

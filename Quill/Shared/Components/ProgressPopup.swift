@@ -49,11 +49,10 @@ private struct ProgressPopupView: View {
 			Label(state.title, systemImage: state.symbol)
 				.padding()
 				.labelStyle(.titleAndIcon)
-				.foregroundStyle(state.failed ? Color.red : Color.primary)
 				.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
 				.animation(.smooth, value: state.symbol)
 			if let action = state.action {
-				Button(action.title, role: action.destructive ? .destructive : nil, action: action.run)
+				Button(action.title, action: action.run)
 					.padding()
 					.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
 			}
@@ -73,7 +72,7 @@ private struct ProgressPopupView: View {
 		var title = ""
 		var symbol = "arrow.down.circle"
 		var failed = false
-		var action: (title: String, destructive: Bool, run: () -> Void)?
+		var action: (title: String, run: () -> Void)?
 	}
 
 	private func _state() -> PopupState {
@@ -85,10 +84,8 @@ private struct ProgressPopupView: View {
 			state.title = job.stage == .failed ? (job.failureReason ?? job.stage.title) : job.stage.title
 			state.failed = job.stage == .failed
 			state.symbol = job.stage == .complete ? "checkmark.circle" : job.stage == .failed ? "exclamationmark.triangle" : "signature"
-			if job.stage.isActive {
-				state.action = (String.localized("Cancel"), true, { signing.cancel(job.id) })
-			} else if job.stage == .failed {
-				state.action = (String.localized("Details"), false, {
+			if job.stage == .failed {
+				state.action = (String.localized("Details"), {
 					failure = SigningFailure(appName: job.name, icon: job.icon, error: job.failureDetail ?? job.failureReason ?? job.stage.title)
 				})
 			}
@@ -97,13 +94,12 @@ private struct ProgressPopupView: View {
 			state.icon = download.appIcon
 			state.iconURL = download.iconURL
 			state.fraction = download.overallProgress
-			state.title = String.localized("Downloading") + " " + state.name
-			state.action = (String.localized("Cancel"), true, { DownloadManager.shared.cancelDownload(download) })
+			state.title = String.localized("Downloading")
 		} else if let job = imports.jobs.first(where: { $0.id.uuidString == id }) {
 			state.name = job.name
 			state.icon = job.icon
 			state.fraction = job.fraction
-			state.title = String.localized("Importing") + " " + job.name
+			state.title = String.localized("Importing")
 			state.symbol = "square.and.arrow.down"
 		} else {
 			state.fraction = 1
