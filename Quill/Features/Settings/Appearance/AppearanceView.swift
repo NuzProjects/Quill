@@ -42,7 +42,6 @@ struct AppearanceView: View {
 				.pickerStyle(.segmented)
 				AppearanceTintColorView()
 					.listRowInsets(EdgeInsets())
-					.listRowBackground(EmptyView())
 				ColorPicker(
 					.localized("Custom Theme Color"),
 					selection: _tintColorBinding,

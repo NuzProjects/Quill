@@ -43,7 +43,7 @@ struct AppearanceTintColorView: View {
 							.foregroundColor(Color(uiColor: .secondaryLabel))
 					}
 					.frame(width: 120, height: 100)
-					.background(Color(uiColor: .secondarySystemGroupedBackground))
+					.background(Color(uiColor: .tertiarySystemGroupedBackground))
 					.clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
 					.overlay(
 						RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -55,6 +55,8 @@ struct AppearanceTintColorView: View {
 					.accessibilityLabel(Text(option.name))
 				}
 			}
+			.padding(.horizontal, 16)
+			.padding(.vertical, 10)
 		}
 		.onChange(of: _selectedColorHex) { value in
 			UIApplication.topViewController()?.view.window?.tintColor = UIColor(Color(hex: value))

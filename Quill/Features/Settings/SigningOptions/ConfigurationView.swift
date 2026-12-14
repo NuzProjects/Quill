@@ -30,7 +30,16 @@ struct ConfigurationView: View {
 			}footer: {
 				Text(.localized("This allows you to set rules for automatically replacing the Bundle ID/Display Name when signing an app."))
 			}
-			SigningOptionsView(options: $_optionsManager.options)
+			NBSection(.localized("Defaults")) {
+				NavigationLink(destination: DefaultSigningOptionsView()) {
+					Label(.localized("Default Signing Options"), systemImage: "slider.horizontal.3")
+				}
+				NavigationLink(destination: InstallationSettingsView()) {
+					Label(.localized("Installation Method"), systemImage: "arrow.down.app")
+				}
+			} footer: {
+				Text(.localized("Choose the options applied to every app you sign, and how signed apps get installed."))
+			}
 
 			NBSection(.localized("Opening IPAs")) {
 				Toggle(.localized("Sign Right After Opening"), systemImage: "signature", isOn: $_signAfterOpening)
@@ -48,8 +57,6 @@ struct ConfigurationView: View {
 			} footer: {
 				Text(.localized("Toggling show sheet will present a share sheet after exporting to your files."))
 			}
-
-			InstallationView()
 		}
 		.toolbar {
 			NBToolbarMenu(
@@ -65,6 +72,29 @@ struct ConfigurationView: View {
 		}
 		.onChange(of: _optionsManager.options) { _ in
 			_optionsManager.saveOptions()
+		}
+	}
+}
+
+/// Sub-page of Signing & Installation holding the default signing options.
+struct DefaultSigningOptionsView: View {
+	@StateObject private var _optionsManager = OptionsManager.shared
+
+	var body: some View {
+		NBList(.localized("Default Signing Options")) {
+			SigningOptionsView(options: $_optionsManager.options)
+		}
+		.onChange(of: _optionsManager.options) { _ in
+			_optionsManager.saveOptions()
+		}
+	}
+}
+
+/// Sub-page of Signing & Installation holding the installation method and its server or idevice options.
+struct InstallationSettingsView: View {
+	var body: some View {
+		NBList(.localized("Installation Method")) {
+			InstallationView()
 		}
 	}
 }
