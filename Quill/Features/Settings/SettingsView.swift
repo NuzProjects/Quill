@@ -124,8 +124,6 @@ struct SettingsView: View {
 					Text(.localized("Toggling show sheet will present a share sheet after exporting to your files."))
 				}
 
-				_directories()
-
 				NBSection(.localized("GitHub")) {
 					Button { UIApplication.open("https://github.com/NuzProjects/Quill") } label: {
 						Label { Text("Star on GitHub") } icon: { Image("GitHubMark").renderingMode(.template) }
@@ -185,27 +183,6 @@ extension SettingsView {
 			Spacer()
 			Text(value)
 				.foregroundStyle(.secondary)
-		}
-	}
-
-	@ViewBuilder
-	private func _directories() -> some View {
-		Section {
-			Menu {
-				Button(.localized("Open Documents"), systemImage: "folder") {
-					UIApplication.open(URL.documentsDirectory.toSharedDocumentsURL()!)
-				}
-				Button(.localized("Open Archives"), systemImage: "folder") {
-					UIApplication.open(FileManager.default.archives.toSharedDocumentsURL()!)
-				}
-				Button(.localized("Open Certificates"), systemImage: "folder") {
-					UIApplication.open(FileManager.default.certificates.toSharedDocumentsURL()!)
-				}
-			} label: {
-				Label(.localized("Open Files"), systemImage: "folder")
-			}
-		} footer: {
-			Text(String.localized("Quick links to Quill's files in the Files app."))
 		}
 	}
 }

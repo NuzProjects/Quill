@@ -35,6 +35,23 @@ struct DataTransferView: View {
 			} footer: {
 				Text("Backups hold your certificates and their passwords. With this on, the backup is one encrypted file (AES-256) that can only be restored with the password you choose. Quill can't recover a forgotten password.")
 			}
+			Section {
+				Menu {
+					Button(.localized("Open Documents"), systemImage: "folder") {
+						UIApplication.open(URL.documentsDirectory.toSharedDocumentsURL()!)
+					}
+					Button(.localized("Open Archives"), systemImage: "folder") {
+						UIApplication.open(FileManager.default.archives.toSharedDocumentsURL()!)
+					}
+					Button(.localized("Open Certificates"), systemImage: "folder") {
+						UIApplication.open(FileManager.default.certificates.toSharedDocumentsURL()!)
+					}
+				} label: {
+					Label(.localized("Open Files"), systemImage: "folder")
+				}
+			} footer: {
+				Text(String.localized("Quick links to Quill's files in the Files app."))
+			}
 			if busy { ProgressView("Transferring…") }
 
 			ResetView()
