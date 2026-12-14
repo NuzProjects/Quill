@@ -8,6 +8,7 @@ import Zip
 struct SettingsView: View {
 	@AppStorage("feather.selectedCert") private var _storedSelectedCert: Int = 0
 	@State private var _isGetCertificatePresenting = false
+	@State private var _searchText = ""
 	@State private var _widgetsNeedReinstall = false
 	@AppStorage("Feather.installationMethod") private var _installationMethod: Int = 0
 	@AppStorage("Feather.compressionLevel") private var _compressionLevel: Int = ZipCompression.DefaultCompression.rawValue
@@ -34,6 +35,9 @@ struct SettingsView: View {
 	var body: some View {
 		NBNavigationView(.localized("Settings")) {
 			Form {
+				if !_searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+					SettingsSearchResultsView(query: _searchText)
+				} else {
 				if _widgetsNeedReinstall {
 					Section {
 						Button {
@@ -152,7 +156,11 @@ struct SettingsView: View {
 					Text(.localized("Back up, restore or move your data, or reset sources, certificates, apps, and general contents."))
 				}
 				.symbolVariant(.fill)
+				}
 			}
+			.searchable(text: $_searchText, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text(.localized("Search Settings")))
+			.autocorrectionDisabled()
+			.navigationDestination(for: SettingsSearchItem.Destination.self) { $0.view }
 			.nbReadableWidth()
 			.onAppear {
 				_repairSelectedCertificate()
