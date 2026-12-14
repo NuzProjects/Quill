@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- Auto-VPN Connection (Settings → Installation Method, idevice): before an idevice install, Quill checks the LocalDevVPN tunnel and, if it's down, opens LocalDevVPN to connect and returns to finish the install.
+
 ## 1.4.0 Beta 9 (pre-release) - 2026-12-14
 
 ### New

@@ -7,6 +7,7 @@ struct TunnelView: View {
 
 	@State var doesHavePairingFile = false
 	@State private var isLocalDevVpnAvailable = false
+	@AppStorage(VPNConnector.enabledKey) private var _autoConnectVPN = false
 
 	var body: some View {
 		Group {
@@ -45,6 +46,12 @@ struct TunnelView: View {
 						}
 					}
 				}
+			}
+
+			Section {
+				Toggle(.localized("Auto-VPN Connection"), systemImage: "bolt.horizontal", isOn: $_autoConnectVPN)
+			} footer: {
+				Text(.localized("Before an idevice install, Quill checks that LocalDevVPN is connected. If it isn't, Quill opens LocalDevVPN to connect and brings you back to finish the install. iOS doesn't let an app turn on another app's VPN silently, so you'll see LocalDevVPN for a moment."))
 			}
 
 			NBSection(.localized("Help")) {

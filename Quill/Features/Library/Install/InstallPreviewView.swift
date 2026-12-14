@@ -286,6 +286,7 @@ struct InstallPreviewView: View {
 							}
 						}
 					} else if await _installationMethod == 1 {
+						try await VPNConnector.ensureConnected()
 						let handler = await InstallationProxy(viewModel: viewModel)
 						try await handler.install(at: packageUrl, suspend: app.identifier == Bundle.main.bundleIdentifier!)
 					}
