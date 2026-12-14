@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- Settings is flatter: Certificates, iCloud Sync, App Icon, Navigator, Default Signing Options, Display Names, Identifiers and Installation Method are now rows on the main Settings page instead of sub-pages inside other pages
+
 ## [1.4.0](https://github.com/NuzProjects/Quill/releases/tag/v1.4.0) - 2026-12-14
 
 ### New

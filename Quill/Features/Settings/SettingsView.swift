@@ -3,12 +3,17 @@ import NimbleViews
 import UIKit
 import Darwin
 import IDeviceSwift
+import Zip
 
 struct SettingsView: View {
 	@AppStorage("feather.selectedCert") private var _storedSelectedCert: Int = 0
 	@State private var _isGetCertificatePresenting = false
 	@State private var _widgetsNeedReinstall = false
 	@AppStorage("Feather.installationMethod") private var _installationMethod: Int = 0
+	@AppStorage("Feather.compressionLevel") private var _compressionLevel: Int = ZipCompression.DefaultCompression.rawValue
+	@AppStorage("Feather.useShareSheetForArchiving") private var _useShareSheet: Bool = false
+	@AppStorage("Quill.signAfterOpening") private var _signAfterOpening: Bool = true
+	@State private var _currentIcon: String? = UIApplication.shared.alternateIconName
 	@ObservedObject private var _updater = QuillUpdater.shared
 	@FetchRequest(
 		entity: CertificatePair.entity(),
@@ -63,22 +68,60 @@ struct SettingsView: View {
 							}
 						}
 					}
-					NavigationLink(destination: CertificatesSettingsView()) {
-						Label(.localized("Certificates"), systemImage: "checkmark.seal")
+					NavigationLink(destination: CertificatesView()) {
+						Label(.localized("All Certificates"), systemImage: "checkmark.seal")
+					}
+					NavigationLink(destination: CertificateSyncView()) {
+						Label(.localized("iCloud Sync"), systemImage: "icloud")
 					}
 				} footer: {
-					Text(.localized("Add and manage certificates used for signing applications, sync them with iCloud, and see when they expire."))
+					Text(.localized("Add and manage certificates used for signing applications and sync them with iCloud. Quill notifies you 3 days and 1 day before the certificate in use expires, and checks for revocation in the background."))
 				}
 
-				NBSection(.localized("Features")) {
+				NBSection(.localized("Appearance")) {
 					NavigationLink(destination: AppearanceView()) {
-						Label(.localized("Appearance"), systemImage: "paintbrush")
+						Label(.localized("Theme & Sources"), systemImage: "paintbrush")
 					}
-					NavigationLink(destination: ConfigurationView()) {
-						_row(.localized("Signing & Installation"), systemImage: "signature", value: _installationMethod == 1 ? .localized("idevice") : .localized("Server"))
+					NavigationLink(destination: AppIconView(currentIcon: $_currentIcon)) {
+						Label(.localized("App Icon"), systemImage: "app.badge")
+					}
+					NavigationLink(destination: NavigatorView()) {
+						Label(.localized("Navigator"), systemImage: "dock.rectangle")
+					}
+				}
+
+				NBSection(.localized("Signing")) {
+					NavigationLink(destination: DefaultSigningOptionsView()) {
+						Label(.localized("Default Signing Options"), systemImage: "slider.horizontal.3")
+					}
+					NavigationLink(destination: DisplayNameRulesView()) {
+						Label(.localized("Display Names"), systemImage: "character.cursor.ibeam")
+					}
+					NavigationLink(destination: IdentifierRulesView()) {
+						Label(.localized("Identifiers"), systemImage: "person.text.rectangle")
 					}
 				} footer: {
-					Text(.localized("Configure the apps way of installing, its zip compression levels, and custom modifications to apps."))
+					Text(.localized("Choose the options applied to every app you sign, and set rules for automatically replacing the Bundle ID or Display Name."))
+				}
+
+				NBSection(.localized("Installation")) {
+					NavigationLink(destination: InstallationSettingsView()) {
+						_row(.localized("Installation Method"), systemImage: "arrow.down.app", value: _installationMethod == 1 ? .localized("idevice") : .localized("Server"))
+					}
+					Toggle(.localized("Sign Right After Opening"), systemImage: "signature", isOn: $_signAfterOpening)
+				} footer: {
+					Text(.localized("When you share an IPA to Quill from Safari, Files or another app, the signing screen opens as soon as it's imported."))
+				}
+
+				NBSection(.localized("Export")) {
+					Picker(.localized("Compression Level"), systemImage: "archivebox", selection: $_compressionLevel) {
+						ForEach(ZipCompression.allCases, id: \.rawValue) { level in
+							Text(level.label).tag(level)
+						}
+					}
+					Toggle(.localized("Show Sheet when Exporting"), systemImage: "square.and.arrow.up", isOn: $_useShareSheet)
+				} footer: {
+					Text(.localized("Toggling show sheet will present a share sheet after exporting to your files."))
 				}
 
 				_directories()
