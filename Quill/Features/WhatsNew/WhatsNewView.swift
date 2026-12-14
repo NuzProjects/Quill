@@ -10,14 +10,19 @@ enum WhatsNew {
 	}
 
 	// Betas list only what changed in that beta. Clear and refill these each beta.
+	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "slider.horizontal.3", title: "Smaller Signing Page", detail: "Default Signing Options and Installation Method have their own pages under Signing & Installation."),
-		Item(icon: "checkmark", title: "Glass Checkmark", detail: "Edit in Library and Sources shows an accent-colored Liquid Glass checkmark instead of Done.")
+		Item(icon: "arrow.down.circle", title: "Update and Install", detail: "One tap downloads a source app's update, signs it with the same settings and installs it."),
+		Item(icon: "link", title: "Install IPA from URL", detail: "A Shortcuts action, quill:///install/ links, and sharing a link to Quill all sign and install."),
+		Item(icon: "magnifyingglass", title: "Inspect App", detail: "See what's inside an app and whether it will run on this device before you sign it."),
+		Item(icon: "puzzlepiece.extension", title: "Keep App Extensions", detail: "Signing keeps an app's extensions unless you use a free Apple ID."),
+		Item(icon: "icloud", title: "iCloud Sync and Backups", detail: "Certificates and sources sync, and backups can be one password-protected file."),
+		Item(icon: "gearshape", title: "Reorganized Settings", detail: "Settings is grouped into Certificates, Signing & Installation, Data and Appearance.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "paintpalette", title: "Accent Picker Background", detail: "The accent color picker blends with its section."),
-		Item(icon: "wrench.fill", title: "Wrench Removed", detail: "The Make a Source button is gone from Sources.")
+		Item(icon: "exclamationmark.triangle", title: "Clearer Install Errors", detail: "Failures explain what went wrong, and big apps no longer show a false error."),
+		Item(icon: "calendar", title: "Apple ID Days Left", detail: "Apple ID certificates show the real 7 days left.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
