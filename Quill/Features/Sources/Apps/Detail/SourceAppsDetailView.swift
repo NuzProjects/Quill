@@ -183,6 +183,7 @@ struct SourceAppsDetailView: View {
 				} label: {
 					Image(systemName: "square.and.arrow.up")
 						.symbolRenderingMode(.monochrome)
+						.symbolVariant(.none)
 						.fontWeight(.regular)
 				}
 			}
