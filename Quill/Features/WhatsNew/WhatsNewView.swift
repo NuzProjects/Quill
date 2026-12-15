@@ -12,9 +12,8 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "magnifyingglass", title: "Settings Search", detail: "Find any settings page by name, related words or even a typo, all on your device."),
-		Item(icon: "chevron.right.circle", title: "Grey Expand Arrows", detail: "Expandable rows use a grey arrow and no longer show a black background."),
-		Item(icon: "icloud", title: "Smoother iCloud Sync", detail: "Sync rows animate in when you turn syncing on.")
+		Item(icon: "circle.dashed", title: "Install-Style Popup", detail: "Signing, importing, downloading and updating Quill use the same popup as installing."),
+		Item(icon: "arrow.up.to.line", title: "Tabs Start at the Top", detail: "Switching tabs brings each page back at its top instead of where you left off.")
 	]
 
 	static let fixes: [Item] = []
