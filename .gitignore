@@ -12,3 +12,6 @@ _build
 
 # Cloudflare Wrangler local state
 .wrangler/
+
+# Local graphify build scratch (committed copy lives in graphify/)
+graphify-out/
