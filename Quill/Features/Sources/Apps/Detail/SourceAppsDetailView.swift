@@ -21,16 +21,12 @@ struct SourceAppsDetailView: View {
 
 	var body: some View {
 		ScrollView {
-			if #available(iOS 18, *) {
-				_header().flexibleHeaderContent()
-			}
-
 			VStack(alignment: .leading, spacing: 16) {
 				HStack(alignment: .top, spacing: 16) {
 					if let iconURL = app.iconURL {
 						LazyImage(url: iconURL) { state in
 							if let image = state.image {
-								image.appIconStyle(size: 104, isCircle: false)
+								image.appIconStyle(size: 120, isCircle: false)
 							} else {
 								standardIcon
 							}
@@ -41,7 +37,7 @@ struct SourceAppsDetailView: View {
 
 					VStack(alignment: .leading, spacing: 2) {
 						Text(app.currentName)
-							.font(.title2.bold())
+							.font(.title.bold())
 							.foregroundColor(.primary)
 							.lineLimit(2)
 						Text(app.developer ?? source.name ?? "")
@@ -54,17 +50,10 @@ struct SourceAppsDetailView: View {
 						HStack {
 							DownloadButtonView(sourceURL: sourceURL, source: source, app: app)
 							Spacer()
-							Button {
-								UIActivityViewController.show(activityItems: [_shareText])
-							} label: {
-								Image(systemName: "square.and.arrow.up")
-									.font(.title3)
-							}
-							.buttonStyle(.borderless)
 						}
 					}
 					.frame(maxWidth: .infinity, alignment: .leading)
-					.frame(minHeight: 104)
+					.frame(minHeight: 120)
 				}
 
 				_infoStrip(app: app)
@@ -186,22 +175,16 @@ struct SourceAppsDetailView: View {
 			.padding([.horizontal, .bottom])
 			.frame(maxWidth: 820)
 			.frame(maxWidth: .infinity)
-			.padding(.top, {
-				if #available(iOS 18, *) {
-					8
-				} else {
-					0
-				}
-			}())
-		}
-		.flexibleHeaderScrollView()
-		.shouldSetInset()
+			}
 		.toolbar {
-			NBToolbarButton(
-				systemImage: "square.and.arrow.up",
-				placement: .topBarTrailing
-			) {
-				UIActivityViewController.show(activityItems: [_shareText])
+			ToolbarItem(placement: .topBarTrailing) {
+				Button {
+					UIActivityViewController.show(activityItems: [_shareText])
+				} label: {
+					Image(systemName: "square.and.arrow.up")
+						.symbolRenderingMode(.monochrome)
+						.fontWeight(.regular)
+				}
 			}
 		}
 		.fullScreenCover(isPresented: $_isScreenshotPreviewPresented) {
@@ -224,7 +207,7 @@ struct SourceAppsDetailView: View {
 	}
 
 	var standardIcon: some View {
-		Image("App_Unknown").appIconStyle(size: 104, isCircle: false)
+		Image("App_Unknown").appIconStyle(size: 120, isCircle: false)
 	}
 
 	var standardHeader: some View {
