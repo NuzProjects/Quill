@@ -12,8 +12,9 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "circle.dashed", title: "Install-Style Popup", detail: "Signing, importing, downloading and updating Quill use the same popup as installing."),
-		Item(icon: "arrow.up.to.line", title: "Tabs Start at the Top", detail: "Switching tabs brings each page back at its top instead of where you left off.")
+		Item(icon: "checklist", title: "Select All in Library", detail: "Editing the Library has a Select All button next to Delete."),
+		Item(icon: "tray.full", title: "App Source on Info", detail: "An app's Info page shows which source it came from."),
+		Item(icon: "arrow.up.arrow.down", title: "Source App List Sorting", detail: "A source's app list sorts like the Library and Sources, without the side index letters.")
 	]
 
 	static let fixes: [Item] = []
