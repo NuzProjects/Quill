@@ -1,9 +1,8 @@
-## Update 1.4.1 Beta 3
-
-**Added:**
-* Search in Settings: finds pages by name, related words and even typos, all on your device
+## Update 1.4.1 Beta 4
 
 **Changed:**
-* Expand arrows are grey and expanded rows no longer show a black background
-* iCloud Sync rows animate in smoothly when you turn syncing on
-* Display Names and Identifiers explain how they work and show a friendly empty state
+* Signing, importing, downloading and Quill updating or reinstalling itself use the same popup as installing, with the same icon and ring and no Cancel button
+* Switching tabs brings each page back at the top of its first page instead of where you left off
+
+**Removed:**
+* Settings search

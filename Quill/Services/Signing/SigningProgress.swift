@@ -146,116 +146,6 @@ final class SigningProgress: ObservableObject {
 	}
 }
 
-struct SigningProgressPanel: View {
-	@ObservedObject private var progress = SigningProgress.shared
-	@State private var confirming: SigningProgress.Job?
-	@State private var failure: SigningFailure?
-	var body: some View {
-		ZStack {
-			if let job = progress.visibleJobs.first {
-				card(job)
-					.transition(.progressPanel)
-					.onTapGesture {
-						if job.stage.isActive { confirming = job }
-						else if job.stage == .failed {
-							failure = SigningFailure(appName: job.name, icon: job.icon, error: job.failureDetail ?? job.failureReason ?? job.stage.title)
-						}
-					}
-			}
-		}
-		.animation(.smooth(duration: 0.4), value: progress.visibleJobs.first?.id)
-		.confirmationDialog("Cancel signing \(confirming?.name ?? "")?", isPresented: _isConfirming, titleVisibility: .visible) {
-			Button("Cancel Signing", role: .destructive) { if let job = confirming { progress.cancel(job.id) } }
-			Button("Keep Signing", role: .cancel) {}
-		}
-		.sheet(item: $failure) { failure in
-			SigningFailureView(failure: failure)
-		}
-	}
-	private var _isConfirming: Binding<Bool> {
-		Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })
-	}
-
-	private func card(_ job: SigningProgress.Job) -> some View {
-		ProgressPanelSurface {
-			VStack(alignment: .leading, spacing: 9) {
-				HStack(spacing: 12) {
-					ProgressPanelIcon(image: job.icon, progress: job.stage == .failed ? nil : job.stage.fraction)
-					VStack(alignment: .leading, spacing: 2) {
-						Text(job.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-						if job.stage == .failed, let reason = job.failureReason {
-							Text(reason).font(.caption).foregroundStyle(.red).lineLimit(2)
-							Text(.localized("Tap for details")).font(.caption2).foregroundStyle(Color(uiColor: .tertiaryLabel))
-						} else if job.stage != .complete {
-							Text(job.stage.title).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
-						}
-					}
-					Spacer(minLength: 8)
-					if progress.visibleJobs.count > 1 {
-						Text("+\(progress.visibleJobs.count - 1)").font(.caption.monospacedDigit())
-							.animatedNumber(progress.visibleJobs.count)
-					}
-				}
-				ProgressView(value: job.stage.fraction)
-					.accessibilityLabel(job.stage.title)
-			}.padding(.horizontal, 20).padding(.vertical, 14)
-		}
-		.padding(.horizontal, 12)
-		.contentShape(Rectangle())
-		.animation(.smooth, value: job.stage.rawValue)
-	}
-}
-
-struct UpdateProgressPanel: View {
-	@ObservedObject private var updater = QuillUpdater.shared
-	@ObservedObject private var signing = SigningProgress.shared
-	@ObservedObject private var imports = ImportProgress.shared
-	@State private var icon: UIImage?
-
-	private var state: (title: String, fraction: Double)? {
-		if updater.signedUpdate != nil {
-			return (updater.installLabel ?? String.localized("Installing"), 0.7 + updater.installFraction * 0.3)
-		}
-		switch updater.phase {
-		case .downloading:
-			if let job = imports.jobs.first(where: \.isUpdate) { return (String.localized("Preparing update"), 0.1 + job.fraction * 0.1) }
-			return (String.localized("Downloading update"), 0.05)
-		case .signing:
-			let stage = signing.jobs.first(where: \.isUpdate)?.stage
-			return (stage?.title ?? String.localized("Signing app"), 0.2 + (stage?.fraction ?? 0) * 0.5)
-		default:
-			return nil
-		}
-	}
-
-	var body: some View {
-		ZStack {
-			if let state { card(state).transition(.progressPanel) }
-		}
-		.animation(.smooth(duration: 0.4), value: state != nil)
-		.task { icon = await Task.detached { iconTest(Bundle.main.bundleURL) }.value }
-	}
-
-	private func card(_ state: (title: String, fraction: Double)) -> some View {
-		ProgressPanelSurface {
-			VStack(alignment: .leading, spacing: 9) {
-				HStack(spacing: 12) {
-					ProgressPanelIcon(image: icon, progress: state.fraction)
-					VStack(alignment: .leading, spacing: 2) {
-						Text("Quill").font(.subheadline.weight(.semibold)).lineLimit(1)
-						Text(state.title).font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
-					}
-					Spacer(minLength: 8)
-				}
-				ProgressView(value: min(1, max(0, state.fraction)))
-					.accessibilityLabel(state.title)
-			}.padding(.horizontal, 20).padding(.vertical, 14)
-		}
-		.padding(.horizontal, 12)
-		.animation(.smooth, value: state.fraction)
-	}
-}
-
 struct ProgressPanelIcon: View {
 	let image: UIImage?
 	var url: URL? = nil
@@ -278,7 +168,7 @@ struct ProgressPanelIcon: View {
 				)
 				.animation(.smooth, value: clamped)
 			}
-			.scaleEffect(_isPulsing ? 0.97 : 0.9)
+			.scaleEffect(size > 48 ? (_isPulsing ? 0.85 : 0.81) : (_isPulsing ? 0.97 : 0.9))
 			.animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: _isPulsing)
 			.onAppear { _isPulsing = true }
 		} else {

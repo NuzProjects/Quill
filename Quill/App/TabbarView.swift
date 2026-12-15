@@ -21,6 +21,9 @@ struct TabbarView: View {
 	@State private var _isAddingSource = false
 	@State private var _splitVisibility: NavigationSplitViewVisibility = .all
 	@State private var _visitedTabs: Set<TabEnum> = []
+	/// Bumped for a tab when you leave it, so it is rebuilt at the top of its first page when you come back.
+	@State private var _tabResets: [TabEnum: Int] = [:]
+	@State private var _previousTab: TabEnum?
 	@FetchRequest(
 		entity: AltSource.entity(),
 		sortDescriptors: [NSSortDescriptor(keyPath: \AltSource.name, ascending: true)],
@@ -74,6 +77,7 @@ struct TabbarView: View {
 		TabView(selection: _selection) {
 			ForEach(navigator.tabs, id: \.self) { tab in
 				TabEnum.view(for: tab)
+					.id(_tabResets[tab] ?? 0)
 					.environment(\.managedObjectContext, Storage.shared.context)
 					.tabItem { Label(tab.title, systemImage: tab.icon) }
 					.badge(tab == .library ? _libraryUpdateCount : 0)
@@ -95,10 +99,11 @@ struct TabbarView: View {
 		_tabView
 		.symbolVariant(.fill)
 		.progressPopup()
+		.onAppear { if _previousTab == nil { _previousTab = selected } }
+		.onChange(of: selected) { _resetLeftTab(to: $0) }
 		.background(TabLabelApplier(tabs: navigator.tabs, showLabels: navigator.showLabels))
 		.overlay(alignment: .bottom) {
 			VStack(spacing: 0) {
-				ActivityProgressPanel()
 				ClipboardImportPill()
 				OfflinePill()
 			}
@@ -315,6 +320,7 @@ private extension TabbarView {
 			ForEach(navigator.tabs.filter { _visitedTabs.contains($0) || $0 == selected }, id: \.self) { tab in
 				let isShown = showsTab && tab == selected
 				TabEnum.view(for: tab)
+					.id(_tabResets[tab] ?? 0)
 					.opacity(isShown ? 1 : 0)
 					.allowsHitTesting(isShown)
 					.accessibilityHidden(!isShown)
@@ -325,6 +331,11 @@ private extension TabbarView {
 		}
 		.onAppear { _ = _visitedTabs.insert(selected) }
 		.onChange(of: selected) { _ = _visitedTabs.insert($0) }
+	}
+
+	private func _resetLeftTab(to new: TabEnum) {
+		if let previous = _previousTab, previous != new { _tabResets[previous, default: 0] += 1 }
+		_previousTab = new
 	}
 
 	/// The view for a source picked under Sources, or `nil` when a main tab is picked
