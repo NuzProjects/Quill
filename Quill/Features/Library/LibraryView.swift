@@ -159,11 +159,6 @@ struct LibraryView: View {
 
 				ToolbarItemGroup(placement: .topBarTrailing) {
 					if _editMode.isEditing {
-						Button(_allVisibleSelected ? String.localized("Deselect All") : String.localized("Select All")) {
-							_toggleSelectAll()
-						}
-						.disabled(_getAllApps().isEmpty)
-
 						Button {
 							_bulkDeleteSelectedApps()
 						} label: {
