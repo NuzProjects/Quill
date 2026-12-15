@@ -1,7 +1,5 @@
-## Update 1.4.1 Beta 6
+## Update 1.4.1 Beta 7
 
 **Changed:**
-* The source app page looks like the App Store: larger icon and title, a solid Get button in normal case, no banner, and an outline share icon in the nav bar
-
-**Removed:**
-* Select All / Deselect All when editing the Library
+* Source app page: the banner is back at the top, Description comes before What's New, and permissions are shown as an App Permissions card in plain English
+* The share icon on the source app page is an outline instead of filled
