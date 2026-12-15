@@ -5,25 +5,33 @@ import UIKit
 
 extension SourceAppsView {
 	enum SortOption: String, CaseIterable {
-		case `default` = "default"
+		case `default`
 		case name
-		case date
+		case newest
+		case oldest
 
 		var displayName: String {
 			switch self {
-			case .default:  .localized("Default")
-			case .name: 	.localized("Name")
-			case .date: 	.localized("Date")
+			case .default: .localized("Default")
+			case .name: .localized("Name")
+			case .newest: .localized("Newest First")
+			case .oldest: .localized("Oldest First")
+			}
+		}
+
+		var icon: String {
+			switch self {
+			case .default: "list.bullet"
+			case .name: "textformat"
+			case .newest: "arrow.down"
+			case .oldest: "arrow.up"
 			}
 		}
 	}
 }
 
 struct SourceAppsView: View {
-	@AppStorage("Feather.sortOptionRawValue") private var _sortOptionRawValue: String = SortOption.default.rawValue
-	@AppStorage("Feather.sortAscending") private var _sortAscending: Bool = true
-
-	@State private var _sortOption: SortOption = .default
+	@AppStorage("Quill.sourceAppsSort") private var _sortRaw: String = SortOption.default.rawValue
 	@State private var _selectedRoute: SourceAppRoute?
 
 	@State var isLoading = true
@@ -31,31 +39,54 @@ struct SourceAppsView: View {
 	@State private var _searchText = ""
 
 	private var _navigationTitle: String {
-		if object.count == 1 {
+		if let titleOverride {
+			titleOverride
+		} else if object.count == 1 {
 			object[0].name ?? .localized("Unknown")
 		} else {
-			.localized("%lld Sources", arguments: object.count)
+			.localized("All Repositories")
 		}
 	}
 
 	var object: [AltSource]
+	var titleOverride: String?
 	@ObservedObject var viewModel: SourcesViewModel
 	@State private var _sourceContexts: [SourceRepositoryContext]?
 
 	var body: some View {
 		ZStack {
 			if
-				let _sourceContexts,
-				!_sourceContexts.isEmpty
+				let contexts = _sourceContexts,
+				!contexts.isEmpty
 			{
-				SourceAppsTableRepresentableView(
-					sourceContexts: _sourceContexts,
-					searchText: $_searchText,
-					sortOption: $_sortOption,
-					sortAscending: $_sortAscending,
-					onSelect: {self._selectedRoute = $0}
-				)
-				.ignoresSafeArea()
+				NBListAdaptable {
+					if
+						contexts.count == 1,
+						let news = contexts[0].repository.news,
+						!news.isEmpty
+					{
+						SourceNewsView(news: news)
+							.listRowInsets(EdgeInsets())
+							.listRowSeparator(.hidden)
+					}
+
+					let apps = _sortedApps
+					NBSection(
+						.localized("Apps"),
+						secondary: apps.count.description
+					) {
+						ForEach(Array(apps.enumerated()), id: \.element.id) { index, entry in
+							Button {
+								_selectedRoute = SourceAppRoute(sourceURL: entry.sourceURL, source: entry.source, app: entry.app)
+							} label: {
+								SourceAppsCellView(sourceURL: entry.sourceURL, source: entry.source, app: entry.app)
+							}
+							.buttonStyle(.plain)
+							.contextMenu { _contextMenu(for: entry) }
+							.nbRowSeparators(index: index, count: apps.count)
+						}
+					}
+				}
 			} else if _sourceContexts != nil, !isLoading {
 				VStack(spacing: 10) {
 					Image(systemName: "exclamationmark.icloud")
@@ -114,12 +145,19 @@ struct SourceAppsView: View {
 			}
 		}
 		.toolbar {
-			NBToolbarMenu(
-				systemImage: "line.3.horizontal.decrease",
-				style: .icon,
-				placement: .topBarTrailing
-			) {
-				_sortActions()
+			ToolbarItem(placement: .topBarTrailing) {
+				Menu {
+					Picker(selection: $_sortRaw.animation(.snappy)) {
+						ForEach(SortOption.allCases, id: \.self) { option in
+							Label(option.displayName, systemImage: option.icon).tag(option.rawValue)
+						}
+					} label: {
+						Text(.localized("Sort By"))
+					}
+				} label: {
+					Image(systemName: "line.3.horizontal.decrease")
+				}
+				.accessibilityLabel(String.localized("Sort By"))
 			}
 		}
 		.onAppear {
@@ -127,13 +165,9 @@ struct SourceAppsView: View {
 				_load()
 				hasLoadedOnce = true
 			}
-			_sortOption = SortOption(rawValue: _sortOptionRawValue) ?? .default
 		}
 		.onChange(of: viewModel.isFinished) { _ in
 			_load()
-		}
-		.onChange(of: _sortOption) { newValue in
-			_sortOptionRawValue = newValue.rawValue
 		}
 		.navigationDestinationIfAvailable(item: $_selectedRoute) { route in
 			SourceAppsDetailView(
@@ -181,32 +215,81 @@ struct SourceAppsView: View {
 }
 
 extension SourceAppsView {
+	struct AppEntry: Identifiable {
+		let sourceURL: URL?
+		let source: ASRepository
+		let app: ASRepository.App
+		var id: String { "\(sourceURL?.absoluteString ?? source.id ?? "")|\(app.currentUniqueId)" }
+	}
+
+	private var _sortOption: SortOption { SortOption(rawValue: _sortRaw) ?? .default }
+
+	fileprivate var _sortedApps: [AppEntry] {
+		let all = (_sourceContexts ?? []).flatMap { context in
+			context.repository.apps.map {
+				AppEntry(sourceURL: context.sourceURL, source: context.repository, app: $0)
+			}
+		}
+		let filtered = all.filter {
+			_searchText.isEmpty ||
+			($0.app.id?.range(of: _searchText, options: [.caseInsensitive, .diacriticInsensitive]) != nil) ||
+			($0.app.name?.localizedCaseInsensitiveContains(_searchText) ?? false) ||
+			($0.app.description?.localizedCaseInsensitiveContains(_searchText) ?? false) ||
+			($0.app.subtitle?.localizedCaseInsensitiveContains(_searchText) ?? false) ||
+			($0.app.localizedDescription?.localizedCaseInsensitiveContains(_searchText) ?? false)
+		}
+		switch _sortOption {
+		case .default:
+			return filtered
+		case .name:
+			return filtered.sorted { ($0.app.name ?? "").localizedCaseInsensitiveCompare($1.app.name ?? "") == .orderedAscending }
+		case .newest:
+			return filtered.sorted { ($0.app.currentDate?.date ?? .distantPast) > ($1.app.currentDate?.date ?? .distantPast) }
+		case .oldest:
+			return filtered.sorted { ($0.app.currentDate?.date ?? .distantPast) < ($1.app.currentDate?.date ?? .distantPast) }
+		}
+	}
+
 	@ViewBuilder
-	private func _sortActions() -> some View {
-		Section(.localized("Filter by")) {
-			ForEach(SortOption.allCases, id: \.displayName) { opt in
-				_sortButton(for: opt)
+	fileprivate func _contextMenu(for entry: AppEntry) -> some View {
+		Menu(.localized("Copy Download URLs"), systemImage: "list.bullet") {
+			ForEach(_versionActions(for: entry.app), id: \.title) { item in
+				Button(item.title, systemImage: "doc.on.clipboard") {
+					UIPasteboard.general.string = item.url?.absoluteString
+					ClipboardImport.markOwnCopy()
+				}
+			}
+		}
+		Menu(.localized("Previous Versions"), systemImage: "square.and.arrow.down.on.square") {
+			ForEach(_versionActions(for: entry.app), id: \.title) { item in
+				Button(item.title, systemImage: "arrow.down") {
+					guard let url = item.url else { return }
+					_ = DownloadManager.shared.startDownload(
+						from: url,
+						id: entry.app.currentUniqueId,
+						sourceProvenance: SourceAppProvenance(
+							sourceURL: entry.sourceURL,
+							repository: entry.source,
+							app: entry.app,
+							version: item.version
+						)
+					)
+				}
 			}
 		}
 	}
 
-	private func _sortButton(for option: SortOption) -> some View {
-		Button {
-			if _sortOption == option {
-				_sortAscending.toggle()
-			} else {
-				_sortOption = option
-				_sortAscending = true
-			}
-		} label: {
-			HStack {
-				Text(option.displayName)
-				Spacer()
-				if _sortOption == option {
-					Image(systemName: _sortAscending ? "chevron.up" : "chevron.down")
-				}
-			}
+	private struct _VersionAction {
+		let title: String
+		let version: ASRepository.App.Version?
+		let url: URL?
+	}
+
+	private func _versionActions(for app: ASRepository.App) -> [_VersionAction] {
+		if let versions = app.versions, !versions.isEmpty {
+			return versions.map { _VersionAction(title: $0.version, version: $0, url: $0.downloadURL) }
 		}
+		return [_VersionAction(title: app.currentVersion ?? "", version: nil, url: app.currentDownloadUrl)]
 	}
 }
 

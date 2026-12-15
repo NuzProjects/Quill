@@ -346,7 +346,7 @@ private extension TabbarView {
 			return nil
 		case .allSources:
 			return AnyView(NavigationStack {
-				SourceAppsView(object: Array(_sources), viewModel: sourcesViewModel)
+				SourceAppsView(object: Array(_sources), titleOverride: .localized("All Repositories"), viewModel: sourcesViewModel)
 			})
 		case .github(let slug):
 			guard let repository = githubSources.repositories.first(where: { $0.slug == slug }) else { return nil }
