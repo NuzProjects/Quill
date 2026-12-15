@@ -1,4 +1,5 @@
 import SwiftUI
+import NukeUI
 
 /// Identifies the signing, importing or downloading job the popup is showing.
 struct ProgressPopupItem: Identifiable {
@@ -14,10 +15,12 @@ private struct ProgressPopupModifier: ViewModifier {
 	@ObservedObject private var signing = SigningProgress.shared
 	@ObservedObject private var imports = ImportProgress.shared
 	@ObservedObject private var downloads = DownloadManager.shared
+	@ObservedObject private var updater = QuillUpdater.shared
 	@State private var item: ProgressPopupItem?
 
 	private var currentID: String? {
-		signing.visibleJobs.first?.id.uuidString
+		QuillUpdateProgress.state(updater: updater, signing: signing, imports: imports) != nil ? QuillUpdateProgress.id
+			: signing.visibleJobs.first?.id.uuidString
 			?? downloads.downloads.first?.id
 			?? imports.jobs.first(where: { !$0.isUpdate })?.id.uuidString
 	}
@@ -40,12 +43,14 @@ private struct ProgressPopupView: View {
 	@ObservedObject private var signing = SigningProgress.shared
 	@ObservedObject private var imports = ImportProgress.shared
 	@ObservedObject private var downloads = DownloadManager.shared
+	@ObservedObject private var updater = QuillUpdater.shared
 	@State private var failure: SigningFailure?
+	@State private var quillIcon: UIImage?
 
 	var body: some View {
 		let state = _state()
 		ZStack {
-			ProgressPanelIcon(image: state.icon, url: state.iconURL, progress: state.failed ? nil : state.fraction, size: 54)
+			ProgressPopupIcon(image: state.icon, url: state.iconURL, progress: state.failed ? nil : state.fraction)
 			Label(state.title, systemImage: state.symbol)
 				.padding()
 				.labelStyle(.titleAndIcon)
@@ -62,6 +67,10 @@ private struct ProgressPopupView: View {
 		.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
 		.padding()
 		.sheet(item: $failure) { SigningFailureView(failure: $0) }
+		.task {
+			guard id == QuillUpdateProgress.id else { return }
+			quillIcon = await Task.detached { iconTest(Bundle.main.bundleURL) }.value
+		}
 	}
 
 	private struct PopupState {
@@ -77,7 +86,13 @@ private struct ProgressPopupView: View {
 
 	private func _state() -> PopupState {
 		var state = PopupState()
-		if let job = signing.jobs.first(where: { $0.id.uuidString == id }) {
+		if id == QuillUpdateProgress.id {
+			let update = QuillUpdateProgress.state(updater: updater, signing: signing, imports: imports)
+			state.icon = quillIcon
+			state.fraction = update?.fraction ?? 1
+			state.title = update?.title ?? String.localized("Done")
+			state.symbol = "arrow.down.circle"
+		} else if let job = signing.jobs.first(where: { $0.id.uuidString == id }) {
 			state.name = job.name
 			state.icon = job.icon
 			state.fraction = job.stage.fraction
@@ -107,5 +122,75 @@ private struct ProgressPopupView: View {
 			state.symbol = "checkmark.circle"
 		}
 		return state
+	}
+}
+
+/// Progress of Quill updating or reinstalling itself, shown in the same popup as other apps.
+enum QuillUpdateProgress {
+	static let id = "quill-update"
+
+	@MainActor
+	static func state(updater: QuillUpdater, signing: SigningProgress, imports: ImportProgress) -> (title: String, fraction: Double)? {
+		if updater.signedUpdate != nil {
+			return (updater.installLabel ?? String.localized("Installing"), 0.7 + updater.installFraction * 0.3)
+		}
+		switch updater.phase {
+		case .downloading:
+			if let job = imports.jobs.first(where: \.isUpdate) { return (String.localized("Preparing update"), 0.1 + job.fraction * 0.1) }
+			return (String.localized("Downloading update"), 0.05)
+		case .signing:
+			let stage = signing.jobs.first(where: \.isUpdate)?.stage
+			return (stage?.title ?? String.localized("Signing app"), 0.2 + (stage?.fraction ?? 0) * 0.5)
+		default:
+			return nil
+		}
+	}
+}
+
+/// The app icon the way the install popup draws it: a large icon with a smaller ring that fills in as a pie, and a slow pulse.
+private struct ProgressPopupIcon: View {
+	let image: UIImage?
+	var url: URL?
+	var progress: Double?
+	@State private var isPulsing = false
+
+	private var done: Bool { (progress ?? 0) >= 1 }
+
+	var body: some View {
+		ZStack {
+			icon.opacity(0.2)
+			if let progress {
+				icon
+					.frame(width: 54, height: 54)
+					.mask(
+						ZStack {
+							Circle().strokeBorder(Color.white, lineWidth: 4.5)
+							InstallProgressView.PieShape(progress: min(1, max(0, progress)))
+								.scaleEffect(done ? 2.2 : 1)
+								.animation(.smooth, value: done)
+						}
+					)
+					.animation(.smooth, value: progress)
+			} else {
+				icon
+			}
+		}
+		.scaleEffect(isPulsing ? 0.85 : 0.81)
+		.animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: isPulsing)
+		.onAppear { isPulsing = true }
+	}
+
+	@ViewBuilder
+	private var icon: some View {
+		if let image {
+			Image(uiImage: image).appIconStyle(size: 87)
+		} else if let url {
+			LazyImage(url: url) { state in
+				if let loaded = state.image { loaded.appIconStyle(size: 87) } else { Image("App_Unknown").appIconStyle(size: 87) }
+			}
+			.frame(width: 87, height: 87)
+		} else {
+			Image("App_Unknown").appIconStyle(size: 87)
+		}
 	}
 }

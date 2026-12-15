@@ -98,7 +98,6 @@ struct TabbarView: View {
 		.background(TabLabelApplier(tabs: navigator.tabs, showLabels: navigator.showLabels))
 		.overlay(alignment: .bottom) {
 			VStack(spacing: 0) {
-				ActivityProgressPanel()
 				ClipboardImportPill()
 				OfflinePill()
 			}

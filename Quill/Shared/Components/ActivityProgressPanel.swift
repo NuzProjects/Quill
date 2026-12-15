@@ -29,20 +29,3 @@ final class ImportProgress: ObservableObject {
 		}
 	}
 }
-
-struct ActivityProgressPanel: View {
-	var body: some View {
-		VStack(spacing: 8) {
-			UpdateProgressPanel()
-		}
-	}
-}
-
-extension AnyTransition {
-	static var progressPanel: AnyTransition {
-		.asymmetric(
-			insertion: .opacity.combined(with: .scale(scale: 0.94, anchor: .bottom)).combined(with: .offset(y: 16)),
-			removal: .opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)).combined(with: .offset(y: 10))
-		)
-	}
-}
