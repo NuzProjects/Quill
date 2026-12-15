@@ -135,7 +135,14 @@ struct SettingsSearchResultsView: View {
 
 	var body: some View {
 		if _results.isEmpty {
-			ContentUnavailableView.search(text: query)
+			VStack(spacing: 6) {
+				Image(systemName: "magnifyingglass").font(.largeTitle).foregroundStyle(.secondary)
+				Text(.localized("No Results")).font(.headline)
+				Text(String(format: .localized("No Settings match \"%@\"."), query))
+					.font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+			}
+			.frame(maxWidth: .infinity)
+			.padding(.vertical, 24)
 		} else {
 			ForEach(_results) { item in
 				NavigationLink(value: item.id) {
