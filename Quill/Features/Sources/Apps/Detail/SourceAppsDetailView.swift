@@ -21,6 +21,10 @@ struct SourceAppsDetailView: View {
 
 	var body: some View {
 		ScrollView {
+			if #available(iOS 18, *) {
+				_header().flexibleHeaderContent()
+			}
+
 			VStack(alignment: .leading, spacing: 16) {
 				HStack(alignment: .top, spacing: 16) {
 					if let iconURL = app.iconURL {
@@ -66,6 +70,17 @@ struct SourceAppsDetailView: View {
 					Divider()
 				}
 
+				if let appDesc = app.localizedDescription {
+					NBSection(.localized("Description")) {
+						VStack(alignment: .leading, spacing: 2) {
+							ExpandableText(text: appDesc, lineLimit: 3)
+						}
+						.frame(maxWidth: .infinity, alignment: .leading)
+					}
+
+					Divider()
+				}
+
 				if
 					let currentVer = app.currentVersion,
 					let whatsNewDesc = app.currentAppVersion?.localizedDescription
@@ -90,17 +105,6 @@ struct SourceAppsDetailView: View {
 								Text(.localized("Version History"))
 							}
 						}
-					}
-
-					Divider()
-				}
-
-				if let appDesc = app.localizedDescription {
-					NBSection(.localized("Description")) {
-						VStack(alignment: .leading, spacing: 2) {
-							ExpandableText(text: appDesc, lineLimit: 3)
-						}
-						.frame(maxWidth: .infinity, alignment: .leading)
 					}
 
 					Divider()
@@ -139,43 +143,20 @@ struct SourceAppsDetailView: View {
 				}
 
 				if let appPermissions = app.appPermissions {
-					NBSection(.localized("Permissions")) {
-						Group {
-							if let entitlements = appPermissions.entitlements {
-								NBTitleWithSubtitleView(
-									title: .localized("Entitlements"),
-									subtitle: entitlements.map(\.name).joined(separator: "\n")
-								)
-							} else {
-								Text(.localized("No Entitlements listed."))
-									.font(.subheadline)
-									.foregroundStyle(Color(uiColor: .secondaryLabel))
-							}
-							if let privacyItems = appPermissions.privacy {
-								ForEach(privacyItems, id: \.self) { item in
-									NBTitleWithSubtitleView(
-										title: item.name,
-										subtitle: item.usageDescription
-									)
-								}
-							} else {
-								Text(.localized("No Privacy Permissions listed."))
-									.font(.subheadline)
-									.foregroundStyle(Color(uiColor: .secondaryLabel))
-							}
-						}
-						.padding()
-						.background(
-							RoundedRectangle(cornerRadius: 18, style: .continuous)
-								.fill(Color(.quaternarySystemFill))
-						)
-					}
+					_permissionsSection(appPermissions)
 				}
 			}
 			.padding([.horizontal, .bottom])
 			.frame(maxWidth: 820)
 			.frame(maxWidth: .infinity)
-			}
+			.padding(.top, {
+				if #available(iOS 18, *) {
+					8
+				} else {
+					0
+				}
+			}())
+		}
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				Button {
@@ -188,6 +169,8 @@ struct SourceAppsDetailView: View {
 				}
 			}
 		}
+		.flexibleHeaderScrollView()
+		.shouldSetInset()
 		.fullScreenCover(isPresented: $_isScreenshotPreviewPresented) {
 			if let screenshotURLs = app.screenshotURLs {
 				ScreenshotPreviewView(
@@ -221,6 +204,114 @@ struct SourceAppsDetailView: View {
 }
 
 extension SourceAppsDetailView {
+	private struct PermissionRow: Identifiable {
+		let id = UUID()
+		let icon: String
+		let title: String
+		let detail: String
+	}
+
+	private func _plainPrivacy(_ key: String, fallback: String?) -> (String, String, String) {
+		let k = key.lowercased()
+		let table: [(String, String, String, String)] = [
+			("camera", "camera", "Camera", "Can use your camera."),
+			("microphone", "mic", "Microphone", "Can record audio with your microphone."),
+			("photolibrary", "photo.on.rectangle", "Photos", "Can access your photo library."),
+			("location", "location", "Location", "Can see where you are."),
+			("contacts", "person.crop.circle", "Contacts", "Can read your contacts."),
+			("calendars", "calendar", "Calendar", "Can read or change your calendar."),
+			("reminders", "checklist", "Reminders", "Can read or change your reminders."),
+			("bluetooth", "dot.radiowaves.left.and.right", "Bluetooth", "Can connect to Bluetooth devices."),
+			("localnetwork", "network", "Local Network", "Can find and talk to devices on your Wi-Fi."),
+			("faceid", "faceid", "Face ID", "Can use Face ID to unlock things."),
+			("motion", "figure.walk", "Motion", "Can read motion and fitness activity."),
+			("health", "heart", "Health", "Can read or write Health data."),
+			("speech", "waveform", "Speech", "Can turn your speech into text."),
+			("homekit", "house", "Home", "Can control your smart home devices."),
+			("music", "music.note", "Media Library", "Can access your music and media."),
+			("tracking", "eye", "Tracking", "Can track you across other apps and websites."),
+			("nfc", "wave.3.right", "NFC", "Can read NFC tags.")
+		]
+		if let m = table.first(where: { k.contains($0.0) }) {
+			return (m.1, m.2, fallback?.isEmpty == false ? fallback! : m.3)
+		}
+		return ("hand.raised", key, fallback ?? "Asks for this permission.")
+	}
+
+	private func _plainEntitlement(_ name: String) -> (String, String, String) {
+		let k = name.lowercased()
+		let table: [(String, String, String, String)] = [
+			("vpn", "lock.shield", "VPN", "Can set up a VPN or network tunnel."),
+			("networking.wifi", "wifi", "Wi-Fi", "Can read and manage Wi-Fi information."),
+			("network-extension", "network", "Network Control", "Can filter or change network traffic."),
+			("app-groups", "square.grid.2x2", "Shared Data", "Can share data with its own widgets and extensions."),
+			("icloud", "icloud", "iCloud", "Can store data in iCloud."),
+			("keychain", "key", "Saved Passwords", "Can save and read its own secure items."),
+			("push", "bell.badge", "Notifications", "Can send you push notifications."),
+			("aps-environment", "bell.badge", "Notifications", "Can send you push notifications."),
+			("associated-domains", "link", "Website Links", "Can open links from its own websites."),
+			("healthkit", "heart", "Health", "Can read or write Health data."),
+			("homekit", "house", "Home", "Can control your smart home devices."),
+			("siri", "mic.circle", "Siri", "Works with Siri and Shortcuts."),
+			("increased-memory", "memorychip", "More Memory", "Can use extra memory."),
+			("extended-virtual", "memorychip", "More Memory", "Can use extra memory."),
+			("get-task-allow", "ladybug", "Debugging", "Can be attached to a debugger."),
+			("application-identifier", "app.badge", "App Identity", "Identifies the app to iOS."),
+			("team-identifier", "person.2", "Developer Team", "Identifies who built the app."),
+			("applesignin", "person.badge.key", "Sign in with Apple", "Can offer Sign in with Apple."),
+			("wallet", "wallet.pass", "Wallet", "Can add passes to Wallet."),
+			("carplay", "car", "CarPlay", "Works with CarPlay."),
+			("nfc", "wave.3.right", "NFC", "Can read NFC tags.")
+		]
+		if let m = table.first(where: { k.contains($0.0) }) { return (m.1, m.2, m.3) }
+		return ("checkmark.shield", name, "Extra capability the app asks iOS for.")
+	}
+
+	@ViewBuilder
+	private func _permissionsSection(_ perms: ASRepository.AppPermissions) -> some View {
+		let rows: [PermissionRow] =
+			(perms.privacy ?? []).map { item in
+				let m = _plainPrivacy(item.name, fallback: item.usageDescription)
+				return PermissionRow(icon: m.0, title: m.1, detail: m.2)
+			}
+			+ (perms.entitlements ?? []).map { ent in
+				let m = _plainEntitlement(ent.name)
+				return PermissionRow(icon: m.0, title: m.1, detail: m.2)
+			}
+		NBSection(.localized("App Permissions")) {
+			if rows.isEmpty {
+				Text(.localized("This app doesn't list any permissions."))
+					.font(.subheadline)
+					.foregroundStyle(Color(uiColor: .secondaryLabel))
+			} else {
+				VStack(spacing: 0) {
+					ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+						HStack(alignment: .top, spacing: 14) {
+							Image(systemName: row.icon)
+								.font(.title3)
+								.foregroundStyle(Color.accentColor)
+								.frame(width: 30)
+							VStack(alignment: .leading, spacing: 2) {
+								Text(row.title).font(.body.weight(.semibold))
+								Text(row.detail)
+									.font(.subheadline)
+									.foregroundStyle(Color(uiColor: .secondaryLabel))
+							}
+							Spacer(minLength: 0)
+						}
+						.padding(.vertical, 12)
+						if index < rows.count - 1 { Divider().padding(.leading, 44) }
+					}
+				}
+				.padding(.horizontal, 16)
+				.background(
+					RoundedRectangle(cornerRadius: 18, style: .continuous)
+						.fill(Color(.secondarySystemGroupedBackground))
+				)
+			}
+		}
+	}
+
 	@available(iOS 18.0, *)
 	@ViewBuilder
 	private func _header() -> some View {
