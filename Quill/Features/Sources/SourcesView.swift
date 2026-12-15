@@ -169,19 +169,17 @@ struct SourcesView: View {
 			.searchable(text: $_searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sources and apps")
 			.overlay {
 				if _filteredSources.isEmpty && _matchingApps.isEmpty && _filteredRepositories.isEmpty {
-					if #available(iOS 17, *) {
-						ContentUnavailableView {
-							Label(.localized("No Repositories"), systemImage: "globe.desk.fill")
-						} description: {
-							Text(.localized("Get started by adding your first repository."))
-						} actions: {
+					QuillEmptyState(
+							title: .localized("No Repositories"),
+							systemImage: "globe.desk.fill",
+							message: .localized("Get started by adding your first repository.")
+						) {
 							Button {
 								_isAddingPresenting = true
 							} label: {
 								NBButton(.localized("Add Source"), style: .text)
 							}
 						}
-					}
 				}
 			}
 			.toolbar {
