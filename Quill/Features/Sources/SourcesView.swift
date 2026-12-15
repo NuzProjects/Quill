@@ -102,7 +102,7 @@ struct SourcesView: View {
 				if !_filteredSources.isEmpty {
 					Section {
 						NavigationLink {
-							SourceAppsView(object: Array(_sources), viewModel: viewModel)
+							SourceAppsView(object: Array(_sources), titleOverride: .localized("All Repositories"), viewModel: viewModel)
 						} label: {
 							HStack(spacing: 18) {
 								Image("Repositories").appIconStyle()
