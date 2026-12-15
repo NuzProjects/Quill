@@ -49,8 +49,10 @@ private struct ProgressPopupView: View {
 
 	var body: some View {
 		let state = _state()
-		ZStack {
-			ProgressPopupIcon(image: state.icon, url: state.iconURL, progress: state.failed ? nil : state.fraction)
+		InstallStyleCard {
+			InstallStyleIcon(progress: state.failed ? 0 : min(1, max(0, state.fraction)), isCompleted: state.fraction >= 1) {
+				ProgressPopupImage(image: state.icon, url: state.iconURL)
+			}
 			Label(state.title, systemImage: state.symbol)
 				.padding()
 				.labelStyle(.titleAndIcon)
@@ -62,10 +64,6 @@ private struct ProgressPopupView: View {
 					.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
 			}
 		}
-		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-		.background(Color(UIColor.secondarySystemBackground))
-		.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-		.padding()
 		.sheet(item: $failure) { SigningFailureView(failure: $0) }
 		.task {
 			guard id == QuillUpdateProgress.id else { return }
@@ -147,41 +145,12 @@ enum QuillUpdateProgress {
 	}
 }
 
-/// The app icon the way the install popup draws it: a large icon with a smaller ring that fills in as a pie, and a slow pulse.
-private struct ProgressPopupIcon: View {
+/// The app icon image for the popup, drawn at the same 87 pt size FRAppIconView uses for installs.
+private struct ProgressPopupImage: View {
 	let image: UIImage?
 	var url: URL?
-	var progress: Double?
-	@State private var isPulsing = false
-
-	private var done: Bool { (progress ?? 0) >= 1 }
 
 	var body: some View {
-		ZStack {
-			icon.opacity(0.2)
-			if let progress {
-				icon
-					.frame(width: 54, height: 54)
-					.mask(
-						ZStack {
-							Circle().strokeBorder(Color.white, lineWidth: 4.5)
-							InstallProgressView.PieShape(progress: min(1, max(0, progress)))
-								.scaleEffect(done ? 2.2 : 1)
-								.animation(.smooth, value: done)
-						}
-					)
-					.animation(.smooth, value: progress)
-			} else {
-				icon
-			}
-		}
-		.scaleEffect(isPulsing ? 0.85 : 0.81)
-		.animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: isPulsing)
-		.onAppear { isPulsing = true }
-	}
-
-	@ViewBuilder
-	private var icon: some View {
 		if let image {
 			Image(uiImage: image).appIconStyle(size: 87)
 		} else if let url {

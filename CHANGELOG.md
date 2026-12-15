@@ -7,6 +7,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## Unreleased
 
 ### Changed
+- Switching tabs now brings each page back at the top of its first page instead of where you left off
 - Signing, importing, downloading and Quill updating or reinstalling itself now use the same popup as installing, with the same icon size and ring, and no Cancel button
 
 ## 1.4.1 Beta 3 (pre-release) - 2026-12-14

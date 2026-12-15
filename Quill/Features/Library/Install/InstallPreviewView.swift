@@ -202,15 +202,11 @@ struct InstallPreviewView: View {
 		if inBackground {
 			Color.clear.frame(width: 1, height: 1).allowsHitTesting(false)
 		} else {
-			ZStack {
+			InstallStyleCard {
 				InstallProgressView(app: app, viewModel: viewModel)
 				_status()
 				_button()
 			}
-			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-			.background(Color(UIColor.secondarySystemBackground))
-			.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-			.padding()
 		}
 	}
 
