@@ -157,6 +157,8 @@ struct SourceAppsDetailView: View {
 				}
 			}())
 		}
+		.flexibleHeaderScrollView()
+		.shouldSetInset()
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				Button {
@@ -169,8 +171,6 @@ struct SourceAppsDetailView: View {
 				}
 			}
 		}
-		.flexibleHeaderScrollView()
-		.shouldSetInset()
 		.fullScreenCover(isPresented: $_isScreenshotPreviewPresented) {
 			if let screenshotURLs = app.screenshotURLs {
 				ScreenshotPreviewView(
