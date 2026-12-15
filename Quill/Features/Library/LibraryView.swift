@@ -159,6 +159,11 @@ struct LibraryView: View {
 
 				ToolbarItemGroup(placement: .topBarTrailing) {
 					if _editMode.isEditing {
+						Button(_allVisibleSelected ? String.localized("Deselect All") : String.localized("Select All")) {
+							_toggleSelectAll()
+						}
+						.disabled(_getAllApps().isEmpty)
+
 						Button {
 							_bulkDeleteSelectedApps()
 						} label: {
@@ -382,6 +387,19 @@ extension LibraryView {
 		}
 
 		_selectedAppUUIDs.removeAll()
+	}
+
+	private var _allVisibleSelected: Bool {
+		let uuids = _getAllApps().compactMap { $0.uuid }
+		return !uuids.isEmpty && uuids.allSatisfy { _selectedAppUUIDs.contains($0) }
+	}
+
+	private func _toggleSelectAll() {
+		if _allVisibleSelected {
+			_selectedAppUUIDs.removeAll()
+		} else {
+			_selectedAppUUIDs = Set(_getAllApps().compactMap { $0.uuid })
+		}
 	}
 
 	private func _getAllApps() -> [AppInfoPresentable] {
