@@ -35,17 +35,15 @@ struct CertificatesView: View {
 		.nbSoftTopEdge()
 		.overlay {
 			if _certificates.isEmpty {
-				if #available(iOS 17, *) {
-					ContentUnavailableView {
-						Label(.localized("No Certificates"), systemImage: "questionmark.folder.fill")
-					} description: {
-						Text(.localized("Get started signing by importing your first certificate."))
-					} actions: {
-						Button {
-							_isAddingPresenting = true
-						} label: {
-							NBButton(.localized("Import"), style: .text)
-						}
+				QuillEmptyState(
+					title: .localized("No Certificates"),
+					systemImage: "questionmark.folder.fill",
+					message: .localized("Get started signing by importing your first certificate.")
+				) {
+					Button {
+						_isAddingPresenting = true
+					} label: {
+						NBButton(.localized("Import"), style: .text)
 					}
 				}
 			}

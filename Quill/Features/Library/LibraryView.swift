@@ -113,12 +113,11 @@ struct LibraryView: View {
 					_filteredSignedApps.isEmpty,
 					_filteredImportedApps.isEmpty
 				{
-					if #available(iOS 17, *) {
-						ContentUnavailableView {
-							Label(.localized("No Apps"), systemImage: "questionmark.app.fill")
-						} description: {
-							Text(.localized("Get started by importing your first IPA file."))
-						} actions: {
+					QuillEmptyState(
+							title: .localized("No Apps"),
+							systemImage: "questionmark.app.fill",
+							message: .localized("Get started by importing your first IPA file.")
+						) {
 							VStack(spacing: 10) {
 								Button {
 									_isImportingPresenting = true
@@ -145,7 +144,6 @@ struct LibraryView: View {
 							.controlSize(.large)
 							.frame(maxWidth: 300)
 						}
-					}
 				}
 			}
 			.toolbar {

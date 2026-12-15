@@ -83,7 +83,7 @@ struct LibraryCellView: View {
 				selectedInfoAppPresenting = AnyApp(base: app)
 			}
 		}
-		.swipeActions(edge: .trailing, allowsFullSwipe: true) {
+		.swipeActions(edge: .trailing, allowsFullSwipe: false) {
 			if !isEditing {
 				_actions(for: app)
 				Button(.localized("Get Info"), systemImage: "info.circle") {
@@ -96,27 +96,16 @@ struct LibraryCellView: View {
 			}
 		}
 		.swipeActions(edge: .leading, allowsFullSwipe: true) {
+			// One primary action per side; Re-sign, Export and the rest live in the long-press menu.
 			if !isEditing {
 				if app.isSigned {
 					Button(.localized("Install"), systemImage: "square.and.arrow.down") {
 						_requestInstall(app)
 					}
 					.tint(Color(hex: _tintHex))
-					Button(.localized("Re-sign"), systemImage: "signature") {
-						ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
-					}
-					.tint(Color(hex: _tintHex))
-					Button(.localized("Export"), systemImage: "square.and.arrow.up") {
-						selectedInstallAppPresenting = AnyApp(base: app, archive: true)
-					}
-					.tint(Color(hex: _tintHex))
 				} else {
 					Button(.localized("Sign"), systemImage: "signature") {
 						ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
-					}
-					.tint(Color(hex: _tintHex))
-					Button(.localized("Install"), systemImage: "square.and.arrow.down") {
-						_requestInstall(app)
 					}
 					.tint(Color(hex: _tintHex))
 				}
