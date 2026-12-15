@@ -6,6 +6,14 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## 1.4.1 Beta 6 (pre-release) - 2026-12-15
+
+### Changed
+- The source app page looks like the App Store: larger icon and title, a solid Get button in normal case, no banner, and an outline share icon in the nav bar
+
+### Removed
+- Select All / Deselect All when editing the Library
+
 ## 1.4.1 Beta 5 (pre-release) - 2026-12-15
 
 ### Added
