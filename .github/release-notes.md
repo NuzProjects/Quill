@@ -1,9 +1,7 @@
-## Update 1.4.1 Beta 5
-
-**Added:**
-* Select All / Deselect All button when editing the Library
-* The app's Info page shows which source it came from
+## Update 1.4.1 Beta 6
 
 **Changed:**
-* A source's app list sorts like the Library and Sources pages (Default, Name, Newest, Oldest), with no side index letters or section headers
-* The page opened from All Repositories is titled All Repositories
+* The source app page looks like the App Store: larger icon and title, a solid Get button in normal case, no banner, and an outline share icon in the nav bar
+
+**Removed:**
+* Select All / Deselect All when editing the Library
