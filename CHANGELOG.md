@@ -6,6 +6,10 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Added
+- Select All / Deselect All button when editing the Library
+- The app's Info page shows which source it came from
+
 ## 1.4.1 Beta 4 (pre-release) - 2026-12-14
 
 ### Changed

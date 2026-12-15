@@ -62,6 +62,13 @@ extension LibraryInfoView {
 			}
 
 			if
+				let metadata = Storage.shared.sourceMetadata(for: app),
+				let sourceName = metadata.sourceRepositoryName ?? metadata.sourceRepositoryURL?.host
+			{
+				_infoCell(.localized("Source"), desc: sourceName)
+			}
+
+			if
 				let name = app.name,
 				let appDirectory = Storage.shared.getAppDirectory(for: app),
 				let appMinimumOS = Bundle(url: appDirectory)?.minimumOSVersion
