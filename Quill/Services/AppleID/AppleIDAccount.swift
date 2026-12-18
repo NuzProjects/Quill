@@ -81,6 +81,7 @@ enum AppleIDAccount {
 	static let detectedUDIDNotification = Notification.Name("Quill.AppleID.detectedUDID")
 	static let udidProfileURL = URL(string: "https://quill.madebynuz.dev/udid")!
 	private static let detectedUDIDKey = "AppleID.detectedUDID"
+	private static let stalePairingUDIDKey = "AppleID.stalePairingUDID"
 
 	static var knownUDID: (value: String, source: UDIDSource)? {
 		if let udid = pairingFileUDID() { return (udid, .pairing) }
@@ -99,13 +100,23 @@ enum AppleIDAccount {
 		NotificationCenter.default.post(name: detectedUDIDNotification, object: udid)
 	}
 
+	/// Forgets the UDIDs remembered for a previous device. A pairing file's UDID is only set aside when
+	/// asked, and a new pairing file for this device has a different UDID so it is picked up as normal.
+	static func forgetDeviceUDID(includingPairingFile: Bool) {
+		UserDefaults.standard.removeObject(forKey: detectedUDIDKey)
+		if includingPairingFile, let udid = pairingFileUDID() {
+			UserDefaults.standard.set(udid, forKey: stalePairingUDIDKey)
+		}
+	}
+
 	static func pairingFileUDID() -> String? {
 		let url = URL.documentsDirectory.appendingPathComponent("pairingFile.plist")
 		guard
 			let data = try? Data(contentsOf: url),
 			let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
 			let udid = plist["UDID"] as? String,
-			!udid.isEmpty
+			!udid.isEmpty,
+			udid != UserDefaults.standard.string(forKey: stalePairingUDIDKey)
 		else { return nil }
 		return udid
 	}
@@ -246,7 +257,8 @@ enum AppleIDAccount {
 		let name = "Feather " + identifier.map { $0.isLetter || $0.isNumber ? String($0) : " " }.joined()
 
 		let deviceName = await MainActor.run { UIDevice.current.name }
-		try? await services.registerDevice(udid: record.udid, name: deviceName)
+		// The UDID saved at sign-in is only a fallback: this device may not be the one that signed in.
+		try? await services.registerDevice(udid: knownUDID?.value ?? record.udid, name: deviceName)
 		let (bundleID, created) = try await services.bundleID(identifier, name: String(name.prefix(60)))
 		AppIDUsage.record(identifier, teamID: record.teamID, created: created)
 		guard let certificate = try await services.certificates().first(where: { $0.serialNumber == record.serialNumber }) else {
