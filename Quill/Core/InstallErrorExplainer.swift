@@ -41,9 +41,7 @@ enum InstallErrorExplainer {
 			)
 		}
 		if has("integrity could not be verified", "integrity") {
-			let message = (AppleIDAccount.knownUDID == nil)
-				? NSLocalizedString("iOS couldn't verify the app's signature. The most common cause is that this device isn't in the certificate's provisioning profile, which happens after switching phones. Find this device's UDID from the certificate's page, add it to the profile, then import the certificate again and re-sign.", comment: "")
-				: NSLocalizedString("iOS couldn't verify the app's signature. Check that this device's UDID is in the certificate's provisioning profile, and that the certificate hasn't been revoked, then re-sign the app.", comment: "")
+			let message = NSLocalizedString("iOS couldn't verify the app's signature. The most common cause is that this device isn't in the certificate's provisioning profile, which happens after switching phones. Find this device's UDID from the certificate's page, add it to the profile, import the certificate again and re-sign. Also check the certificate hasn't been revoked.", comment: "")
 			return .init(title: NSLocalizedString("iOS Couldn't Verify the App", comment: ""), message: message)
 		}
 		if has("ApplicationVerificationFailed", "0xe8008015", "0xe8008016", "0xe800801c", "A valid provisioning profile for this executable was not found", "no valid provisioning profile", "provisioning profile") {
