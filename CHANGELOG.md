@@ -6,6 +6,13 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## 1.4.1 Beta 9 (pre-release) - 2026-12-18
+
+### Changed
+- Quill now notices when it's running on a different device (a new phone or a restored backup) and forgets the old device's UDID instead of trusting it, so signing warnings reflect this device
+- Apple ID signing registers this device's current UDID
+- Install errors that mention "integrity" now explain the likely cause and fix
+
 ## 1.4.1 Beta 8 (pre-release) - 2026-12-15
 
 ### Changed
