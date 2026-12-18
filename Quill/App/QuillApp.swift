@@ -17,7 +17,8 @@ struct QuillApp: App {
 
 	var body: some Scene {
 		WindowGroup {
-			VStack {
+			VStack(spacing: 0) {
+				ProgressHeaderView()
 				TabbarView()
 					.modifier(_UpdateCertificateSheet())
 					.environment(\.managedObjectContext, storage.context)

@@ -18,11 +18,9 @@ private struct ProgressPopupModifier: ViewModifier {
 	@ObservedObject private var updater = QuillUpdater.shared
 	@State private var item: ProgressPopupItem?
 
+	/// Only Quill's own update uses the popup now; signing, importing and downloading show in the top header.
 	private var currentID: String? {
-		QuillUpdateProgress.state(updater: updater, signing: signing, imports: imports) != nil ? QuillUpdateProgress.id
-			: signing.visibleJobs.first?.id.uuidString
-			?? downloads.downloads.first?.id
-			?? imports.jobs.first(where: { !$0.isUpdate })?.id.uuidString
+		QuillUpdateProgress.state(updater: updater, signing: signing, imports: imports) != nil ? QuillUpdateProgress.id : nil
 	}
 
 	func body(content: Content) -> some View {
