@@ -58,7 +58,16 @@ struct QuillApp: App {
 					ClipboardImport.check()
 				}
 			}
+			.onReceive(NotificationCenter.default.publisher(for: DeviceIdentity.changedNotification)) { _ in
+				DispatchQueue.main.async {
+					UIAlertController.showAlertWithOk(
+						title: .localized("New Device Detected"),
+						message: .localized("Quill is running on a different device than before, so it forgot the old device's UDID. Find this device's UDID again from a certificate's page and make sure it's in the certificate's provisioning profile, or apps may fail to install.")
+					)
+				}
+			}
 			.onAppear {
+				DeviceIdentity.reconcile()
 				if let style = UIUserInterfaceStyle(rawValue: UserDefaults.standard.integer(forKey: "Feather.userInterfaceStyle")) {
 					UIApplication.topViewController()?.view.window?.overrideUserInterfaceStyle = style
 				}
