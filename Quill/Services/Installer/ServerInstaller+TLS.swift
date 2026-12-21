@@ -129,6 +129,7 @@ extension ServerInstaller {
 		return nil
 	}
 
+	// Wi-Fi only. Without it sni() falls back to 127.0.0.1, because iOS can't download from the cellular address.
 	static func getLocalAddress() -> String? {
 		var address: String?
 		var ifaddr: UnsafeMutablePointer<ifaddrs>?
@@ -141,12 +142,13 @@ extension ServerInstaller {
 
 				if addrFamily == UInt8(AF_INET) {
 					let name = String(cString: interface.ifa_name)
-					if name == "en0" || name == "pdp_ip0" {
+					if name == "en0" {
 						var hostname = [CChar](repeating: 0, count: Int(NI_MAXHOST))
 						if getnameinfo(interface.ifa_addr, socklen_t(interface.ifa_addr.pointee.sa_len),
 									   &hostname, socklen_t(hostname.count),
 									   nil, socklen_t(0), NI_NUMERICHOST) == 0 {
-							address = String(cString: hostname)
+							let found = String(cString: hostname)
+							if !found.hasPrefix("169.254.") { address = found }
 						}
 					}
 				}

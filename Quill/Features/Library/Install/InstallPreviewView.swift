@@ -147,7 +147,7 @@ struct InstallPreviewView: View {
 		guard let url = URL(string: link) else { return _presentSafari() }
 		let prompt = _PromptWatcher()
 		UIApplication.shared.open(url) { opened in
-			DevLog.shared.log(opened ? .info : .error, "Semi Local install link \(opened ? "opened" : "failed to open")", category: "Install")
+			DevLog.shared.log(opened ? .info : .error, "Semi Local install link \(opened ? "opened" : "failed to open"), app served from \(installer.payloadEndpoint.host ?? "unknown")", category: "Install")
 			if !opened { _presentSafari() }
 		}
 		DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
