@@ -90,7 +90,7 @@ struct QuillApp: App {
 				UIApplication.topViewController()?.view.window?.tintColor = UIColor(Color(hex: UserDefaults.standard.string(forKey: "Feather.userTintColor") ?? "#5B85F0"))
 				UIApplication.topViewController()?.view.window?.tintAdjustmentMode = .normal
 				_offerCrashLogsIfNeeded()
-				LiveProgressActivity.shared.start()
+				LiveActivityCleanup.endLeftovers()
 				WidgetDataWriter.shared.start()
 				ExtensionHealth.check()
 				TemporaryFiles.removeLeftovers()

@@ -2671,180 +2671,180 @@
         }
       }
     },
-    "Your certificate only covers one app ID, so iOS won't install the extension that Home Screen widgets and Live Activities need. They work with a certificate that covers all app IDs." : {
+    "Your certificate only covers one app ID, so iOS won't install the extension that Home Screen widgets need. They work with a certificate that covers all app IDs." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your certificate only covers one app ID, so iOS won't install the extension that Home Screen widgets and Live Activities need. They work with a certificate that covers all app IDs."
+            "value" : "Your certificate only covers one app ID, so iOS won't install the extension that Home Screen widgets need. They work with a certificate that covers all app IDs."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "شهادتك تغطي معرّف تطبيق واحدًا فقط، لذلك لن يثبّت iOS الامتداد الذي تحتاجه أدوات الشاشة الرئيسية والأنشطة المباشرة. تعمل هذه الميزات مع شهادة تغطي جميع معرّفات التطبيقات."
+            "value" : "شهادتك تغطي معرّف تطبيق واحدًا فقط، لذلك لن يثبّت iOS الامتداد الذي تحتاجه أدوات الشاشة الرئيسية. تعمل هذه الميزات مع شهادة تغطي جميع معرّفات التطبيقات."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Váš certifikát pokrývá jen jedno ID aplikace, takže iOS nenainstaluje rozšíření, které widgety na ploše a živé aktivity potřebují. Fungují s certifikátem, který pokrývá všechna ID aplikací."
+            "value" : "Váš certifikát pokrývá jen jedno ID aplikace, takže iOS nenainstaluje rozšíření, které widgety na ploše potřebují. Fungují s certifikátem, který pokrývá všechna ID aplikací."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Zertifikat deckt nur eine App-ID ab, daher installiert iOS die Erweiterung nicht, die Home-Bildschirm-Widgets und Live-Aktivitäten brauchen. Mit einem Zertifikat für alle App-IDs funktionieren sie."
+            "value" : "Dein Zertifikat deckt nur eine App-ID ab, daher installiert iOS die Erweiterung nicht, die Home-Bildschirm-Widgets brauchen. Mit einem Zertifikat für alle App-IDs funktionieren sie."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu certificado solo cubre un ID de app, así que iOS no instala la extensión que necesitan los widgets de la pantalla de inicio y las Actividades en vivo. Funcionan con un certificado que cubra todos los ID de app."
+            "value" : "Tu certificado solo cubre un ID de app, así que iOS no instala la extensión que necesitan los widgets de la pantalla de inicio. Funcionan con un certificado que cubra todos los ID de app."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre certificat ne couvre qu’un seul identifiant d’app, donc iOS n’installe pas l’extension dont ont besoin les widgets de l’écran d’accueil et les activités en direct. Ils fonctionnent avec un certificat qui couvre tous les identifiants d’app."
+            "value" : "Votre certificat ne couvre qu’un seul identifiant d’app, donc iOS n’installe pas l’extension dont ont besoin les widgets de l’écran d’accueil. Ils fonctionnent avec un certificat qui couvre tous les identifiants d’app."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sertifikat Anda hanya mencakup satu ID aplikasi, jadi iOS tidak akan menginstal ekstensi yang dibutuhkan widget Layar Utama dan Aktivitas Langsung. Fitur ini berfungsi dengan sertifikat yang mencakup semua ID aplikasi."
+            "value" : "Sertifikat Anda hanya mencakup satu ID aplikasi, jadi iOS tidak akan menginstal ekstensi yang dibutuhkan widget Layar Utama. Fitur ini berfungsi dengan sertifikat yang mencakup semua ID aplikasi."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il tuo certificato copre un solo ID app, quindi iOS non installa l’estensione necessaria ai widget della schermata Home e alle Attività in tempo reale. Funzionano con un certificato che copre tutti gli ID app."
+            "value" : "Il tuo certificato copre un solo ID app, quindi iOS non installa l’estensione necessaria ai widget della schermata Home. Funzionano con un certificato che copre tutti gli ID app."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "인증서가 하나의 앱 ID만 지원하므로 iOS가 홈 화면 위젯과 실시간 현황에 필요한 확장 프로그램을 설치하지 않습니다. 모든 앱 ID를 지원하는 인증서에서는 작동합니다."
+            "value" : "인증서가 하나의 앱 ID만 지원하므로 iOS가 홈 화면 위젯에 필요한 확장 프로그램을 설치하지 않습니다. 모든 앱 ID를 지원하는 인증서에서는 작동합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Twój certyfikat obejmuje tylko jeden identyfikator aplikacji, więc iOS nie zainstaluje rozszerzenia potrzebnego widżetom na ekranie początkowym i aktywnościom na żywo. Działają one z certyfikatem obejmującym wszystkie identyfikatory aplikacji."
+            "value" : "Twój certyfikat obejmuje tylko jeden identyfikator aplikacji, więc iOS nie zainstaluje rozszerzenia potrzebnego widżetom na ekranie początkowym. Działają one z certyfikatem obejmującym wszystkie identyfikatory aplikacji."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваш сертификат подходит только для одного идентификатора приложения, поэтому iOS не установит расширение, нужное виджетам на экране «Домой» и Live Activities. Они работают с сертификатом для всех идентификаторов приложений."
+            "value" : "Ваш сертификат подходит только для одного идентификатора приложения, поэтому iOS не установит расширение, нужное виджетам на экране «Домой». Они работают с сертификатом для всех идентификаторов приложений."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sertifikan yalnızca tek bir uygulama kimliğini kapsıyor, bu yüzden iOS Ana Ekran widget’ları ve Canlı Etkinlikler için gereken uzantıyı yüklemiyor. Tüm uygulama kimliklerini kapsayan bir sertifikayla çalışırlar."
+            "value" : "Sertifikan yalnızca tek bir uygulama kimliğini kapsıyor, bu yüzden iOS Ana Ekran widget’ları için gereken uzantıyı yüklemiyor. Tüm uygulama kimliklerini kapsayan bir sertifikayla çalışırlar."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chứng chỉ của bạn chỉ áp dụng cho một ID ứng dụng, nên iOS sẽ không cài tiện ích mở rộng mà tiện ích Màn hình chính và Hoạt động trực tiếp cần. Chúng hoạt động với chứng chỉ áp dụng cho mọi ID ứng dụng."
+            "value" : "Chứng chỉ của bạn chỉ áp dụng cho một ID ứng dụng, nên iOS sẽ không cài tiện ích mở rộng mà tiện ích Màn hình chính cần. Chúng hoạt động với chứng chỉ áp dụng cho mọi ID ứng dụng."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的证书只适用于一个 App ID，因此 iOS 不会安装主屏幕小组件和实时活动所需的扩展。使用适用于所有 App ID 的证书即可正常工作。"
+            "value" : "你的证书只适用于一个 App ID，因此 iOS 不会安装主屏幕小组件所需的扩展。使用适用于所有 App ID 的证书即可正常工作。"
           }
         }
       }
     },
-    "Quill needs to reinstall itself once so Home Screen widgets and Live Activities can run. Your apps, sources and settings are kept." : {
+    "Quill needs to reinstall itself once so Home Screen widgets can run. Your apps, sources and settings are kept." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill needs to reinstall itself once so Home Screen widgets and Live Activities can run. Your apps, sources and settings are kept."
+            "value" : "Quill needs to reinstall itself once so Home Screen widgets can run. Your apps, sources and settings are kept."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يحتاج Quill إلى إعادة تثبيت نفسه مرة واحدة حتى تعمل أدوات الشاشة الرئيسية والأنشطة المباشرة. سيتم الاحتفاظ بتطبيقاتك ومصادرك وإعداداتك."
+            "value" : "يحتاج Quill إلى إعادة تثبيت نفسه مرة واحدة حتى تعمل أدوات الشاشة الرئيسية. سيتم الاحتفاظ بتطبيقاتك ومصادرك وإعداداتك."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill se musí jednou přeinstalovat, aby mohly fungovat widgety na ploše a živé aktivity. Vaše aplikace, zdroje a nastavení zůstanou zachovány."
+            "value" : "Quill se musí jednou přeinstalovat, aby mohly fungovat widgety na ploše. Vaše aplikace, zdroje a nastavení zůstanou zachovány."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill muss sich einmal neu installieren, damit Home-Bildschirm-Widgets und Live-Aktivitäten funktionieren. Deine Apps, Quellen und Einstellungen bleiben erhalten."
+            "value" : "Quill muss sich einmal neu installieren, damit Home-Bildschirm-Widgets funktionieren. Deine Apps, Quellen und Einstellungen bleiben erhalten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill necesita reinstalarse una vez para que funcionen los widgets de la pantalla de inicio y las Actividades en vivo. Se conservan tus apps, fuentes y ajustes."
+            "value" : "Quill necesita reinstalarse una vez para que funcionen los widgets de la pantalla de inicio. Se conservan tus apps, fuentes y ajustes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill doit se réinstaller une fois pour que les widgets de l’écran d’accueil et les activités en direct fonctionnent. Vos apps, sources et réglages sont conservés."
+            "value" : "Quill doit se réinstaller une fois pour que les widgets de l’écran d’accueil fonctionnent. Vos apps, sources et réglages sont conservés."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill perlu menginstal ulang dirinya sekali agar widget Layar Utama dan Aktivitas Langsung dapat berjalan. Aplikasi, sumber, dan pengaturan Anda tetap tersimpan."
+            "value" : "Quill perlu menginstal ulang dirinya sekali agar widget Layar Utama dapat berjalan. Aplikasi, sumber, dan pengaturan Anda tetap tersimpan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill deve reinstallarsi una volta perché i widget della schermata Home e le Attività in tempo reale possano funzionare. App, sorgenti e impostazioni vengono mantenute."
+            "value" : "Quill deve reinstallarsi una volta perché i widget della schermata Home possano funzionare. App, sorgenti e impostazioni vengono mantenute."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "홈 화면 위젯과 실시간 현황이 작동하려면 Quill을 한 번 재설치해야 합니다. 앱, 소스 및 설정은 그대로 유지됩니다."
+            "value" : "홈 화면 위젯이 작동하려면 Quill을 한 번 재설치해야 합니다. 앱, 소스 및 설정은 그대로 유지됩니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill musi się raz zainstalować ponownie, aby widżety na ekranie początkowym i aktywności na żywo mogły działać. Twoje aplikacje, źródła i ustawienia zostaną zachowane."
+            "value" : "Quill musi się raz zainstalować ponownie, aby widżety na ekranie początkowym mogły działać. Twoje aplikacje, źródła i ustawienia zostaną zachowane."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill нужно один раз переустановить, чтобы заработали виджеты на экране «Домой» и Live Activities. Ваши приложения, источники и настройки сохранятся."
+            "value" : "Quill нужно один раз переустановить, чтобы заработали виджеты на экране «Домой». Ваши приложения, источники и настройки сохранятся."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ana Ekran widget’larının ve Canlı Etkinliklerin çalışması için Quill’ın kendini bir kez yeniden yüklemesi gerekiyor. Uygulamaların, kaynakların ve ayarların korunur."
+            "value" : "Ana Ekran widget’larının çalışması için Quill’ın kendini bir kez yeniden yüklemesi gerekiyor. Uygulamaların, kaynakların ve ayarların korunur."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill cần tự cài đặt lại một lần để tiện ích Màn hình chính và Hoạt động trực tiếp có thể chạy. Ứng dụng, nguồn và cài đặt của bạn vẫn được giữ nguyên."
+            "value" : "Quill cần tự cài đặt lại một lần để tiện ích Màn hình chính có thể chạy. Ứng dụng, nguồn và cài đặt của bạn vẫn được giữ nguyên."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quill 需要重新安装一次，主屏幕小组件和实时活动才能运行。你的 App、源和设置都会保留。"
+            "value" : "Quill 需要重新安装一次，主屏幕小组件才能运行。你的 App、源和设置都会保留。"
           }
         }
       }
