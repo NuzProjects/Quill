@@ -64,12 +64,14 @@ struct LogFileView: View {
 					_errorsOnly.toggle()
 				} label: {
 					Image(systemName: _errorsOnly ? "exclamationmark.triangle.fill" : "exclamationmark.triangle")
+						.symbolVariant(.none)
 				}
 				.accessibilityLabel("Show errors only")
 				Button {
 					UIActivityViewController.show(activityItems: [_source == .system ? (systemLog ?? url) : url])
 				} label: {
 					Image(systemName: "square.and.arrow.up")
+						.symbolVariant(.none)
 				}
 				.accessibilityLabel("Share")
 			}
