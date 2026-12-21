@@ -12,12 +12,16 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "checklist", title: "Select All in Library", detail: "Editing the Library has a Select All button next to Delete."),
-		Item(icon: "tray.full", title: "App Source on Info", detail: "An app's Info page shows which source it came from."),
-		Item(icon: "arrow.up.arrow.down", title: "Source App List Sorting", detail: "A source's app list sorts like the Library and Sources, without the side index letters.")
+		Item(icon: "rectangle.topthird.inset.filled", title: "Progress at the Top", detail: "Signing, importing and downloading show in a header at the top of the screen."),
+		Item(icon: "gearshape", title: "Flatter Settings", detail: "More pages are reachable straight from the main Settings screen."),
+		Item(icon: "app.badge.checkmark", title: "Better Source App Pages", detail: "Plain-English App Permissions, a sortable app list, and the source shown on each app's Info page."),
+		Item(icon: "doc.on.doc", title: "Import Both Files at Once", detail: "Pick a certificate and its provisioning file together.")
 	]
 
-	static let fixes: [Item] = []
+	static let fixes: [Item] = [
+		Item(icon: "antenna.radiowaves.left.and.right", title: "Semi Local on Cellular", detail: "Installs no longer use the cellular address, which could leave them stuck on Ready."),
+		Item(icon: "lock.iphone", title: "Live Activities Removed", detail: "They could get stuck on the Lock Screen. They may return later.")
+	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
 
