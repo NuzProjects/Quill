@@ -194,7 +194,7 @@ Warnings before a certificate expires, background revocation checks, and a short
 
 #### Built into iOS
 
-Home Screen widgets, Live Activities, Siri and Shortcuts, and Spotlight search for your library.
+Home Screen widgets, Siri and Shortcuts, and Spotlight search for your library.
 
 #### Backup and Transfer
 
@@ -248,7 +248,7 @@ Quill is a fork of Feather. Here is what stays the same and what Quill adds.
 | Entitlements viewer | Yes | No |
 | Tweak checker | Yes | No |
 | Certificate expiry and revocation alerts | Yes | No |
-| Widgets, Live Activities, Siri and Shortcuts | Yes | No |
+| Widgets, Siri and Shortcuts | Yes | No |
 | Spotlight search and library sorting | Yes | No |
 | Backup and Transfer | Yes | No |
 | GitHub release sources | Yes | No |
@@ -272,7 +272,7 @@ Warnings before a certificate expires, background revocation checks with a notif
 
 #### Built into iOS
 
-Home Screen widgets, Live Activities and the Dynamic Island, Siri and Shortcuts, and Spotlight search.
+Home Screen widgets, Siri and Shortcuts, and Spotlight search.
 
 #### Backup and Transfer
 

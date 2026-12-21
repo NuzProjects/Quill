@@ -71,7 +71,7 @@ enum ExtensionHealth {
 				UIAlertController.showAlert(
 					top,
 					title: String.localized("Finish Setting Up Widgets"),
-					message: String.localized("Quill needs to reinstall itself once so Home Screen widgets and Live Activities can run. Your apps, sources and settings are kept."),
+					message: String.localized("Quill needs to reinstall itself once so Home Screen widgets can run. Your apps, sources and settings are kept."),
 					actions: [
 						UIAlertAction(title: String.localized("Reinstall"), style: .default) { _ in QuillUpdater.shared.install() },
 						UIAlertAction(title: String.localized("Not Now"), style: .cancel)
@@ -81,7 +81,7 @@ enum ExtensionHealth {
 				UIAlertController.showAlert(
 					top,
 					title: String.localized("Widgets Unavailable"),
-					message: String.localized("Your certificate only covers one app ID, so iOS won't install the extension that Home Screen widgets and Live Activities need. They work with a certificate that covers all app IDs."),
+					message: String.localized("Your certificate only covers one app ID, so iOS won't install the extension that Home Screen widgets need. They work with a certificate that covers all app IDs."),
 					actions: [UIAlertAction(title: String.localized("OK"), style: .cancel)]
 				)
 			case .ready:

@@ -56,7 +56,7 @@ Any contributions should follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
 | `Quill/Shared` | Reusable views, extensions and utilities. |
 | `Quill/Core` | Small, platform-independent logic with unit tests in `Tests/QuillCoreTests`. |
 | `Quill/Resources` | Assets, icons and `Localizable.xcstrings`. |
-| `QuillWidgets` | Home Screen widgets and Live Activities. |
+| `QuillWidgets` | Home Screen widgets. |
 | `NimbleKit` | Shared SwiftUI views, extensions and JSON helpers (MIT). |
 | `AltSourceKit` | Parses AltStore sources (MIT). |
 | `Zsign` | The on-device signing engine (submodule, MIT). |

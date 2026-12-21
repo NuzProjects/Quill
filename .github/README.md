@@ -48,13 +48,13 @@ Quill runs on iOS and iPadOS 16 or later.
 
 **Everything else**
 - **In-app updates.** Quill downloads, signs and installs its own updates.
-- **Live progress.** Signing, downloads and updates show as a floating panel, on the Lock Screen and in the Dynamic Island.
+- **Live progress.** Signing, downloads and updates show as they happen.
 - **Home Screen and Lock Screen widgets** for certificates and your Library.
 - **iPad sidebar**, Backup & Transfer, a customizable tab bar, and Developer Logs with one-tap bug reports.
 - **13 languages.**
 - **No tracking or analytics.** Quill doesn't collect any data.
 
-Widgets and Live Activities need a certificate that covers all app IDs.
+Widgets need a certificate that covers all app IDs.
 
 ## FAQ
 
@@ -91,7 +91,7 @@ Check that the IPA isn't App Store encrypted, that your device is in the certifi
 <details>
 <summary><b>How does Quill relate to Feather?</b></summary>
 
-Quill started as a fork of [Feather](https://github.com/claration/Feather) by Samara and keeps its GPL-3.0 license. It adds in-app updates, free Apple ID signing, certificate health, widgets, Live Activities and much more. See the [comparison](https://quill.madebynuz.dev/compare/feather), and the [comparison with ESign](https://quill.madebynuz.dev/compare/esign).
+Quill started as a fork of [Feather](https://github.com/claration/Feather) by Samara and keeps its GPL-3.0 license. It adds in-app updates, free Apple ID signing, certificate health, widgets and much more. See the [comparison](https://quill.madebynuz.dev/compare/feather), and the [comparison with ESign](https://quill.madebynuz.dev/compare/esign).
 </details>
 
 <details>
