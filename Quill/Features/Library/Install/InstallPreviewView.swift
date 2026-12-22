@@ -135,7 +135,23 @@ struct InstallPreviewView: View {
 		DevLog.shared.error(error, while: "Installing app", category: "Install")
 		guard !inBackground else { return }
 		let shown = InstallErrorExplainer.display(for: error, fallbackTitle: .localized("Install Failed"))
-		UIAlertController.showAlertWithOk(title: shown.title, message: shown.message)
+		_showFailure(shown)
+	}
+
+	/// The error itself, then, after the very first failed install only, a short checklist.
+	private func _showFailure(_ shown: InstallErrorExplainer.Explanation, then: (() -> Void)? = nil) {
+		let usesDeviceVPN = _installationMethod == 1
+		UIAlertController.showAlertWithOk(title: shown.title, message: shown.message, action: {
+			then?()
+			guard FirstInstallChecklist.claim() else { return }
+			// Give the error alert, and the install sheet if `then` closed it, time to go away.
+			DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+				UIAlertController.showAlertWithOk(
+					title: FirstInstallChecklist.title,
+					message: FirstInstallChecklist.message(usesDeviceVPN: usesDeviceVPN)
+				)
+			}
+		})
 	}
 
 	private func _close() {
@@ -310,14 +326,10 @@ struct InstallPreviewView: View {
 					guard _lifetime.claimFailure() else { return }
 					DevLog.shared.error(error, while: "Installing app", category: "Install")
 					let shown = InstallErrorExplainer.display(for: error, fallbackTitle: .localized("Install"))
-					UIAlertController.showAlertWithOk(
-						title: shown.title,
-						message: shown.message,
-						action: {
-							HeartbeatManager.shared.start(true)
-							_close()
-						}
-					)
+					_showFailure(shown) {
+						HeartbeatManager.shared.start(true)
+						_close()
+					}
 				}
 			}
 		}
