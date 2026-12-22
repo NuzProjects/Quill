@@ -8,6 +8,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### New
 - The Library warns when a certificate is revoked, expired or about to expire, and re-signs the affected apps in one tap
+- An arrow beside Get on a source app page lists older versions, and Version History has a Get button on each one
 - The first time an install fails, a short checklist covers VPN, certificate and Developer Mode. It only shows once
 - Shake your iPhone after deleting apps in the Library to bring them back
 
