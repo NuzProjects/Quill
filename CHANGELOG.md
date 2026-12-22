@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- The Library warns when a certificate is revoked, expired or about to expire, and re-signs the affected apps in one tap
+
 ## [1.4.1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.1) - 2026-12-21
 
 ### New

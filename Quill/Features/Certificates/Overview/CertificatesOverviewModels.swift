@@ -4,17 +4,12 @@ import NimbleViews
 enum CertificateStatus: CaseIterable {
 	case active, expiringSoon, expired, revoked
 
-	static let soonDays = 14
-
 	init(_ cert: CertificatePair, now: Date = .now) {
-		if cert.revoked {
-			self = .revoked
-		} else if let expiration = cert.expiration, expiration <= now {
-			self = .expired
-		} else if let expiration = cert.expiration, expiration.timeIntervalSince(now) < Double(Self.soonDays) * 86400 {
-			self = .expiringSoon
-		} else {
-			self = .active
+		switch CertificateRules.health(of: cert.snapshot, now: now) {
+		case .good: self = .active
+		case .expiringSoon: self = .expiringSoon
+		case .expired: self = .expired
+		case .revoked: self = .revoked
 		}
 	}
 

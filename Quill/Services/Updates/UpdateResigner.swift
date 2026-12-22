@@ -24,10 +24,10 @@ struct UpdateResignPlan {
 /// then removes the old copy and opens the install sheet.
 @MainActor
 enum UpdateResigner {
-	/// A certificate that can still sign: not revoked and not expired.
+	/// A certificate that can still sign: not revoked, and not expired unless an Apple ID can renew it.
 	static func usable(_ certificate: CertificatePair?) -> CertificatePair? {
 		guard let certificate, !certificate.revoked else { return nil }
-		if let expiration = certificate.expiration, expiration <= Date() { return nil }
+		if let expiration = certificate.expiration, expiration <= Date(), !AppleIDAccount.isAppleID(certificate) { return nil }
 		return certificate
 	}
 
