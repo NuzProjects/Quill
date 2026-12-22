@@ -205,7 +205,7 @@ extension CertificateOverviewDetailView {
 					CertificateResignButton(problem: problem) {}
 				} footer: {
 					if problem.replacement?.objectID != cert.objectID, let name = problem.replacement?.displayName {
-						Text(.localized("Re-signs with %@ and installs one app at a time.", arguments: name))
+						Text(String.localized("Re-signs with %@ and installs one app at a time.", arguments: name))
 					}
 				}
 			}

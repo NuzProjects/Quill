@@ -115,7 +115,7 @@ struct CertificateResignButton: View {
 			Button(.localized("Add Certificate"), systemImage: "plus", action: onAdd)
 		} else if !problem.apps.isEmpty {
 			Button(
-				problem.apps.count == 1 ? .localized("Re-sign and Install") : .localized("Re-sign All %lld Apps", arguments: problem.apps.count),
+				problem.apps.count == 1 ? String.localized("Re-sign and Install") : String.localized("Re-sign All %lld Apps", arguments: problem.apps.count),
 				systemImage: "signature"
 			) {
 				_resigner.resign(problem)
