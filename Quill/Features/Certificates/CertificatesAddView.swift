@@ -14,6 +14,8 @@ struct CertificatesAddView: View {
 	@State private var _isImportingMobileProvisionPresenting = false
 	@State private var _isImportingBothPresenting = false
 	@State private var _isAppleIDPresenting = false
+	@State private var _isSellerPresenting = false
+	@State private var _didImportFromSeller = false
 
 	var saveButtonDisabled: Bool {
 		_p12URL == nil || _provisionURL == nil
@@ -45,6 +47,16 @@ struct CertificatesAddView: View {
 					}
 				} footer: {
 					Text(.localized("No certificate? Sign in with a free Apple ID instead. Apps signed this way last 7 days."))
+				}
+
+				Section {
+					Button {
+						_isSellerPresenting = true
+					} label: {
+						Label(.localized("Import from a Seller"), systemImage: "cart")
+					}
+				} footer: {
+					Text(.localized("Bought a certificate? Open your order page here and Quill imports the files you download."))
 				}
 
 				NBSection(.localized("Files")) {
@@ -81,6 +93,11 @@ struct CertificatesAddView: View {
 				) {
 					_saveCertificate()
 				}
+			}
+			.fullScreenCover(isPresented: $_isSellerPresenting, onDismiss: {
+				if _didImportFromSeller { dismiss() }
+			}) {
+				SellerImportView { _didImportFromSeller = true }
 			}
 			.sheet(isPresented: $_isImportingP12Presenting) {
 				FileImporterRepresentableView(
