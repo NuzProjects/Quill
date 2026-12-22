@@ -8,6 +8,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### New
 - Import from a Seller: open your certificate order page inside Quill, download your files, and Quill adds the certificate. KravaSign and DxSign are listed, and you can type any other seller's address
+- Share Quill in Settings sends a link to the website
 
 ## 1.4.2 Beta 1 (pre-release) - 2026-12-21
 

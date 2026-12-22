@@ -128,6 +128,9 @@ struct SettingsView: View {
 					Button { UIApplication.open("https://github.com/NuzProjects/Quill") } label: {
 						Label { Text("Star on GitHub") } icon: { Image("GitHubMark").renderingMode(.template) }
 					}
+					Button(.localized("Share Quill"), systemImage: "square.and.arrow.up") {
+						UIActivityViewController.show(activityItems: [URL(string: "https://quill.madebynuz.dev")!])
+					}
 					Button("Report an Issue", systemImage: "exclamationmark.bubble") {
 						UIApplication.open("https://github.com/NuzProjects/Quill/issues/new/choose")
 					}
