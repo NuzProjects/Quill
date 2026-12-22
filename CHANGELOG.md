@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- An arrow beside Get on a source app page lists older versions, and Version History has a Get button on each one
+
 ## [1.4.1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.1) - 2026-12-21
 
 ### New
