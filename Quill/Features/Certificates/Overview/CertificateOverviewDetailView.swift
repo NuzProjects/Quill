@@ -199,6 +199,17 @@ extension CertificateOverviewDetailView {
 	@ViewBuilder
 	private func _appsSection() -> some View {
 		let apps = cert.signedAppsList
+		CertificateWarnings { problem in
+			if problem.certificate.objectID == cert.objectID, !problem.apps.isEmpty, problem.replacement != nil {
+				Section {
+					CertificateResignButton(problem: problem) {}
+				} footer: {
+					if problem.replacement?.objectID != cert.objectID, let name = problem.replacement?.displayName {
+						Text(String.localized("Re-signs with %@ and installs one app at a time.", arguments: name))
+					}
+				}
+			}
+		}
 		NBSection(.localized("Signed Apps"), secondary: apps.isEmpty ? nil : "\(apps.count)") {
 			if apps.isEmpty {
 				Text("No apps signed with this certificate yet.")
@@ -225,7 +236,7 @@ extension CertificateOverviewDetailView {
 			}
 		} footer: {
 			if !apps.isEmpty, CertificateStatus(cert) != .active {
-				Text("These apps stop opening once the certificate expires or is revoked. Re-sign them with another certificate to keep using them.")
+				Text("These apps stop opening once the certificate expires or is revoked. Re-sign them to keep using them.")
 			}
 		}
 	}

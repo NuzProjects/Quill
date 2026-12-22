@@ -596,7 +596,8 @@ enum SigningFileHandlerError: Error, LocalizedError {
 	static func check(_ certificate: CertificatePair?) throws {
 		guard let certificate else { throw missingCertifcate }
 		if certificate.revoked { throw certificateRevoked }
-		if let expiration = certificate.expiration, expiration < Date() { throw certificateExpired(expiration) }
+		// An Apple ID gets a new profile while signing, so a lapsed 7 days doesn't stop it.
+		if let expiration = certificate.expiration, expiration < Date(), !AppleIDAccount.isAppleID(certificate) { throw certificateExpired(expiration) }
 		guard
 			Storage.shared.getFile(.certificate, from: certificate) != nil,
 			AppleIDAccount.isAppleID(certificate) || Storage.shared.getFile(.provision, from: certificate) != nil

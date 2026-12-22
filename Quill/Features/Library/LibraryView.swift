@@ -201,7 +201,7 @@ struct LibraryView: View {
 			.sheet(item: $_selectedInfoAppPresenting) { app in
 				LibraryInfoView(app: app.base)
 			}
-			.sheet(item: $_selectedInstallAppPresenting) { app in
+			.sheet(item: $_selectedInstallAppPresenting, onDismiss: _installNextResigned) { app in
 				InstallPreviewView(app: app.base, isSharing: app.archive, forceShareSheet: app.share)
 					.presentationDetents([.height(200)])
 					.presentationDragIndicator(.visible)
@@ -247,6 +247,9 @@ struct LibraryView: View {
 			.onReceive(NotificationCenter.default.publisher(for: Notification.Name("Quill.signApp"))) { notification in
 				_selectedSigningAppPresenting = notification.object as? AnyApp
 			}
+			.onReceive(CertificateResigner.shared.$installQueue) { queue in
+				if !queue.isEmpty { _installNextResigned() }
+			}
 			.onReceive(NotificationRouter.shared.$openApp) { app in
 				guard let app else { return }
 				_selectedInfoAppPresenting = app
@@ -280,6 +283,19 @@ extension LibraryView {
 		!_filteredSignedApps.isEmpty && (_selectedScope == .all || _selectedScope == .signed)
 	}
 
+	private var _showsCertificateWarnings: Bool {
+		_searchText.isEmpty && !_signedApps.isEmpty && _selectedScope != .imported
+	}
+
+	/// Opens the install sheet for the next app a certificate re-sign produced.
+	private func _installNextResigned() {
+		Task { @MainActor in
+			try? await Task.sleep(nanoseconds: 400_000_000)
+			guard _selectedInstallAppPresenting == nil, let next = CertificateResigner.shared.nextInstall() else { return }
+			_selectedInstallAppPresenting = AnyApp(base: next)
+		}
+	}
+
 	private var _showsImported: Bool {
 		!_filteredImportedApps.isEmpty && (_selectedScope == .all || _selectedScope == .imported)
 	}
@@ -299,6 +315,16 @@ extension LibraryView {
 	@ViewBuilder
 	private func _listContent() -> some View {
 		NBListAdaptable {
+			if _showsCertificateWarnings {
+				CertificateWarnings { problem in
+					Section {
+						CertificateWarningCard(problem: problem)
+							.listRowInsets(EdgeInsets())
+							.listRowBackground(Color.clear)
+							.listRowSeparator(.hidden)
+					}
+				}
+			}
 			if _showsSigned {
 				NBSection(.localized("Signed"), secondary: _filteredSignedApps.count.description) {
 					ForEach(Array(_filteredSignedApps.enumerated()), id: \.element.uuid) { index, app in
@@ -323,6 +349,9 @@ extension LibraryView {
 		let columns = [GridItem(.adaptive(minimum: 92, maximum: 120), spacing: 12, alignment: .top)]
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
+				if _showsCertificateWarnings {
+					CertificateWarnings { CertificateWarningCard(problem: $0) }
+				}
 				if _showsSigned {
 					_gridHeader(.localized("Signed"), count: _filteredSignedApps.count)
 					LazyVGrid(columns: columns, spacing: 20) {
