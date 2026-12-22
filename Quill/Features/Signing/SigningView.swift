@@ -502,6 +502,7 @@ extension SigningView {
 		[
 			"\(_temporaryCertificate)",
 			_temporaryOptions.appIdentifier ?? "",
+			"\(_temporaryOptions.removeProvisioning)",
 			"\(_temporaryOptions.signingOption)",
 			_temporaryOptions.appEntitlementsFile?.path ?? "",
 			_temporaryOptions.injectionFiles.map(\.path).joined(separator: ",")
@@ -520,7 +521,8 @@ extension SigningView {
 	}
 
 	private func _currentIssues() -> [AppCompatibility.Issue] {
-		AppCompatibility.issues(
+		(_temporaryOptions.signingOption == .default && _temporaryOptions.removeProvisioning ? [.provisioningRemoved] : [])
+		+ AppCompatibility.issues(
 			for: app,
 			certificate: _temporaryOptions.signingOption == .default ? _selectedCert() : nil,
 			identifier: _effectiveIdentifier,

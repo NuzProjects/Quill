@@ -16,6 +16,7 @@ enum AppCompatibility {
 		case entitlementsDropped([String])
 		case entitlementsNotAllowed([String])
 		case extensionsRemoved([String])
+		case provisioningRemoved
 		case tweak(file: String, message: String)
 
 		var id: String { message }
@@ -45,6 +46,7 @@ enum AppCompatibility {
 			case .lowStorage: "internaldrive"
 			case .entitlementsDropped, .entitlementsNotAllowed: "key"
 			case .extensionsRemoved: "square.stack.3d.up.slash"
+			case .provisioningRemoved: "doc.badge.gearshape"
 			case .tweak: "puzzlepiece.extension"
 			}
 		}
@@ -71,6 +73,8 @@ enum AppCompatibility {
 				return String(format: .localized("This Apple ID has used %ld of %ld new App IDs for this week. Signing this app uses one more."), used, AppIDUsage.weeklyLimit)
 			case .lowStorage(let needed, let free):
 				return String(format: .localized("Signing needs about %ld MB of free space, but only %ld MB is free. Free up some space first."), needed, free)
+			case .provisioningRemoved:
+				return .localized("Remove Provisioning is on, so the app is signed without the certificate's provisioning profile and iOS will usually refuse it with an integrity error. Turn it off in the signing options unless you know you need it.")
 			case .entitlementsDropped(let names):
 				return String(format: .localized("This certificate can't give the app %@, so those features won't work after signing."), ListFormatter.localizedString(byJoining: names))
 			case .entitlementsNotAllowed(let names):
