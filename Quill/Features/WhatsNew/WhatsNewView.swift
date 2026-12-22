@@ -12,16 +12,13 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "rectangle.topthird.inset.filled", title: "Progress at the Top", detail: "Signing, importing and downloading show in a header at the top of the screen."),
-		Item(icon: "gearshape", title: "Flatter Settings", detail: "More pages are reachable straight from the main Settings screen."),
-		Item(icon: "app.badge.checkmark", title: "Better Source App Pages", detail: "Plain-English App Permissions, a sortable app list, and the source shown on each app's Info page."),
-		Item(icon: "doc.on.doc", title: "Import Both Files at Once", detail: "Pick a certificate and its provisioning file together.")
+		Item(icon: "exclamationmark.shield", title: "Certificate Warnings", detail: "The Library warns about revoked or expiring certificates and re-signs affected apps in one tap."),
+		Item(icon: "clock.arrow.circlepath", title: "Older Versions", detail: "Pick an older version of an app from the arrow beside Get or from Version History."),
+		Item(icon: "checklist", title: "Install Help", detail: "The first failed install shows a short checklist."),
+		Item(icon: "arrow.uturn.backward", title: "Shake to Undo", detail: "Shake your iPhone to bring back apps you just deleted.")
 	]
 
-	static let fixes: [Item] = [
-		Item(icon: "antenna.radiowaves.left.and.right", title: "Semi Local on Cellular", detail: "Installs no longer use the cellular address, which could leave them stuck on Ready."),
-		Item(icon: "lock.iphone", title: "Live Activities Removed", detail: "They could get stuck on the Lock Screen. They may return later.")
-	]
+	static let fixes: [Item] = []
 
 	private static let seenKey = "WhatsNew.seenVersion"
 
