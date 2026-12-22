@@ -53,6 +53,8 @@ struct WhatsNewView: View {
 						group("Bug Fixes", WhatsNew.fixes)
 					}
 				}
+				// Without this, short content is centered in the scroll view.
+				.frame(maxWidth: .infinity, alignment: .leading)
 				.padding(.horizontal, 28)
 				.padding(.bottom, 24)
 			}
