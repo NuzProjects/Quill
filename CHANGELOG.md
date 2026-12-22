@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- Shake your iPhone after deleting apps in the Library to bring them back
+
 ### Changed
 - Signing now warns when Remove Provisioning is on, which leaves out the provisioning profile and usually makes iOS refuse the app with an integrity error
 
