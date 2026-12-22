@@ -12,9 +12,7 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "cart", title: "Import from a Seller", detail: "Open your order page in Quill, download your files and the certificate is added."),
-		Item(icon: "number", title: "App ID Count", detail: "Apple ID certificates show how many weekly App IDs you have used."),
-		Item(icon: "square.and.arrow.up", title: "Share Quill", detail: "Send a link to Quill from Settings.")
+		Item(icon: "square.on.circle", title: "Cleaner Icons", detail: "Icons now match Apple's usual outline style.")
 	]
 
 	static let fixes: [Item] = []
