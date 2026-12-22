@@ -6,6 +6,11 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## 1.4.2 Beta 3 (pre-release) - 2026-12-22
+
+### Changed
+- Icons now match Apple's usual outline style, and Share IPA, Export, Copy and Open use Apple's standard symbols
+
 ## 1.4.2 Beta 2 (pre-release) - 2026-12-22
 
 ### New
