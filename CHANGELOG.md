@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- Share Quill in Settings sends a link to the website
+
 ## 1.4.2 Beta 1 (pre-release) - 2026-12-21
 
 ### New

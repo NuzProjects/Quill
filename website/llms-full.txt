@@ -41,7 +41,7 @@ Days left, capabilities, devices and signed apps, with alerts before it expires 
 
 #### Live Progress
 
-Signing, downloads and imports show in a floating panel you can tap to cancel.
+Signing, downloads and imports show in a bar at the top of the screen.
 
 #### Sources
 
