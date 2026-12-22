@@ -12,10 +12,9 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "exclamationmark.shield", title: "Certificate Warnings", detail: "The Library warns about revoked or expiring certificates and re-signs affected apps in one tap."),
-		Item(icon: "clock.arrow.circlepath", title: "Older Versions", detail: "Pick an older version of an app from the arrow beside Get or from Version History."),
-		Item(icon: "checklist", title: "Install Help", detail: "The first failed install shows a short checklist."),
-		Item(icon: "arrow.uturn.backward", title: "Shake to Undo", detail: "Shake your iPhone to bring back apps you just deleted.")
+		Item(icon: "cart", title: "Import from a Seller", detail: "Open your order page in Quill, download your files and the certificate is added."),
+		Item(icon: "number", title: "App ID Count", detail: "Apple ID certificates show how many weekly App IDs you have used."),
+		Item(icon: "square.and.arrow.up", title: "Share Quill", detail: "Send a link to Quill from Settings.")
 	]
 
 	static let fixes: [Item] = []

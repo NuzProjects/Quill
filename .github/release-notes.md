@@ -1,10 +1,9 @@
-## Update 1.4.2 Beta 1
+## Update 1.4.2 Beta 2
 
 **New:**
-* The Library warns when a certificate is revoked, expired or about to expire, and re-signs the affected apps in one tap
-* An arrow beside Get on a source app page lists older versions, and Version History has a Get button on each one
-* The first time an install fails, a short checklist covers VPN, certificate and Developer Mode. It only shows once
-* Shake your iPhone after deleting apps in the Library to bring them back
+* Import from a Seller: open your certificate order page inside Quill, download your files, and Quill adds the certificate. KravaSign and DxSign are listed, and you can type any other seller's address
+* Apple ID certificates show how many of your 10 weekly App IDs are used, and Get Info shows when the next one frees up
+* Share Quill in Settings sends a link to the website
 
 **Changed:**
-* Signing now warns when Remove Provisioning is on, which leaves out the provisioning profile and usually makes iOS refuse the app with an integrity error
+* Import Both Files at Once is gone from New Certificate. Import the certificate and provisioning files one at a time
