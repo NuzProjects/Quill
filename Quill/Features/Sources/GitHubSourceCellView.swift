@@ -40,7 +40,7 @@ struct GitHubSourceCellView: View {
 
 	@ViewBuilder
 	private func _contextActions() -> some View {
-		Button(.localized("Copy"), systemImage: "doc.on.clipboard") {
+		Button(.localized("Copy"), systemImage: "doc.on.doc") {
 			UIPasteboard.general.string = repository.webURL.absoluteString
 			ClipboardImport.markOwnCopy()
 		}

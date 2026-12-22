@@ -97,7 +97,6 @@ struct TabbarView: View {
 
 	var body: some View {
 		_tabView
-		.symbolVariant(.fill)
 		.progressPopup()
 		.onAppear { if _previousTab == nil { _previousTab = selected } }
 		.onChange(of: selected) { _resetLeftTab(to: $0) }

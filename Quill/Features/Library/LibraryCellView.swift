@@ -257,7 +257,7 @@ extension LibraryCellView {
 
 		if app.isSigned {
 			if let id = app.identifier {
-				Button(.localized("Open"), systemImage: "app.badge.checkmark") {
+				Button(.localized("Open"), systemImage: "arrow.up.forward.app") {
 					UIApplication.openApp(with: id)
 				}
 			}
@@ -267,7 +267,7 @@ extension LibraryCellView {
 			Button(.localized("Re-sign"), systemImage: "signature") {
 				ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
 			}
-			Button(.localized("Export"), systemImage: "square.and.arrow.up") {
+			Button(.localized("Export"), systemImage: "folder") {
 				selectedInstallAppPresenting = AnyApp(base: app, archive: true)
 			}
 		} else {
@@ -278,7 +278,7 @@ extension LibraryCellView {
 				ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
 			}
 		}
-		Button(.localized("Share IPA"), systemImage: "paperplane") {
+		Button(.localized("Share IPA"), systemImage: "square.and.arrow.up") {
 			selectedInstallAppPresenting = AnyApp(base: app, archive: true, share: true)
 		}
 	}

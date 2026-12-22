@@ -99,7 +99,7 @@ extension SigningTweaksView {
 	@ViewBuilder
 	private func _file(tweak: URL) -> some View {
 		VStack(alignment: .leading, spacing: 6) {
-			Label(tweak.lastPathComponent, systemImage: tweak.pathExtension.lowercased() == "deb" ? "shippingbox.fill" : "puzzlepiece.extension.fill")
+			Label(tweak.lastPathComponent, systemImage: tweak.pathExtension.lowercased() == "deb" ? "shippingbox" : "puzzlepiece.extension")
 				.lineLimit(2)
 			_status(for: tweak)
 		}

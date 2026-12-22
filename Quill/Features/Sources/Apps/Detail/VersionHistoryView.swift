@@ -44,7 +44,7 @@ struct VersionHistoryView: View {
 								UIPasteboard.general.string = downloadURL.absoluteString
 								ClipboardImport.markOwnCopy()
 							} label: {
-								Label(.localized("Copy Download URL"), systemImage: "doc.on.clipboard")
+								Label(.localized("Copy Download URL"), systemImage: "doc.on.doc")
 							}
 						}
 					}

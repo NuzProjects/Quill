@@ -48,7 +48,6 @@ struct NavigatorView: View {
 				}
 			}
 		}
-		.symbolVariant(.fill)
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				Button(editMode.isEditing ? "Done" : "Reorder") {

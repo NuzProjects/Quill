@@ -254,7 +254,7 @@ extension SourceAppsView {
 	fileprivate func _contextMenu(for entry: AppEntry) -> some View {
 		Menu(.localized("Copy Download URLs"), systemImage: "list.bullet") {
 			ForEach(_versionActions(for: entry.app), id: \.title) { item in
-				Button(item.title, systemImage: "doc.on.clipboard") {
+				Button(item.title, systemImage: "doc.on.doc") {
 					UIPasteboard.general.string = item.url?.absoluteString
 					ClipboardImport.markOwnCopy()
 				}
