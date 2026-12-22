@@ -58,8 +58,8 @@ struct SellerImportView: View {
 		.interactiveDismissDisabled(_page != nil)
 		.onReceive(_model.$imported) { done in
 			guard done else { return }
-			dismiss()
 			onImport()
+			dismiss()
 		}
 		.onDisappear { _model.cleanUp() }
 	}

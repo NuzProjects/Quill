@@ -204,6 +204,13 @@ extension SellerImportModel: WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 		download.delegate = self
 	}
 
+	func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+		let error = error as NSError
+		// A page that was replaced, or a link that turned into a download, isn't a failure.
+		if error.code == NSURLErrorCancelled || (error.domain == "WebKitErrorDomain" && error.code == 102) { return }
+		message = .localized("The page didn't load. Check the address and your connection.")
+	}
+
 	/// Links that ask for a new tab open here instead.
 	func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
 		if navigationAction.targetFrame == nil { webView.load(navigationAction.request) }

@@ -15,6 +15,7 @@ struct CertificatesAddView: View {
 	@State private var _isImportingBothPresenting = false
 	@State private var _isAppleIDPresenting = false
 	@State private var _isSellerPresenting = false
+	@State private var _didImportFromSeller = false
 
 	var saveButtonDisabled: Bool {
 		_p12URL == nil || _provisionURL == nil
@@ -93,8 +94,10 @@ struct CertificatesAddView: View {
 					_saveCertificate()
 				}
 			}
-			.fullScreenCover(isPresented: $_isSellerPresenting) {
-				SellerImportView { dismiss() }
+			.fullScreenCover(isPresented: $_isSellerPresenting, onDismiss: {
+				if _didImportFromSeller { dismiss() }
+			}) {
+				SellerImportView { _didImportFromSeller = true }
 			}
 			.sheet(isPresented: $_isImportingP12Presenting) {
 				FileImporterRepresentableView(
