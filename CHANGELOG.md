@@ -8,6 +8,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### New
 - The Library warns when a certificate is revoked, expired or about to expire, and re-signs the affected apps in one tap
+- Shake your iPhone after deleting apps in the Library to bring them back
 
 ## [1.4.1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.1) - 2026-12-21
 

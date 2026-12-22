@@ -32,6 +32,9 @@ final class GitHubReleases: ObservableObject {
 	func copy(from old: String?, to new: String) {
 		if let old, let value = tracking[old] { tracking[new] = value; save() }
 	}
+	func restore(_ value: GitHubTracking, update: GitHubTracking?, for uuid: String) {
+		tracking[uuid] = value; updates[uuid] = update; save()
+	}
 	func remove(_ uuid: String?) {
 		guard let uuid else { return }; tracking.removeValue(forKey: uuid); updates.removeValue(forKey: uuid); save()
 	}
