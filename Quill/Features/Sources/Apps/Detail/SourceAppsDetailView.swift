@@ -53,6 +53,9 @@ struct SourceAppsDetailView: View {
 
 						HStack {
 							DownloadButtonView(sourceURL: sourceURL, source: source, app: app)
+							if currentDownload == nil, !app.olderVersions.isEmpty {
+								_olderVersionsMenu()
+							}
 							Spacer()
 						}
 					}
@@ -91,21 +94,13 @@ struct SourceAppsDetailView: View {
 							date: app.currentDate?.date,
 							description: whatsNewDesc
 						)
-						if let versions = app.versions {
-							NavigationLink(
-								destination: VersionHistoryView(
-									sourceURL: sourceURL,
-									source: source,
-									app: app,
-									versions: versions
-								)
-									.navigationTitle(.localized("Version History"))
-									.navigationBarTitleDisplayMode(.large)
-							) {
-								Text(.localized("Version History"))
-							}
-						}
+						_versionHistoryLink()
 					}
+
+					Divider()
+				} else if !app.olderVersions.isEmpty {
+					_versionHistoryLink()
+						.frame(maxWidth: .infinity, alignment: .leading)
 
 					Divider()
 				}
@@ -177,6 +172,60 @@ struct SourceAppsDetailView: View {
 					screenshotURLs: screenshotURLs,
 					initialIndex: _selectedScreenshotIndex
 				)
+			}
+		}
+	}
+
+	/// Sits beside Get, which always installs the latest version.
+	private func _olderVersionsMenu() -> some View {
+		Menu {
+			Section(.localized("Older Versions")) {
+				ForEach(app.olderVersions) { version in
+					Button {
+						app.download(version, from: source, at: sourceURL)
+					} label: {
+						Text(_menuTitle(version))
+						if let date = version.date?.date {
+							Text(date.formatted(date: .abbreviated, time: .omitted))
+						}
+					}
+				}
+			}
+		} label: {
+			Image(systemName: "chevron.down")
+				.font(.subheadline.weight(.bold))
+				.frame(width: 34, height: 34)
+				.background(Color(uiColor: .secondarySystemFill))
+				.clipShape(Circle())
+		}
+		.accessibilityLabel(Text(.localized("Older Versions")))
+	}
+
+	/// Adds the build number only when two entries share a version number.
+	private func _menuTitle(_ version: ASRepository.App.Version) -> String {
+		if
+			let build = version.build,
+			(app.versions ?? []).filter({ $0.version == version.version }).count > 1
+		{
+			return "\(version.version) (\(build))"
+		}
+		return version.version
+	}
+
+	@ViewBuilder
+	private func _versionHistoryLink() -> some View {
+		if let versions = app.versions {
+			NavigationLink(
+				destination: VersionHistoryView(
+					sourceURL: sourceURL,
+					source: source,
+					app: app,
+					versions: versions
+				)
+					.navigationTitle(.localized("Version History"))
+					.navigationBarTitleDisplayMode(.large)
+			) {
+				Text(.localized("Version History"))
 			}
 		}
 	}
