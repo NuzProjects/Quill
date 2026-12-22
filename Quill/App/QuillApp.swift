@@ -94,6 +94,7 @@ struct QuillApp: App {
 				WidgetDataWriter.shared.start()
 				ExtensionHealth.check()
 				TemporaryFiles.removeLeftovers()
+				DeletedApps.shared.removeLeftovers()
 			}
 		}
 	}
