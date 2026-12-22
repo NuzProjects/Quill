@@ -11,11 +11,11 @@ enum WhatsNew {
 
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
-	static let features: [Item] = [
-		Item(icon: "square.on.circle", title: "Cleaner Icons", detail: "Icons now match Apple's usual outline style.")
-	]
+	static let features: [Item] = []
 
-	static let fixes: [Item] = []
+	static let fixes: [Item] = [
+		Item(icon: "text.alignleft", title: "What's New Alignment", detail: "This screen stays left-aligned when its text is short.")
+	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
 

@@ -6,6 +6,11 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## 1.4.2 Beta 4 (pre-release) - 2026-12-22
+
+### Fixed
+- The What's New screen stays left-aligned when its text is short
+
 ## 1.4.2 Beta 3 (pre-release) - 2026-12-22
 
 ### Changed

@@ -1,4 +1,4 @@
-## Update 1.4.2 Beta 3
+## Update 1.4.2 Beta 4
 
-**Changed:**
-* Icons now match Apple's usual outline style, and Share IPA, Export, Copy and Open use Apple's standard symbols
+**Fixed:**
+* The What's New screen stays left-aligned when its text is short
