@@ -81,7 +81,6 @@ struct UpdatesView: View {
 				Text("Quill downloads the newest build from GitHub, signs it with your selected certificate and installs it over this copy. Your apps, sources and settings are kept. Beta updates get new features first but may have bugs.")
 			}
 		}
-		.symbolVariant(.fill)
 		.task { if updater.latest == nil { await updater.check() } }
 		.onChange(of: updater.phase) { phase in
 			if case .failed(let message) = phase { alert = message }

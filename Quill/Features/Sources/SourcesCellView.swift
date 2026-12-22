@@ -48,7 +48,7 @@ extension SourcesCellView {
 
 	@ViewBuilder
 	private func _contextActions(for source: AltSource) -> some View {
-		Button(.localized("Copy"), systemImage: "doc.on.clipboard") {
+		Button(.localized("Copy"), systemImage: "doc.on.doc") {
 			UIPasteboard.general.string = source.sourceURL?.absoluteString
 			ClipboardImport.markOwnCopy()
 		}

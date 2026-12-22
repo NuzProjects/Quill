@@ -16,7 +16,7 @@ struct DeveloperLogsView: View {
 				Button("Export Logs", systemImage: "square.and.arrow.up") {
 					_export { UIActivityViewController.show(activityItems: [$0]) }
 				}
-				Button("Save to Files", systemImage: "arrow.down.doc") {
+				Button("Save to Files", systemImage: "folder") {
 					_export { _saveFile = _ExportFile(url: $0) }
 				}
 				Button("Report on GitHub", systemImage: "exclamationmark.bubble") {

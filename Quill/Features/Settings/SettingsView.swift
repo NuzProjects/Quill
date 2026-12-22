@@ -154,7 +154,6 @@ struct SettingsView: View {
 				} footer: {
 					Text(.localized("Back up, restore or move your data, or reset sources, certificates, apps, and general contents."))
 				}
-				.symbolVariant(.fill)
 			}
 			.nbReadableWidth()
 			.onAppear {

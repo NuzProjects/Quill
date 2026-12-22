@@ -105,7 +105,11 @@ struct SourcesView: View {
 							SourceAppsView(object: Array(_sources), titleOverride: .localized("All Repositories"), viewModel: viewModel)
 						} label: {
 							HStack(spacing: 18) {
-								Image("Repositories").appIconStyle()
+								Image(systemName: "globe.desk.fill")
+									.font(.system(size: 28))
+									.foregroundStyle(.white)
+									.frame(width: 56, height: 56)
+									.background(Color(.systemGray), in: RoundedRectangle(cornerRadius: 56 * .appIconCornerRatio, style: .continuous))
 								NBTitleWithSubtitleView(
 									title: .localized("All Repositories"),
 									subtitle: .localized("See all apps from your sources")

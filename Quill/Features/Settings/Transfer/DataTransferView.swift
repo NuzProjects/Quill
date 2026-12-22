@@ -56,7 +56,6 @@ struct DataTransferView: View {
 
 			ResetView()
 		}
-		.symbolVariant(.fill)
 		.disabled(busy)
 		.sheet(item: $picker) { kind in
 			TransferPicker(kind: kind, exportFolder: exportFolder) { url in
