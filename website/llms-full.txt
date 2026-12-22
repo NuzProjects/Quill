@@ -24,7 +24,7 @@ Sign and install apps on your iPhone and iPad. No computer needed, and it update
 
 An unofficial fork of Feather by Samara, not the official app
 - No computer: Everything happens on your device
-- 14 languages: English plus 13 full translations
+- 14 languages: English plus 13 translations
 - Self-updating: New versions install from Settings
 
 ### Everything you need to sideload
@@ -85,11 +85,11 @@ Example: in the Shortcuts app, add Install IPA from URL, set IPA Link to a direc
 
 #### Get a certificate
 
-Use your Apple Developer account, or a provider listed in Quill.
+Use your Apple Developer account or a provider listed in Quill, or sign in with a free Apple ID.
 
 #### Import it
 
-Add the .p12 and .mobileprovision in Settings → Certificates.
+Add the .p12 and .mobileprovision in Settings → Certificates. With a free Apple ID, sign in there instead.
 
 #### Sign and install
 
