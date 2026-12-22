@@ -83,6 +83,15 @@ extension CertificatesCellView {
 			))
 		}
 
+		if let teamID = _appleID?.teamID {
+			let used = AppIDUsage.recent(teamID: teamID).count
+			pills.append(NBPillItem(
+				title: String(format: .localized("%ld/%ld App IDs"), used, AppIDUsage.weeklyLimit),
+				icon: "number",
+				color: used >= AppIDUsage.weeklyLimit ? .red : used >= AppIDUsage.weeklyLimit - 3 ? .orange : .secondary
+			))
+		}
+
 		return pills
 	}
 }
