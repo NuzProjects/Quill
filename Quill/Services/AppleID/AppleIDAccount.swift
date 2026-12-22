@@ -313,6 +313,9 @@ enum AppIDUsage {
 		return _log(teamID).values.filter { $0 > cutoff }.sorted().map { Date(timeIntervalSince1970: $0) }
 	}
 
+	/// When the oldest App ID from the last 7 days stops counting against the limit.
+	static func nextSlot(teamID: String) -> Date? { recent(teamID: teamID).first?.addingTimeInterval(7 * 86400) }
+
 	private static func _log(_ teamID: String) -> [String: Double] {
 		UserDefaults.standard.dictionary(forKey: _key(teamID)) as? [String: Double] ?? [:]
 	}

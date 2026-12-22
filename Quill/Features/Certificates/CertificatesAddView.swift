@@ -12,7 +12,6 @@ struct CertificatesAddView: View {
 
 	@State private var _isImportingP12Presenting = false
 	@State private var _isImportingMobileProvisionPresenting = false
-	@State private var _isImportingBothPresenting = false
 	@State private var _isAppleIDPresenting = false
 	@State private var _isSellerPresenting = false
 	@State private var _didImportFromSeller = false
@@ -60,11 +59,6 @@ struct CertificatesAddView: View {
 				}
 
 				NBSection(.localized("Files")) {
-					if _p12URL == nil && _provisionURL == nil {
-						Button(.localized("Import Both Files at Once")) {
-							_isImportingBothPresenting = true
-						}
-					}
 					_importButton(.localized("Import Certificate File"), file: _p12URL) {
 						_isImportingP12Presenting = true
 					}
@@ -105,22 +99,6 @@ struct CertificatesAddView: View {
 					onDocumentsPicked: { urls in
 						guard let selectedFileURL = urls.first else { return }
 						self._p12URL = selectedFileURL
-					}
-				)
-				.ignoresSafeArea()
-			}
-			.sheet(isPresented: $_isImportingBothPresenting) {
-				FileImporterRepresentableView(
-					allowedContentTypes: [.p12, .mobileProvision],
-					allowsMultipleSelection: true,
-					onDocumentsPicked: { urls in
-						for url in urls {
-							switch url.pathExtension.lowercased() {
-							case "p12": self._p12URL = url
-							case "mobileprovision": self._provisionURL = url
-							default: break
-							}
-						}
 					}
 				)
 				.ignoresSafeArea()

@@ -36,6 +36,7 @@ struct CertificatesInfoView: View {
 					} footer: {
 						Text(.localized("Each app gets its own provisioning profile from Apple when you sign it. Re-sign apps before 7 days pass to keep them opening."))
 					}
+					_appIDSection(teamID: appleID.teamID)
 				}
 
 				if let data {
@@ -62,6 +63,18 @@ struct CertificatesInfoView: View {
 }
 
 extension CertificatesInfoView {
+	@ViewBuilder
+	private func _appIDSection(teamID: String) -> some View {
+		Section {
+			_info(.localized("New App IDs This Week"), description: String(format: .localized("%ld of %ld"), AppIDUsage.recent(teamID: teamID).count, AppIDUsage.weeklyLimit))
+			if let next = AppIDUsage.nextSlot(teamID: teamID) {
+				_info(.localized("Next One Frees Up"), description: next.formatted(date: .abbreviated, time: .shortened))
+			}
+		} footer: {
+			Text(.localized("Apple allows 10 new App IDs every 7 days. Quill only counts the ones it registered on this device. Re-signing an app you already signed doesn't use one."))
+		}
+	}
+
 	@ViewBuilder
 	private func _infoSection(data: Certificate) -> some View {
 		NBSection(.localized("Info")) {
