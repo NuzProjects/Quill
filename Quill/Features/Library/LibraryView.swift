@@ -375,9 +375,7 @@ extension LibraryView {
 			return _selectedAppUUIDs.contains(uuid)
 		}
 
-		for app in selectedApps {
-			Storage.shared.deleteApp(for: app)
-		}
+		DeletedApps.shared.delete(selectedApps)
 
 		_selectedAppUUIDs.removeAll()
 	}

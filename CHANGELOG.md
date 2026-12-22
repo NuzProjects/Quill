@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- Shake your iPhone after deleting apps in the Library to bring them back
+
 ## [1.4.1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.1) - 2026-12-21
 
 ### New
