@@ -396,13 +396,10 @@ An unofficial fork of Feather by Samara, licensed under GPL-3.0. Not affiliated 
 
 URL: https://quill.madebynuz.dev/signer
 
-## Sign in your browser
+## Web Signer
 
-Add an app and your certificate, then download the signed IPA. Your files never leave this device.
+Sign an IPA with your own certificate, right in your browser. "Get Quill" signs the latest Quill release for you.
 
-## Good to know
-
-- Nothing is uploaded. Signing runs inside this page, with the same open-source signing engine the Quill app uses (zsign).
-- Installing is a separate step. A browser can't install an IPA by itself. Use Apple Configurator, Sideloadly or another installer, or sign on your iPhone or iPad with Quill to install in one tap.
+- Signing runs inside the page, with the same engine the Quill app uses (zsign). Your certificate and password never leave your device.
 - Your device must be in the profile. Development and ad-hoc profiles only work on the devices they list.
 - Large apps need memory. Use a computer for apps over a few hundred megabytes.

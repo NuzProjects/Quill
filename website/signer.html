@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Sign an IPA in Your Browser - Quill</title>
-<meta name="description" content="Sign an IPA with your own certificate right in the browser. Your app, certificate and password never leave your device. Free and open source.">
+<meta name="description" content="Sign an IPA, or get Quill, with your own certificate right in the browser. Your certificate and password never leave your device. Free and open source.">
 <meta name="theme-color" content="#ffffff">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="/assets/favicon.png" type="image/png">
@@ -19,7 +19,7 @@
 <meta property="og:site_name" content="Quill">
 <meta property="og:url" content="https://quill.madebynuz.dev/signer">
 <meta property="og:title" content="Sign an IPA in Your Browser - Quill">
-<meta property="og:description" content="Sign an IPA with your own certificate right in the browser. Your files never leave your device.">
+<meta property="og:description" content="Sign an IPA with your own certificate right in the browser. Your certificate never leaves your device.">
 <meta property="og:image" content="https://quill.madebynuz.dev/assets/banner.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
@@ -238,47 +238,63 @@ footer a:hover { color: var(--text); }
 .release code { font-size: 0.92em; overflow-wrap: anywhere; }
 /* Signer page */
 .page-head { text-align: center; padding: 120px 0 0; }
-.page-head h1 { font-size: clamp(40px, 7vw, 72px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.02; animation: rise 1.2s var(--ease) both; }
-.page-head .lead { animation: rise 1.2s var(--ease) 0.1s both; }
-.signer { max-width: 720px; margin: 48px auto 0; animation: rise 1.2s var(--ease) 0.2s both; }
-.drops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.drop { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; background: var(--soft); border-radius: 20px; padding: 24px 16px; cursor: pointer; border: 1.5px dashed transparent; transition: background-color 0.18s, border-color 0.18s; min-width: 0; }
-.drop:hover { background: #f2f2f6; }
-.drop.over { border-color: var(--accent); background: var(--tint); }
-.drop.filled { background: var(--tint); }
-.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.drop:focus-within { border-color: var(--accent); }
-.drop .icon { width: 48px; height: 48px; border-radius: 14px; background: #fff; color: var(--accent-deep); display: grid; place-items: center; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-.drop .icon svg { width: 26px; height: 26px; }
-.drop b { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
-.drop small { color: var(--text-2); font-size: 13px; max-width: 100%; overflow-wrap: anywhere; line-height: 1.4; }
-.profile-info { margin-top: 12px; background: var(--soft); border-radius: 16px; padding: 14px 20px; font-size: 14px; color: var(--text-2); }
+.page-head h1 { font-size: clamp(34px, 6vw, 56px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; animation: rise 1.2s var(--ease) both; }
+.page-head .lead { font-size: 19px; max-width: 440px; margin-top: 12px; animation: rise 1.2s var(--ease) 0.1s both; }
+.signer { max-width: 560px; margin: 32px auto 0; animation: rise 1.2s var(--ease) 0.2s both; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--soft); border-radius: 14px; }
+.seg button { font: inherit; font-size: 15px; font-weight: 500; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--text-2); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.group { margin-top: 12px; background: var(--soft); border-radius: 20px; padding: 0 16px; }
+.row { display: flex; align-items: center; gap: 14px; padding: 14px 0; min-height: 72px; }
+.row + .row { border-top: 1px solid var(--line); }
+label.row { cursor: pointer; }
+.row input[type="file"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.row:focus-within { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.row .icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; background: #fff; color: var(--accent-deep); display: grid; place-items: center; }
+.row .icon svg { width: 22px; height: 22px; }
+.row .icon img { width: 40px; height: 40px; border-radius: 11px; }
+.row .text { flex: 1; min-width: 0; }
+.row b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.row small { display: block; color: var(--text-2); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.row .pick-btn { flex-shrink: 0; font-size: 14px; font-weight: 500; color: var(--accent-deep); background: #fff; border-radius: 980px; padding: 6px 14px; }
+.row.filled .pick-btn { background: none; padding: 6px 0; color: var(--text-2); }
+.row.filled .icon { background: var(--accent); color: #fff; }
+.row[hidden] { display: none; }
+#quill-row[hidden] + .row { border-top: 0; }
+.signer.over .group { box-shadow: inset 0 0 0 2px var(--accent); }
+.profile-info { margin: 8px 16px 0; font-size: 13px; color: var(--text-2); line-height: 1.5; }
 .profile-info b { color: var(--text); font-weight: 600; }
-.profile-info .warn { color: #b3261e; }
-.panel { margin-top: 12px; background: var(--soft); border-radius: 20px; padding: 20px 24px; }
+.warn { color: #b3261e; }
 .field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
-.field input { font: inherit; font-size: 16px; font-weight: 400; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); width: 100%; }
+.group > .field { padding: 14px 0; border-top: 1px solid var(--line); }
+.field input { font: inherit; font-size: 16px; font-weight: 400; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: var(--text); width: 100%; min-width: 0; }
 .field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-details { margin-top: 16px; }
 summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weight: 500; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
-.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; font-size: 15px; }
+.more { margin: 14px 16px 0; }
+.grid { display: grid; gap: 12px; margin-top: 14px; }
+.grid input { background: var(--soft); }
+.checks { display: grid; gap: 12px; margin-top: 16px; font-size: 15px; }
 .checks label { display: flex; gap: 10px; align-items: center; cursor: pointer; }
-.checks input { width: 17px; height: 17px; accent-color: var(--accent); }
-.go { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 24px; }
-.go .btn { border: 0; font-family: inherit; cursor: pointer; min-width: 240px; }
-.go .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.checks input { width: 18px; height: 18px; accent-color: var(--accent); }
+.go { display: grid; gap: 10px; margin-top: 20px; justify-items: center; }
+.btn.wide { width: 100%; border: 0; font-family: inherit; cursor: pointer; }
+.btn.wide:disabled { opacity: 0.4; cursor: default; transform: none; }
 .status { color: var(--text-2); font-size: 14px; text-align: center; min-height: 1.4em; }
 .status.error { color: #b3261e; }
-.bar { width: 240px; height: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+.bar { width: 100%; height: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
 .bar i { display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--accent); animation: slide 1.2s ease-in-out infinite; }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-.bar[hidden], .result[hidden], .profile-info[hidden], #logbox[hidden] { display: none; }
-.result { margin-top: 16px; background: var(--tint); border-radius: 20px; padding: 32px 24px; text-align: center; }
-.result h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
-.result p { color: var(--text-2); margin: 6px 0 20px; }
+.bar[hidden], .result[hidden], .profile-info:empty, #logbox[hidden], .btn[hidden], .fine[hidden] { display: none; }
+.result { margin-top: 12px; background: var(--tint); border-radius: 20px; padding: 24px 20px; display: grid; gap: 10px; text-align: center; }
+.result h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.result p { color: var(--text-2); font-size: 15px; }
+.result .btn-secondary { background: #fff; }
+#logbox { margin: 14px 16px 0; }
 #logbox pre { margin-top: 10px; max-height: 220px; overflow: auto; background: var(--soft); border-radius: 12px; padding: 14px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
-@media (max-width: 600px) { .page-head { padding-top: 96px; } .drops, .grid, .checks { grid-template-columns: 1fr; } .panel { padding: 18px; } }
+.notes { max-width: 560px; margin: 48px auto 0; }
+.notes ul { list-style: none; display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 24px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.notes strong { color: var(--text); font-weight: 600; }
+@media (max-width: 600px) { .page-head { padding-top: 88px; } .page-head h1 { font-size: 32px; } .page-head .lead { font-size: 16px; max-width: 330px; } .signer { margin-top: 24px; } footer { margin-top: 40px; } }
 </style>
 </head>
 <body>
@@ -296,72 +312,64 @@ summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weig
 
 <main>
   <div class="page-head wrap">
-    <h1>Sign in your browser</h1>
-    <p class="lead">Add an app and your certificate, then download the signed IPA. Your files never leave this device.</p>
+    <h1>Web Signer</h1>
+    <p class="lead" id="lead">Sign an IPA with your own certificate, right in your browser.</p>
   </div>
 
   <form class="signer wrap" id="form">
-    <div class="drops">
-      <label class="drop" data-for="ipa"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg></div><b>App</b><small>Choose an .ipa file</small><input type="file" id="ipa" accept=".ipa"></label>
-      <label class="drop" data-for="p12"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg></div><b>Certificate</b><small>Choose a .p12 file</small><input type="file" id="p12" accept=".p12,.pfx"></label>
-      <label class="drop" data-for="prov"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9 15l2 2 4-4"/></svg></div><b>Profile</b><small>Choose a .mobileprovision file</small><input type="file" id="prov" accept=".mobileprovision" multiple></label>
+    <div class="seg" role="group" aria-label="What to sign">
+      <button type="button" id="mode-app" aria-pressed="true">Sign an app</button>
+      <button type="button" id="mode-quill" aria-pressed="false">Get Quill</button>
     </div>
-    <div class="profile-info" id="profile-info" hidden></div>
 
-    <div class="panel">
-      <label class="field">Certificate password<input type="password" id="password" autocomplete="off" placeholder="Leave empty if there is none"></label>
-      <details>
-        <summary>More options</summary>
-        <div class="grid">
-          <label class="field">App name<input type="text" id="name" placeholder="Keep original"></label>
-          <label class="field">Bundle ID<input type="text" id="bundleId" placeholder="Keep original" autocapitalize="off" spellcheck="false"></label>
-          <label class="field">Version<input type="text" id="version" placeholder="Keep original"></label>
-        </div>
-        <div class="checks">
-          <label><input type="checkbox" id="files">Show in the Files app</label>
-          <label><input type="checkbox" id="removeExtensions">Remove app extensions</label>
-          <label><input type="checkbox" id="removeWatch">Remove Watch app</label>
-          <label><input type="checkbox" id="removeDeviceLimit">Remove supported device limit</label>
-        </div>
-      </details>
+    <div class="group">
+      <div class="row filled" id="quill-row" hidden><span class="icon"><img src="/assets/icon.png" alt=""></span><span class="text"><b>Quill</b><small>Latest release, added for you</small></span></div>
+      <label class="row" data-for="ipa"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg></span><span class="text"><b>App</b><small>An .ipa file</small></span><span class="pick-btn">Choose</span><input type="file" id="ipa" accept=".ipa"></label>
+      <label class="row" data-for="p12"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg></span><span class="text"><b>Certificate</b><small>A .p12 file</small></span><span class="pick-btn">Choose</span><input type="file" id="p12" accept=".p12,.pfx"></label>
+      <label class="row" data-for="prov"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9 15l2 2 4-4"/></svg></span><span class="text"><b>Profile</b><small>A .mobileprovision file</small></span><span class="pick-btn">Choose</span><input type="file" id="prov" accept=".mobileprovision" multiple></label>
+      <label class="field">Certificate password<input type="password" id="password" autocomplete="off" placeholder="Empty if there is none"></label>
     </div>
+    <div class="profile-info" id="profile-info"></div>
+
+    <details class="more">
+      <summary>More options</summary>
+      <div class="grid">
+        <label class="field">App name<input type="text" id="name" placeholder="Keep original"></label>
+        <label class="field">Bundle ID<input type="text" id="bundleId" placeholder="Keep original" autocapitalize="off" spellcheck="false"></label>
+        <label class="field">Version<input type="text" id="version" placeholder="Keep original"></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="files">Show in the Files app</label>
+        <label><input type="checkbox" id="removeExtensions">Remove app extensions</label>
+        <label><input type="checkbox" id="removeWatch">Remove Watch app</label>
+        <label><input type="checkbox" id="removeDeviceLimit">Remove supported device limit</label>
+      </div>
+    </details>
 
     <div class="go">
-      <button type="submit" class="btn btn-primary" id="sign" disabled>Sign App</button>
+      <button type="submit" class="btn btn-primary wide" id="sign" disabled>Sign App</button>
       <div class="bar" id="bar" hidden><i></i></div>
       <p class="status" id="status" role="status">Add all three files to start.</p>
     </div>
 
     <div class="result" id="result" hidden>
-      <h2>Your app is signed</h2>
+      <h2 id="result-title">Your app is signed</h2>
       <p id="result-info"></p>
-      <a class="btn btn-primary" id="download">Download signed IPA</a>
+      <button type="button" class="btn btn-primary wide" id="install" hidden>Install Quill</button>
+      <a class="btn btn-primary wide" id="download">Download signed IPA</a>
+      <p class="fine" id="install-note" hidden></p>
     </div>
 
     <details id="logbox" hidden><summary>Signing log</summary><pre id="log"></pre></details>
   </form>
 
-  <section class="block wrap">
-    <h2 class="title reveal">Good to know</h2>
-    <div class="release reveal">
+  <div class="wrap">
+    <div class="notes">
       <ul>
-        <li><strong>Nothing is uploaded.</strong> Signing runs inside this page, with the same open-source signing engine the Quill app uses (zsign).</li>
-        <li><strong>Installing is a separate step.</strong> A browser can't install an IPA by itself. Use Apple Configurator, Sideloadly or another installer, or sign on your iPhone or iPad with Quill to install in one tap.</li>
+        <li id="privacy"><strong>Nothing is uploaded.</strong> Signing runs inside this page, with the same engine the Quill app uses (zsign).</li>
         <li><strong>Your device must be in the profile.</strong> Development and ad-hoc profiles only work on the devices they list.</li>
         <li><strong>Large apps need memory.</strong> Use a computer for apps over a few hundred megabytes.</li>
       </ul>
-    </div>
-  </section>
-
-  <div class="wrap">
-    <div class="cta reveal" id="get">
-      <img src="/assets/icon.png" alt="" width="84" height="84">
-      <h2>Get Quill</h2>
-      <p>Sign and install on your iPhone or iPad, with no computer</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/NuzProjects/Quill/releases/latest/download/Quill.ipa">Download</a>
-        <a class="btn btn-secondary" href="/">Back to home</a>
-      </div>
     </div>
 
     <footer>

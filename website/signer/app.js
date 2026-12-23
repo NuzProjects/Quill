@@ -2,7 +2,11 @@
   const $ = (id) => document.getElementById(id);
   const picked = { ipa: [], p12: [], prov: [] };
   const extensions = { ipa: /\.ipa$/i, p12: /\.(p12|pfx)$/i, prov: /\.mobileprovision$/i };
-  let worker = null, resultURL = null;
+  let worker = null, resultURL = null, resultBlob = null, busy = false;
+  let quillMode = false, quillFile = null, canInstall = false, meta = null, profileID = "";
+  const isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // iOS greys out .p12 and .mobileprovision files when an input lists accepted types.
+  if (isiOS) document.querySelectorAll('input[type="file"]').forEach((input) => input.removeAttribute("accept"));
 
   const size = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
   const count = (n) => `${n} ${n === 1 ? "device" : "devices"}`;
@@ -10,9 +14,13 @@
 
   function choose(kind, files) {
     const list = [...files].filter((f) => extensions[kind].test(f.name));
-    if (!list.length) return;
+    if (!list.length) {
+      if (files.length === 1) status(`${files[0].name} is not the right kind of file for this.`, true);
+      return;
+    }
     picked[kind] = kind === "prov" ? list : list.slice(0, 1);
     const drop = document.querySelector(`[data-for="${kind}"]`);
+    drop.querySelector(".pick-btn").textContent = "Change";
     drop.classList.add("filled");
     drop.querySelector("small").textContent = picked[kind].length > 1
       ? `${picked[kind].length} profiles`
@@ -23,15 +31,16 @@
 
   function reset() {
     $("result").hidden = true;
-    const ready = picked.ipa.length && picked.p12.length && picked.prov.length;
-    $("sign").disabled = !ready || !!worker;
-    if (!worker) status(ready ? "Ready to sign." : "Add all three files to start.");
+    const ready = (quillMode || picked.ipa.length) && picked.p12.length && picked.prov.length;
+    $("sign").disabled = !ready || busy;
+    if (!busy) status(ready ? "Ready to sign." : quillMode ? "Add your certificate and profile." : "Add all three files to start.");
   }
 
   // A provisioning profile is a signed wrapper around a plain XML property list.
   async function describeProfiles() {
     const box = $("profile-info");
     box.textContent = "";
+    profileID = "";
     for (const file of picked.prov) {
       const text = new TextDecoder("utf-8").decode(await file.arrayBuffer());
       const xml = text.slice(text.indexOf("<?xml"), text.indexOf("</plist>") + 8);
@@ -50,33 +59,58 @@
         const date = expires.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
         when.textContent = expires < new Date() ? `expired ${date}` : `expires ${date}`;
         if (expires < new Date()) when.className = "warn";
+        const entitlements = value("Entitlements");
+        const appID = [...(entitlements ? entitlements.children : [])].find((e) => e.textContent === "application-identifier")?.nextElementSibling?.textContent || "";
+        profileID = appID.slice(appID.indexOf(".") + 1);
         line.append(name, ` · ${value("TeamName")?.textContent || "Unknown team"} · ${devices} · `, when);
       }
       box.append(line);
     }
-    box.hidden = false;
   }
 
   for (const kind of Object.keys(picked)) {
     $(kind).addEventListener("change", (e) => choose(kind, e.target.files));
   }
 
-  // Files can be dropped on a box, or anywhere on the form; each goes to the box it fits.
+  // Files can be dropped anywhere on the form; each goes to the row it fits.
   const form = $("form");
-  form.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    document.querySelectorAll(".drop").forEach((d) => d.classList.toggle("over", d.contains(e.target)));
-  });
-  form.addEventListener("dragleave", (e) => { if (!form.contains(e.relatedTarget)) document.querySelectorAll(".drop").forEach((d) => d.classList.remove("over")); });
+  form.addEventListener("dragover", (e) => { e.preventDefault(); form.classList.add("over"); });
+  form.addEventListener("dragleave", (e) => { if (!form.contains(e.relatedTarget)) form.classList.remove("over"); });
   form.addEventListener("drop", (e) => {
     e.preventDefault();
-    document.querySelectorAll(".drop").forEach((d) => d.classList.remove("over"));
+    form.classList.remove("over");
     for (const kind of Object.keys(picked)) choose(kind, e.dataTransfer.files);
   });
 
+  function setMode(quill) {
+    if (busy) return;
+    quillMode = quill;
+    $("mode-app").setAttribute("aria-pressed", String(!quill));
+    $("mode-quill").setAttribute("aria-pressed", String(quill));
+    $("quill-row").hidden = !quill;
+    document.querySelector('[data-for="ipa"]').hidden = quill;
+    $("sign").textContent = quill ? "Sign Quill" : "Sign App";
+    $("lead").textContent = quill
+      ? "Add your certificate and Quill is signed for you. No IPA to find."
+      : "Sign an IPA with your own certificate, right in your browser.";
+    $("privacy").lastChild.textContent = quill && canInstall
+      ? " Your password stays here too. To install, the signed Quill and your profile are uploaded and removed after 10 minutes."
+      : " Signing runs inside this page, with the same engine the Quill app uses (zsign).";
+    $("privacy").firstChild.textContent = quill && canInstall ? "Your certificate stays on this device." : "Nothing is uploaded.";
+    history.replaceState(null, "", quill ? "#quill" : location.pathname);
+    reset();
+  }
+  $("mode-app").addEventListener("click", () => setMode(false));
+  $("mode-quill").addEventListener("click", () => setMode(true));
+
+  // Installing needs the server's storage; without it the page offers the download only.
+  fetch("/signer-install?check").then((r) => { canInstall = r.status === 204; if (quillMode) setMode(true); }).catch(() => {});
+  if (location.hash === "#quill") setMode(true);
+
   function finish() {
-    worker.terminate();
+    if (worker) worker.terminate();
     worker = null;
+    busy = false;
     $("bar").hidden = true;
     $("sign").disabled = false;
   }
@@ -89,16 +123,54 @@
     return "Signing failed. Open the signing log for details.";
   }
 
-  form.addEventListener("submit", (event) => {
+  async function latestQuill() {
+    if (quillFile) return quillFile;
+    const response = await fetch("/quill-ipa");
+    if (!response.ok) throw new Error("download");
+    quillFile = new File([await response.blob()], "Quill.ipa");
+    return quillFile;
+  }
+
+  // A profile for one specific app ID only fits an app that uses that ID.
+  function fitQuillToProfile(options) {
+    if (!profileID || profileID === "*" || options.bundleId) return;
+    if (profileID.endsWith("*")) {
+      options.bundleId = profileID.slice(0, -1) + "quill";
+    } else {
+      options.bundleId = profileID;
+      options.removeExtensions = true;
+    }
+  }
+
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (worker) return;
+    if (busy) return;
+    busy = true;
+    const quill = quillMode;
     let log = "";
     if (resultURL) URL.revokeObjectURL(resultURL);
     $("result").hidden = true;
     $("log").textContent = "";
-    $("logbox").hidden = false;
     $("sign").disabled = true;
     $("bar").hidden = false;
+
+    const options = {};
+    for (const id of ["name", "bundleId", "version"]) options[id] = $(id).value.trim();
+    for (const id of ["files", "removeExtensions", "removeWatch", "removeDeviceLimit"]) options[id] = $(id).checked;
+    const password = $("password").value;
+
+    let ipa = picked.ipa[0];
+    if (quill) {
+      fitQuillToProfile(options);
+      status("Getting the latest Quill…");
+      try {
+        ipa = await latestQuill();
+      } catch {
+        finish();
+        return status("Quill could not be downloaded. Try again.", true);
+      }
+    }
+    $("logbox").hidden = false;
     status("Signing. Keep this tab open.");
 
     worker = new Worker("/signer/worker.js");
@@ -112,26 +184,48 @@
       }
       if (data.type === "error") return fail(data.message);
       finish();
-      const blob = new Blob([data.buffer], { type: "application/octet-stream" });
-      resultURL = URL.createObjectURL(blob);
-      const name = picked.ipa[0].name.replace(/\.ipa$/i, "") + "-signed.ipa";
+      resultBlob = new Blob([data.buffer], { type: "application/octet-stream" });
+      resultURL = URL.createObjectURL(resultBlob);
+      const name = ipa.name.replace(/\.ipa$/i, "") + "-signed.ipa";
+      const found = log.match(/AppName:.*\n>>> BundleId:\s+(\S+)\n>>> Version:\s+(\S+)/);
+      meta = found && { bundle: found[1], version: found[2] };
       $("download").href = resultURL;
       $("download").download = name;
-      $("result-info").textContent = `${name} (${size(blob.size)})`;
+      $("result-title").textContent = quill ? "Quill is signed" : "Your app is signed";
+      $("result-info").textContent = `${name} (${size(resultBlob.size)})`;
+      const installable = quill && canInstall && isiOS && !!meta;
+      $("install").hidden = !installable;
+      $("install").disabled = false;
+      $("install").textContent = "Install Quill";
+      $("download").classList.toggle("btn-primary", !installable);
+      $("download").classList.toggle("btn-secondary", installable);
+      $("install-note").hidden = !quill;
+      $("install-note").textContent = installable
+        ? "Installing uploads this signed copy for 10 minutes. Your certificate and password are not sent."
+        : canInstall ? "To install in one tap, open this page on your iPhone or iPad." : "Install the downloaded IPA with Apple Configurator, Sideloadly or another installer.";
       $("result").hidden = false;
       status("Done.");
     };
-    const options = {};
-    for (const id of ["name", "bundleId", "version"]) options[id] = $(id).value.trim();
-    for (const id of ["files", "removeExtensions", "removeWatch", "removeDeviceLimit"]) options[id] = $(id).checked;
-    worker.postMessage({ ipa: picked.ipa[0], p12: picked.p12[0], profiles: picked.prov, password: $("password").value, options });
+    worker.postMessage({ ipa, p12: picked.p12[0], profiles: picked.prov, password, options });
   });
 
-  const reveals = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
-    reveals.forEach((e) => io.observe(e));
-  } else {
-    reveals.forEach((e) => e.classList.add("in"));
-  }
+  $("install").addEventListener("click", async () => {
+    const button = $("install");
+    button.disabled = true;
+    button.textContent = "Uploading…";
+    try {
+      const query = new URLSearchParams(meta);
+      const response = await fetch(`/signer-install?${query}`, { method: "POST", body: resultBlob });
+      if (!response.ok) throw new Error(String(response.status));
+      const { id } = await response.json();
+      const manifest = `${location.origin}/signer-install?id=${id}&type=plist`;
+      location.href = `itms-services://?action=download-manifest&url=${encodeURIComponent(manifest)}`;
+      button.textContent = "Install again";
+      status("Tap Install in the pop-up, then check your Home Screen.");
+    } catch {
+      button.textContent = "Install Quill";
+      status("The upload failed. Try again, or download the IPA.", true);
+    }
+    button.disabled = false;
+  });
 })();
