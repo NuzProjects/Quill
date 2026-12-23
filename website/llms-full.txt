@@ -389,3 +389,17 @@ All comparisons · Quill vs Feather
 Free, open source, and it keeps itself up to date
 
 An unofficial fork of Feather by Samara, licensed under GPL-3.0. Not affiliated with the original developer or Apple Inc.
+
+---
+
+# Sign an IPA in Your Browser - Quill
+
+URL: https://quill.madebynuz.dev/signer
+
+## Web Signer
+
+Sign an IPA with your own certificate, right in your browser. "Get Quill" signs the latest Quill release for you.
+
+- Signing runs inside the page, with the same engine the Quill app uses (zsign). Your certificate and password never leave your device.
+- Your device must be in the profile. Development and ad-hoc profiles only work on the devices they list.
+- Large apps need memory. Use a computer for apps over a few hundred megabytes.

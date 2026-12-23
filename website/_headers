@@ -12,3 +12,6 @@ https://:version.quill-7xe.pages.dev/*
 
 /llms-full.txt
   Content-Type: text/plain; charset=utf-8
+
+/signer/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'
