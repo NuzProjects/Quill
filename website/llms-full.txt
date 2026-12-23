@@ -401,5 +401,6 @@ URL: https://quill.madebynuz.dev/signer
 Sign an IPA with your own certificate, right in your browser. "Get Quill" signs the latest Quill release for you.
 
 - Signing runs inside the page, with the same engine the Quill app uses (zsign). Your certificate and password never leave your device.
+- On iPhone and iPad, "Get Quill" can install the signed app. That uploads the signed IPA, including the provisioning profile, for 10 minutes so iOS can download it.
 - Your device must be in the profile. Development and ad-hoc profiles only work on the devices they list.
 - Large apps need memory. Use a computer for apps over a few hundred megabytes.
