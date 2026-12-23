@@ -1,0 +1,25 @@
+--- a/src/bundle.cpp
++++ b/src/bundle.cpp
+@@ -181,13 +181,6 @@
+ 	jvCodeRes["files2"] = jvalue(jvalue::E_OBJECT);
+ 
+ 	for (string strKey : setFiles) {
+-		if (m_bRemoveProvision && strKey == "embedded.mobileprovision") {
+-			string strProvFile = strFolder + "/embedded.mobileprovision";
+-			remove(strProvFile.c_str());
+-			ZLog::Print(">>> Removed embedded.mobileprovision\n");
+-			continue;
+-		}
+-
+ 		string strFile = strFolder + "/" + strKey;
+ 		string strSHA1Base64;
+ 		string strSHA256Base64;
+@@ -375,7 +368,7 @@
+ 		}
+ 	}
+ 
+-	if (m_pSignAssets && !m_pSignAssets->empty() && "/" != strFolder) {
++	if (m_pSignAssets && !m_pSignAssets->empty() && "/" != strFolder && strFolder.size() > 6 && 0 == strFolder.compare(strFolder.size() - 6, 6, ".appex")) {
+ 		// Nested bundles (app extensions) need their own embedded.mobileprovision, written before
+ 		// CodeResources is generated so it is sealed. Use the matching profile, otherwise the main one.
+ 		ZSignAsset* pAsset = &m_pSignAssets->front();
