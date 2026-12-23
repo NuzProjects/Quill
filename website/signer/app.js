@@ -204,7 +204,7 @@
         ? "Installing uploads this signed copy for 10 minutes. Your certificate and password are not sent."
         : canInstall ? "To install in one tap, open this page on your iPhone or iPad." : "Install the downloaded IPA with Apple Configurator, Sideloadly or another installer.";
       $("result").hidden = false;
-      status("Done.");
+      status("");
     };
     worker.postMessage({ ipa, p12: picked.p12[0], profiles: picked.prov, password, options });
   });

@@ -270,9 +270,13 @@ label.row { cursor: pointer; }
 .field input { font: inherit; font-size: 16px; font-weight: 400; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: var(--text); width: 100%; min-width: 0; }
 .field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weight: 500; }
-.more { margin: 14px 16px 0; }
-.grid { display: grid; gap: 12px; margin-top: 14px; }
-.grid input { background: var(--soft); }
+.more { margin-top: 12px; background: var(--soft); border-radius: 16px; padding: 0 16px; }
+.more summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; list-style: none; color: var(--text); font-size: 16px; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.25s var(--ease); }
+.more[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.more > div:last-child { padding-bottom: 16px; }
+.grid { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
 .checks { display: grid; gap: 12px; margin-top: 16px; font-size: 15px; }
 .checks label { display: flex; gap: 10px; align-items: center; cursor: pointer; }
 .checks input { width: 18px; height: 18px; accent-color: var(--accent); }
@@ -281,6 +285,7 @@ summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weig
 .btn.wide:disabled { opacity: 0.4; cursor: default; transform: none; }
 .status { color: var(--text-2); font-size: 14px; text-align: center; min-height: 1.4em; }
 .status.error { color: #b3261e; }
+.status:empty { display: none; }
 .bar { width: 100%; height: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
 .bar i { display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--accent); animation: slide 1.2s ease-in-out infinite; }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
