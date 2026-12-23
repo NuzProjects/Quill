@@ -289,13 +289,11 @@ summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weig
 .bar { width: 100%; height: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
 .bar i { display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--accent); animation: slide 1.2s ease-in-out infinite; }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-.bar[hidden], .result[hidden], .profile-info:empty, #logbox[hidden], .btn[hidden], .fine[hidden] { display: none; }
+.bar[hidden], .result[hidden], .profile-info:empty, .btn[hidden], .fine[hidden] { display: none; }
 .result { margin-top: 12px; background: var(--tint); border-radius: 20px; padding: 24px 20px; display: grid; gap: 10px; text-align: center; }
 .result h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
 .result p { color: var(--text-2); font-size: 15px; }
 .result .btn-secondary { background: #fff; }
-#logbox { margin: 14px 16px 0; }
-#logbox pre { margin-top: 10px; max-height: 220px; overflow: auto; background: var(--soft); border-radius: 12px; padding: 14px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .notes { max-width: 560px; margin: 48px auto 0; }
 .notes ul { list-style: none; display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 24px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
 .notes strong { color: var(--text); font-weight: 600; }
@@ -365,7 +363,6 @@ summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weig
       <p class="fine" id="install-note" hidden></p>
     </div>
 
-    <details id="logbox" hidden><summary>Signing log</summary><pre id="log"></pre></details>
   </form>
 
   <div class="wrap">

@@ -53,16 +53,20 @@
       } else {
         const expires = new Date(value("ExpirationDate").textContent);
         const name = document.createElement("b");
+        name.style.display = "block";
         name.textContent = value("Name")?.textContent || file.name;
         const devices = value("ProvisionsAllDevices") ? "all devices" : count(value("ProvisionedDevices")?.children.length || 0);
         const when = document.createElement("span");
         const date = expires.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
-        when.textContent = expires < new Date() ? `expired ${date}` : `expires ${date}`;
+        when.textContent = expires < new Date() ? `Expired ${date}` : `Expires ${date}`;
         if (expires < new Date()) when.className = "warn";
         const entitlements = value("Entitlements");
         const appID = [...(entitlements ? entitlements.children : [])].find((e) => e.textContent === "application-identifier")?.nextElementSibling?.textContent || "";
         profileID = appID.slice(appID.indexOf(".") + 1);
-        line.append(name, ` · ${value("TeamName")?.textContent || "Unknown team"} · ${devices} · `, when);
+        const team = document.createElement("div");
+        team.textContent = `${value("TeamName")?.textContent || "Unknown team"}, ${devices}`;
+        when.style.display = "block";
+        line.append(name, team, when);
       }
       box.append(line);
     }
@@ -120,7 +124,7 @@
     if (/provision/i.test(log)) return "The profile does not work with this certificate. Use the pair that came together.";
     if (/unzip failed|payload/i.test(log)) return "That file is not a valid IPA.";
     if (/memory|allocation/i.test(log)) return "This app is too large for the browser. Try a computer, or sign it with Quill.";
-    return "Signing failed. Open the signing log for details.";
+    return "Signing failed. Check that all three files are right and try again.";
   }
 
   async function latestQuill() {
@@ -150,7 +154,6 @@
     let log = "";
     if (resultURL) URL.revokeObjectURL(resultURL);
     $("result").hidden = true;
-    $("log").textContent = "";
     $("sign").disabled = true;
     $("bar").hidden = false;
 
@@ -170,7 +173,6 @@
         return status("Quill could not be downloaded. Try again.", true);
       }
     }
-    $("logbox").hidden = false;
     status("Signing. Keep this tab open.");
 
     worker = new Worker("/signer/worker.js");
@@ -179,7 +181,6 @@
     worker.onmessage = ({ data }) => {
       if (data.type === "log") {
         log += data.line + "\n";
-        $("log").textContent = log;
         return;
       }
       if (data.type === "error") return fail(data.message);
