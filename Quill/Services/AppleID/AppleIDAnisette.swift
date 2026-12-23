@@ -63,6 +63,7 @@ final class AnisetteProvider {
 	]
 
 	private(set) var state: AnisetteState
+	private var _skipped: Set<String> = []
 	private let _onChange: (AnisetteState) -> Void
 
 	init(state: AnisetteState?, onChange: @escaping (AnisetteState) -> Void) {
@@ -108,8 +109,22 @@ final class AnisetteProvider {
 	}
 
 	private var _orderedServers: [String] {
-		guard let current = state.server, Self.servers.contains(current) else { return Self.servers }
-		return [current] + Self.servers.filter { $0 != current }
+		let available = Self.servers.filter { !_skipped.contains($0) }
+		guard let current = state.server, available.contains(current) else { return available }
+		return [current] + available.filter { $0 != current }
+	}
+
+	/// Drops the current helper so the next request sets up with another one. False when none is left.
+	func switchServer() -> Bool {
+		guard let current = state.server, Self.servers.contains(where: { $0 != current && !_skipped.contains($0) }) else { return false }
+		_skipped.insert(current)
+		state.server = nil
+		state.clientInfo = nil
+		state.userAgent = nil
+		state.provisioning = nil
+		state.routingInfo = nil
+		_onChange(state)
+		return true
 	}
 
 	func headers(lookup: GrandSlamLookup) async throws -> AnisetteHeaders {

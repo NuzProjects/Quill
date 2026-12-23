@@ -105,6 +105,8 @@ final class DeveloperServices {
 		if (200..<300).contains(status) || allowed.contains(status) {
 			return (status, json)
 		}
+		// A busy or failing service isn't Apple refusing the request, which callers treat differently.
+		if status == 429 || status >= 500 { throw GrandSlamError.unavailable(status) }
 		let firstError = (json["errors"] as? [[String: Any]])?.first
 		let message = (firstError?["detail"] as? String) ?? (firstError?["title"] as? String) ?? HTTPURLResponse.localizedString(forStatusCode: status)
 		throw DeveloperServicesError.apple(message)

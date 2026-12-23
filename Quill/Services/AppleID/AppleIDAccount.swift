@@ -31,11 +31,15 @@ private struct AppleIDRecord: Codable {
 enum AppleIDAccountError: LocalizedError {
 	case missingAccount
 	case certificateGone
+	case deviceNotInProfile(udid: String, reason: String?)
 
 	var errorDescription: String? {
 		switch self {
 		case .missingAccount: .localized("This Apple ID's sign-in details are missing. Delete it and sign in again in Settings → Certificates.")
 		case .certificateGone: .localized("The certificate for this Apple ID was revoked, possibly by another signing tool. Delete it and sign in again to make a new one.")
+		case .deviceNotInProfile(let udid, let reason):
+			String(format: .localized("Apple's profile doesn't include this device (UDID %@), so the app wouldn't install."), udid)
+				+ (reason.map { "\n\n" + $0 } ?? "")
 		}
 	}
 }
@@ -178,9 +182,10 @@ enum AppleIDAccount {
 		let certificate: Data
 		do {
 			certificate = try await services.createCertificate(csr: request)
-		} catch {
+		} catch DeveloperServicesError.apple(let reason) {
+			// Only offered when Apple refuses: a dropped connection must not lead to revoking certificates.
 			let existing = try await services.certificates()
-			guard !existing.isEmpty else { throw error }
+			guard !existing.isEmpty else { throw DeveloperServicesError.apple(reason) }
 			guard await confirmRevoke(existing.count) else { throw GrandSlamError.cancelled }
 			for item in existing {
 				try await services.revokeCertificate(id: item.id)
@@ -258,7 +263,14 @@ enum AppleIDAccount {
 
 		let deviceName = await MainActor.run { UIDevice.current.name }
 		// The UDID saved at sign-in is only a fallback: this device may not be the one that signed in.
-		try? await services.registerDevice(udid: knownUDID?.value ?? record.udid, name: deviceName)
+		let udid = knownUDID?.value ?? record.udid
+		// Not fatal by itself: the device may already be registered. The profile below shows whether it is.
+		var registrationProblem: String?
+		do {
+			try await services.registerDevice(udid: udid, name: deviceName)
+		} catch {
+			registrationProblem = error.localizedDescription
+		}
 		let (bundleID, created) = try await services.bundleID(identifier, name: String(name.prefix(60)))
 		AppIDUsage.record(identifier, teamID: record.teamID, created: created)
 		guard let certificate = try await services.certificates().first(where: { $0.serialNumber == record.serialNumber }) else {
@@ -270,6 +282,10 @@ enum AppleIDAccount {
 		}
 		let devices = try await services.deviceIDs()
 		let profile = try await services.profile(bundleID: bundleID, certificateID: certificate.id, deviceIDs: devices)
+		if let devices = profilePropertyList(profile)?["ProvisionedDevices"] as? [String],
+			!devices.contains(where: { $0.uppercased() == udid.uppercased() }) {
+			throw AppleIDAccountError.deviceNotInProfile(udid: udid, reason: registrationProblem)
+		}
 		if let profileExpiry = profileExpiration(of: profile) {
 			await MainActor.run {
 				cert.expiration = profileExpiry
@@ -283,12 +299,16 @@ enum AppleIDAccount {
 
 /// The ExpirationDate inside a provisioning profile (a signed plist), which is when apps signed with it stop launching.
 func profileExpiration(of profile: Data) -> Date? {
+	profilePropertyList(profile)?["ExpirationDate"] as? Date
+}
+
+private func profilePropertyList(_ profile: Data) -> [String: Any]? {
 	guard
 		let start = profile.range(of: Data("<?xml".utf8)),
 		let end = profile.range(of: Data("</plist>".utf8), in: start.lowerBound..<profile.endIndex),
 		let plist = try? PropertyListSerialization.propertyList(from: profile[start.lowerBound..<end.upperBound], options: [], format: nil) as? [String: Any]
 	else { return nil }
-	return plist["ExpirationDate"] as? Date
+	return plist
 }
 
 /// Free Apple IDs can register 10 new App IDs per rolling 7 days. Quill can't ask Apple
