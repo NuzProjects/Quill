@@ -46,6 +46,14 @@ struct InstallPreviewView: View {
 			default: break
 			}
 			_explainFailure(newStatus)
+			// Remembered for auto-refresh. Installing Quill closes it before it can report success.
+			if !isSharing {
+				switch newStatus {
+				case .completed(.success): AutoRefresher.shared.recordInstalled(app)
+				case .installing where app.identifier == Bundle.main.bundleIdentifier: AutoRefresher.shared.recordInstalled(app)
+				default: break
+				}
+			}
 			if _installationMethod == 0 {
 				if case .ready = newStatus {
 					if _serverMethod == 0 {

@@ -14,6 +14,7 @@ struct SettingsView: View {
 	@AppStorage("Feather.useShareSheetForArchiving") private var _useShareSheet: Bool = false
 	@AppStorage("Quill.signAfterOpening") private var _signAfterOpening: Bool = true
 	@AppStorage(WeeklySummary.enabledKey) private var _weeklySummary = false
+	@AppStorage(RefreshStore.enabledKey) private var _autoRefresh = false
 	@State private var _currentIcon: String? = UIApplication.shared.alternateIconName
 	@ObservedObject private var _updater = QuillUpdater.shared
 	@FetchRequest(
@@ -114,6 +115,9 @@ struct SettingsView: View {
 				NBSection(.localized("Installation")) {
 					NavigationLink(destination: InstallationSettingsView()) {
 						_row(.localized("Installation Method"), systemImage: "arrow.down.app", value: _installationMethod == 1 ? .localized("idevice") : .localized("Server"))
+					}
+					NavigationLink(destination: AutoRefreshView()) {
+						_row(.localized("Auto-Refresh"), systemImage: "arrow.clockwise", value: _autoRefresh ? .localized("On") : .localized("Off"))
 					}
 					Toggle(.localized("Sign Right After Opening"), systemImage: "signature", isOn: $_signAfterOpening)
 					NavigationLink(destination: JITView()) {
