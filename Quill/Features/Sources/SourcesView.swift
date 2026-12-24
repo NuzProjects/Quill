@@ -90,6 +90,27 @@ struct SourcesView: View {
 		let matches = _matchingApps
 		return NBNavigationView(.localized("Sources")) {
 			NBListAdaptable {
+				if _searchText.isEmpty && !_isEditing && !(_sources.isEmpty && githubSources.repositories.isEmpty) {
+					Section {
+						NavigationLink {
+							TweakStoreView()
+						} label: {
+							HStack(spacing: 18) {
+								Image(systemName: "puzzlepiece.extension.fill")
+									.font(.system(size: 28))
+									.foregroundStyle(.white)
+									.frame(width: 56, height: 56)
+									.background(Color(.systemGray), in: RoundedRectangle(cornerRadius: 56 * .appIconCornerRatio, style: .continuous))
+								NBTitleWithSubtitleView(
+									title: .localized("Tweak Store"),
+									subtitle: .localized("Get tweaks and add them to your apps")
+								)
+							}
+						}
+						.buttonStyle(.plain)
+						.nbRowSeparators(index: 0, count: 1)
+					}
+				}
 				if !repositories.isEmpty {
 					NBSection(
 						"GitHub",
