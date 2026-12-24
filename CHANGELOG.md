@@ -6,6 +6,11 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Fixes
+- Apple ID sign-in that keeps failing with "busy" (HTTP 503) now tries another sign-in helper server
+- Apple ID sign-in only offers to revoke your certificates when Apple refuses a new one, not after a connection problem
+- Signing with an Apple ID now says when Apple's profile doesn't include your device, instead of failing at install
+
 ## [1.4.2](https://github.com/NuzProjects/Quill/releases/tag/v1.4.2) - 2026-12-23
 
 ### New

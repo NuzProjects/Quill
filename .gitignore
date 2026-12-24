@@ -12,3 +12,15 @@ _build
 
 # Cloudflare Wrangler local state
 .wrangler/
+
+# Signing certificates, profiles, keys, pairing files and signed apps
+*.p12
+*.pfx
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.key
+*.pem
+*.mobiledevicepairing
+*.ipa
