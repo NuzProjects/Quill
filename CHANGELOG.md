@@ -6,6 +6,10 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- Auto-Refresh (Settings, Installation) re-signs and reinstalls apps before they expire. With the idevice method and LocalDevVPN connected it needs no tap; with the Server method Quill reminds you and refreshes when you open it
+- A Refresh Expiring Apps action for Shortcuts, to run as a daily automation
+
 ### Fixes
 - Apple ID sign-in that keeps failing with "busy" (HTTP 503) now tries another sign-in helper server
 - Apple ID sign-in only offers to revoke your certificates when Apple refuses a new one, not after a connection problem

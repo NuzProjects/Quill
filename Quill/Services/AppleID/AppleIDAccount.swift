@@ -344,7 +344,9 @@ enum AppIDUsage {
 enum AppleIDCodePrompt {
 	@MainActor
 	static func ask(appleID: String, bySMS: Bool) async -> String? {
-		await withCheckedContinuation { continuation in
+		// Nobody can type a code while Quill refreshes apps in the background.
+		guard UIApplication.shared.applicationState != .background else { return nil }
+		return await withCheckedContinuation { continuation in
 			let alert = UIAlertController(
 				title: .localized("Verification Code"),
 				message: bySMS

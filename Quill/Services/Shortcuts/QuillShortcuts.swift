@@ -108,6 +108,20 @@ struct InstallIPAFromURLIntent: AppIntent {
 	}
 }
 
+/// Re-signs and reinstalls the apps that expire soon. A daily automation backs up auto-refresh.
+struct RefreshExpiringAppsIntent: AppIntent {
+	static let title: LocalizedStringResource = "Refresh Expiring Apps"
+	static let description = IntentDescription("Opens Quill and re-signs and reinstalls the apps picked in Settings → Auto-Refresh that expire soon.")
+	static let openAppWhenRun = true
+
+	@MainActor
+	func perform() async throws -> some IntentResult & ProvidesDialog {
+		// Runs in the app, so it isn't cut off and install prompts can show.
+		Task { await AutoRefresher.shared.refresh(.asked) }
+		return .result(dialog: "Checking your apps in Quill.")
+	}
+}
+
 struct QuillShortcuts: AppShortcutsProvider {
 	static var appShortcuts: [AppShortcut] {
 		AppShortcut(
@@ -129,6 +143,13 @@ struct QuillShortcuts: AppShortcutsProvider {
 			phrases: [
 				"Install an IPA from a link with \(.applicationName)",
 				"Install IPA from URL in \(.applicationName)"
+			]
+		)
+		AppShortcut(
+			intent: RefreshExpiringAppsIntent(),
+			phrases: [
+				"Refresh my apps in \(.applicationName)",
+				"Refresh expiring apps with \(.applicationName)"
 			]
 		)
 		AppShortcut(
