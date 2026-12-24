@@ -133,13 +133,16 @@ final class AutoRefresher: ObservableObject {
 		}
 
 		let quietly = _usesDevice && VPNConnector.isTunnelUp()
+		var askAboutQuill = false
+		// Asked at the end: a tap on Refresh is ignored while a refresh is still running.
+		defer { if askAboutQuill { _ask(1) } }
 		switch trigger {
 		case .background:
 			guard quietly else { return await _notifyWaiting(due) }
 		case .opened:
 			// Never install over Quill, or show an install prompt, without being asked.
-			if !quietly || due.contains(where: \.isQuill) { _ask(due.count) }
-			guard quietly else { return }
+			guard quietly else { return _ask(due.count) }
+			askAboutQuill = due.contains(where: \.isQuill)
 			due.removeAll(where: \.isQuill)
 			guard !due.isEmpty else { return }
 		case .asked:

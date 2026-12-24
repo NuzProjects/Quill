@@ -83,7 +83,8 @@ extension ResetView {
 		Section {
 			Button(.localized("Reset Sources"), systemImage: "xmark.circle") {
 				Self.resetAlert(
-					title: .localized("Reset Sources")
+					title: .localized("Reset Sources"),
+					message: UserDefaults.standard.bool(forKey: SourceSync.enabledKey) ? .localized("iCloud source sync will be turned off.") : ""
 				) {
 					Self.resetSources()
 				}
@@ -107,7 +108,8 @@ extension ResetView {
 
 			Button(.localized("Reset Certificates"), systemImage: "xmark.circle") {
 				Self.resetAlert(
-					title: .localized("Reset Certificates")
+					title: .localized("Reset Certificates"),
+					message: UserDefaults.standard.bool(forKey: CertificateSync.enabledKey) ? .localized("iCloud certificate sync will be turned off.") : ""
 				) {
 					Self.resetCertificates()
 				}
@@ -135,15 +137,20 @@ extension ResetView {
 }
 
 extension ResetView {
+	/// Empties the temporary folder. A big import left behind can be thousands of files, and this
+	/// runs at launch, so they're moved aside at once and deleted in the background.
 	static func clearWorkCache() {
 		let fileManager = FileManager.default
 		let tmpDirectory = fileManager.temporaryDirectory
+		guard let items = try? fileManager.contentsOfDirectory(at: tmpDirectory, includingPropertiesForKeys: nil), !items.isEmpty else { return }
 
-		if let files = try? fileManager.contentsOfDirectory(atPath: tmpDirectory.path()) {
-			for file in files {
-				try? fileManager.removeItem(atPath: tmpDirectory.appendingPathComponent(file).path())
-			}
+		let trash = tmpDirectory.appendingPathComponent("QuillTrash_\(UUID().uuidString)", isDirectory: true)
+		try? fileManager.createDirectory(at: trash, withIntermediateDirectories: true)
+		for item in items {
+			do { try fileManager.moveItem(at: item, to: trash.appendingPathComponent(item.lastPathComponent)) }
+			catch { try? fileManager.removeItem(at: item) }
 		}
+		DispatchQueue.global(qos: .utility).async { try? FileManager.default.removeItem(at: trash) }
 	}
 
 	static func clearNetworkCache() {
@@ -160,6 +167,8 @@ extension ResetView {
 	}
 
 	static func resetSources() {
+		// Otherwise the next sync would put them straight back.
+		UserDefaults.standard.set(false, forKey: SourceSync.enabledKey)
 		Storage.shared.clearContext(request: AltSource.fetchRequest())
 	}
 
@@ -179,6 +188,12 @@ extension ResetView {
 
 	static func resetCertificates(resetAll: Bool = false) {
 		if !resetAll { UserDefaults.standard.set(0, forKey: "feather.selectedCert") }
+		// Otherwise the next sync would put them straight back.
+		UserDefaults.standard.set(false, forKey: CertificateSync.enabledKey)
+		// Apple ID passwords and sessions are kept in the keychain, not with the files.
+		for uuid in Storage.shared.getAllCertificates().compactMap(\.uuid) {
+			AppleIDAccount.forget(uuid: uuid)
+		}
 		Storage.shared.clearContext(request: CertificatePair.fetchRequest())
 		try? FileManager.default.removeFileIfNeeded(at: FileManager.default.certificates)
 		Task { @MainActor in CertificateExpiry.refresh() }

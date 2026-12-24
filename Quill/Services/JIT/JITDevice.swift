@@ -96,7 +96,7 @@ final class JITTunnel {
 		.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 	}
 
-	private static func dictionary(from plist: UnsafeMutableRawPointer) -> [String: Any]? {
+	static func dictionary(from plist: UnsafeMutableRawPointer) -> [String: Any]? {
 		var xml: UnsafeMutablePointer<CChar>?
 		var length: UInt32 = 0
 		plist_to_xml(plist, &xml, &length)

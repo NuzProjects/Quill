@@ -115,6 +115,11 @@ struct DiscoverView: View {
 			_hasFetched = true
 		}
 		.task(id: _signature) {
+			// Sources arrive one at a time, so let a burst settle before rebuilding a list already on screen.
+			if !model.catalog.isEmpty {
+				try? await Task.sleep(nanoseconds: 300_000_000)
+				if Task.isCancelled { return }
+			}
 			await model.rebuild(_repositories)
 			_search()
 		}
