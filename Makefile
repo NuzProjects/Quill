@@ -16,6 +16,8 @@ clean:
 	rm -rf Payload
 
 deps:
+	./scripts/use-jit-idevice.sh
+
 	rm -rf deps || true
 	mkdir -p deps
 
