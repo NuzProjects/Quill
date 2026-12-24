@@ -152,6 +152,10 @@ struct TabbarView: View {
 			TabTransition.crossfade()
 			selected = .library
 		}
+		.onReceive(router.$openUpdates) { open in
+			guard open else { return }
+			DispatchQueue.main.async { _showUpdatesPage() }
+		}
 		.sheet(item: $router.certificate) { certificate in
 			NavigationStack {
 				CertificateOverviewDetailView(cert: certificate)
@@ -221,6 +225,15 @@ struct TabbarView: View {
 }
 
 private extension TabbarView {
+	func _showUpdatesPage() {
+		router.openUpdates = false
+		_sidebarExtra = nil
+		if selected != .settings { TabTransition.crossfade() }
+		selected = .settings
+		updater.openUpdatesPage = true
+		Task { await updater.check() }
+	}
+
 	func _installPromptedUpdate() {
 		_sidebarExtra = nil
 		if navigator.tabs.contains(.settings) {

@@ -16,6 +16,8 @@ final class NotificationRouter: ObservableObject {
 	@Published var openApp: AnyApp?
 	/// Set by the "Import IPA" control; the Library opens its file picker and clears this.
 	@Published var importIPA = false
+	/// Set by the "Quill Updates" control; the tab view opens Settings, Updates and clears this.
+	@Published var openUpdates = false
 
 	private init() {}
 
