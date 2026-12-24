@@ -109,6 +109,9 @@ struct SettingsView: View {
 						_row(.localized("Installation Method"), systemImage: "arrow.down.app", value: _installationMethod == 1 ? .localized("idevice") : .localized("Server"))
 					}
 					Toggle(.localized("Sign Right After Opening"), systemImage: "signature", isOn: $_signAfterOpening)
+					NavigationLink(destination: JITView()) {
+						Label(.localized("Built-in JIT"), systemImage: "bolt")
+					}
 				} footer: {
 					Text(.localized("When you share an IPA to Quill from Safari, Files or another app, the signing screen opens as soon as it's imported."))
 				}
