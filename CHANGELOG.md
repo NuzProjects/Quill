@@ -7,6 +7,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## Unreleased
 
 ### New
+- Install on Another Device: hold a signed app in the Library to show a QR code that a friend's iPhone or your iPad can scan to install it over the same Wi-Fi. Nothing is uploaded, and the certificate has to cover that device
 - Delete Original After Installing (Settings → Installation, off by default): once a signed app is installed, Quill removes the imported IPA it was signed from and keeps the signed copy
 - Built-in JIT (Settings → Built-in JIT): turn on JIT for emulators and other apps signed with an Apple ID or development certificate, without StikDebug. Needs a pairing file and LocalDevVPN; on iOS 26 and later the app has to support it
 
