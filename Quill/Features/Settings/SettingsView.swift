@@ -164,11 +164,14 @@ struct SettingsView: View {
 				}
 
 				NBSection(.localized("Advanced")) {
+					NavigationLink(destination: AppDataView()) {
+						Label(.localized("App Data"), systemImage: "arrow.counterclockwise.circle")
+					}
 					NavigationLink(destination: DataTransferView()) {
 						Label(.localized("Data"), systemImage: "externaldrive")
 					}
 				} footer: {
-					Text(.localized("Back up, restore or move your data, or reset sources, certificates, apps, and general contents."))
+					Text(.localized("App Data keeps the saves and files of your installed apps. Data backs up, restores or moves what's in Quill, or resets it."))
 				}
 			}
 			.nbReadableWidth()
