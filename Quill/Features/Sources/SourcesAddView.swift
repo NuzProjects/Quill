@@ -79,8 +79,8 @@ struct SourcesAddView: View {
 							)
 							return
 						}
-						UIPasteboard.general.string = sources.map {
-							$0.sourceURL!.absoluteString
+						UIPasteboard.general.string = sources.compactMap {
+							$0.sourceURL?.absoluteString
 						}.joined(separator: "\n")
 						ClipboardImport.markOwnCopy()
 						UIAlertController.showAlertWithOk(

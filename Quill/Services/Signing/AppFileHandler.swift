@@ -36,7 +36,9 @@ final class AppFileHandler: NSObject, @unchecked Sendable {
 	func copy() async throws {
 		try _fileManager.createDirectoryIfNeeded(at: _uniqueWorkDir)
 
-		let destinationURL = _uniqueWorkDir.appendingPathComponent(_ipa.lastPathComponent)
+		// The unzip library only knows lowercase extensions, so "App.IPA" is copied as "App.ipa".
+		let destinationURL = _uniqueWorkDir.appendingPathComponent(_ipa.deletingPathExtension().lastPathComponent)
+			.appendingPathExtension(_ipa.pathExtension.lowercased())
 
 		try _fileManager.removeFileIfNeeded(at: destinationURL)
 

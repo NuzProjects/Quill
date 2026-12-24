@@ -38,6 +38,19 @@ enum DeviceIdentity {
 		return false
 	}
 
+	/// The marker's random value, which tells a backup made on this device from another's.
+	static var marker: String? {
+		var result: CFTypeRef?
+		let status = SecItemCopyMatching([
+			kSecClass as String: kSecClassGenericPassword,
+			kSecAttrService as String: keychainService,
+			kSecAttrAccount as String: keychainAccount,
+			kSecReturnData as String: true
+		] as CFDictionary, &result)
+		guard status == errSecSuccess, let data = result as? Data else { return nil }
+		return String(data: data, encoding: .utf8)
+	}
+
 	private static func hasMarker() -> Bool {
 		SecItemCopyMatching([
 			kSecClass as String: kSecClassGenericPassword,
