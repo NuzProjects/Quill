@@ -23,7 +23,7 @@ struct QuillApp: App {
 					.modifier(_UpdateCertificateSheet())
 					.environment(\.managedObjectContext, storage.context)
 					.disclosureGroupStyle(QuillDisclosureStyle())
-					.onOpenURL(perform: _handleURL)
+					.onOpenURL { _handleURL($0) }
 					.onReceive(ControlLinks.shared.$pending) { url in
 						guard let url else { return }
 						ControlLinks.shared.pending = nil
@@ -141,11 +141,12 @@ struct QuillApp: App {
 			for _ in 0..<100 where UIApplication.shared.applicationState != .active {
 				try? await Task.sleep(nanoseconds: 50_000_000)
 			}
-			_handleURL(url)
+			_handleURL(url, fromControl: true)
 		}
 	}
 
-	private func _handleURL(_ url: URL) {
+	/// `fromControl` is true only for Quill's own controls, never for a link from a website or another app.
+	private func _handleURL(_ url: URL, fromControl: Bool = false) {
 		// quill:// is the main link. feather:// keeps working for links made before the rename.
 		if let scheme = url.scheme?.lowercased(), scheme == "quill" || scheme == "feather" {
 			if url.host == "import-certificate" {
@@ -229,6 +230,8 @@ struct QuillApp: App {
 				return
 			}
 			if url.host == "paste" {
+				// Only for the control, not for links from elsewhere.
+				guard fromControl else { return }
 				// The person tapped the control on purpose, so reading the clipboard here is expected.
 				let strings = [UIPasteboard.general.url?.absoluteString, UIPasteboard.general.string].compactMap { $0 }
 				ClipboardImport.shared.paste(strings)
@@ -296,17 +299,26 @@ struct QuillApp: App {
 				)
 			}
 		} else {
-			if url.pathExtension == "ipa" || url.pathExtension == "tipa" {
-				if FileManager.default.isFileFromFileProvider(at: url) {
-					guard url.startAccessingSecurityScopedResource() else { return }
-				}
+			if ["ipa", "tipa"].contains(url.pathExtension.lowercased()) {
+				// A file opened in place can sit in the other app's folder, and reading it needs this.
+				// It isn't only File Provider files (iOS 27 does it for "Open in" too). False just
+				// means no access had to be granted.
+				let scoped = url.startAccessingSecurityScopedResource()
 				// "Sign with Quill": an IPA shared from Safari, Files or another app
 				// opens the signing screen as soon as it's imported.
 				let signAfter = UserDefaults.standard.object(forKey: "Quill.signAfterOpening") as? Bool ?? true
 				FR.handlePackageFile(url, onImported: { imported in
+					Task { @MainActor in AutoClean.recordImport(imported.uuid, from: url) }
 					guard signAfter else { return }
 					NotificationRouter.shared.signApp = AnyApp(base: imported)
-				}) { _ in }
+				}) { error in
+					if scoped { url.stopAccessingSecurityScopedResource() }
+					// iOS leaves its own copy behind in Documents/Inbox, which would pile up.
+					let inbox = URL.documentsDirectory.appendingPathComponent("Inbox").resolvingSymlinksInPath()
+					if error == nil, url.resolvingSymlinksInPath().deletingLastPathComponent().path == inbox.path {
+						try? FileManager.default.removeItem(at: url)
+					}
+				}
 
 				return
 			}

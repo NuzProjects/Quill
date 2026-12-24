@@ -33,6 +33,7 @@ struct TabbarView: View {
 	/// What the iPad sidebar has selected: one of the main tabs, or a source row under Sources.
 	enum SidebarItem: Hashable {
 		case tab(TabEnum)
+		case discover
 		case allSources
 		case source(String)
 		case github(String)
@@ -252,6 +253,11 @@ private extension TabbarView {
 				}
 
 				Section(String.localized("Sources")) {
+					if !navigator.tabs.contains(.discover) {
+						Label(String.localized("Discover"), systemImage: TabEnum.discover.icon)
+							.tag(SidebarItem.discover)
+					}
+
 					Label(String.localized("All Repositories"), systemImage: "globe.desk")
 						.tag(SidebarItem.allSources)
 
@@ -343,6 +349,10 @@ private extension TabbarView {
 		switch _sidebarExtra {
 		case .none, .tab:
 			return nil
+		case .discover:
+			return AnyView(NavigationStack {
+				DiscoverView()
+			})
 		case .allSources:
 			return AnyView(NavigationStack {
 				SourceAppsView(object: Array(_sources), titleOverride: .localized("All Repositories"), viewModel: sourcesViewModel)

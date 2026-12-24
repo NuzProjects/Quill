@@ -51,7 +51,9 @@ enum SourceSync {
 		for source in Storage.shared.getSources() {
 			guard let identifier = source.identifier, let url = source.sourceURL else { continue }
 			// Removed on another device since this one last synced: remove it here too.
-			if let marker = markers[identifier], let removedAt = marker.removedAt, let previousSync, removedAt > previousSync {
+			// One added here after the removal was added back on purpose.
+			if let marker = markers[identifier], let removedAt = marker.removedAt, let previousSync, removedAt > previousSync,
+			   removedAt > (source.date ?? .distantPast) {
 				Storage.shared.context.delete(source)
 				removedHere += 1
 				continue

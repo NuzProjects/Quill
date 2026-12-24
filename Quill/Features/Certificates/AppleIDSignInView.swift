@@ -107,6 +107,7 @@ struct AppleIDSignInView: View {
 		.sheet(isPresented: $_isFindingUDID) {
 			SafariRepresentableView(url: AppleIDAccount.udidProfileURL)
 				.ignoresSafeArea()
+				.onAppear { AppleIDAccount.expectDetectedUDID() }
 		}
 	}
 

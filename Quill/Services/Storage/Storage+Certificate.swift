@@ -30,7 +30,20 @@ extension Storage {
 		completion(nil)
 	}
 
+	/// The selected certificate is remembered by its place in the list, newest first.
+	var selectedCertificate: CertificatePair? {
+		getCertificate(for: UserDefaults.standard.integer(forKey: "feather.selectedCert"))
+	}
+
+	/// Puts the selection back on the same certificate after others were added or removed.
+	func reselect(_ certificate: CertificatePair?) {
+		guard let certificate, let index = getAllCertificates().firstIndex(where: { $0.objectID == certificate.objectID }) else { return }
+		UserDefaults.standard.set(index, forKey: "feather.selectedCert")
+	}
+
 	func deleteCertificate(for cert: CertificatePair) {
+		let selected = selectedCertificate
+		let keep = selected?.objectID == cert.objectID ? nil : selected
 		CertificateSync.forget(cert)
 		if let uuid = cert.uuid {
 			AppleIDAccount.forget(uuid: uuid)
@@ -40,6 +53,7 @@ extension Storage {
 		}
 		context.delete(cert)
 		saveContext()
+		if let keep { reselect(keep) } else { UserDefaults.standard.set(0, forKey: "feather.selectedCert") }
 	}
 
 	func getCertificate(for index: Int) -> CertificatePair? {

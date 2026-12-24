@@ -35,6 +35,7 @@ enum FeatherTransfer {
 		}
 		let defaults = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
 		var manifest: [String: Any] = ["format": "FeatherTransfer", "version": 1, "home": NSHomeDirectory(), "records": records, "preferences": defaults, "settingsOnly": !includeApps]
+		if let device = DeviceIdentity.marker { manifest["device"] = device }
 		let request = NSFetchRequest<NSManagedObject>(entityName: "CertificatePair")
 		request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
 		let certificates = try context.fetch(request)
@@ -138,7 +139,9 @@ enum FeatherTransfer {
 		}
 		for name in entities {
 			for object in try context.fetch(NSFetchRequest<NSManagedObject>(entityName: name)) {
-				existing[try key(name, object.dictionaryWithValues(forKeys: Array(object.entity.attributesByName.keys)))] = object
+				// A damaged item already here mustn't stop every restore.
+				guard let identity = try? key(name, object.dictionaryWithValues(forKeys: Array(object.entity.attributesByName.keys))) else { continue }
+				existing[identity] = object
 			}
 		}
 		for record in records {
@@ -198,7 +201,15 @@ enum FeatherTransfer {
 			for url in created.reversed() { try? FileManager.default.removeItem(at: url) }
 			throw error
 		}
-		for (name, value) in preferences { UserDefaults.standard.set(rebase(value, from: oldHome), forKey: name) }
+		// What's remembered about a device only applies to that device.
+		let sameDevice = (manifest["device"] as? String).map { $0 == DeviceIdentity.marker }
+		if sameDevice == false {
+			let pairing = destination.appendingPathComponent("pairingFile.plist")
+			for url in created where url.lastPathComponent == pairing.lastPathComponent { try? FileManager.default.removeItem(at: url) }
+		}
+		var skipped: Set<String> = ["AppleID.detectedUDID", "AppleID.stalePairingUDID", "AppleID.udidRequested", "Quill.device.markerSeen"]
+		if sameDevice != true { skipped.formUnion(["Quill.autoRefresh.installed", "Quill.autoRefresh.failed"]) }
+		for (name, value) in preferences where !skipped.contains(name) { UserDefaults.standard.set(rebase(value, from: oldHome), forKey: name) }
 		if let uuid = manifest["selectedCertificate"] as? String {
 			let request = NSFetchRequest<NSManagedObject>(entityName: "CertificatePair")
 			request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]

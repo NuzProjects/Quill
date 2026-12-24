@@ -35,6 +35,7 @@ struct CertificateOverviewDetailView: View {
 		}
 		.sheet(isPresented: $_isFindingUDID) {
 			SafariRepresentableView(url: AppleIDAccount.udidProfileURL)
+				.onAppear { AppleIDAccount.expectDetectedUDID() }
 		}
 		.onReceive(NotificationCenter.default.publisher(for: AppleIDAccount.detectedUDIDNotification)) { _ in
 			_isFindingUDID = false
