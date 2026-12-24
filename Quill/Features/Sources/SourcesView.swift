@@ -102,17 +102,17 @@ struct SourcesView: View {
 				if !_filteredSources.isEmpty {
 					Section {
 						NavigationLink {
-							SourceAppsView(object: Array(_sources), titleOverride: .localized("All Repositories"), viewModel: viewModel)
+							DiscoverView()
 						} label: {
 							HStack(spacing: 18) {
-								Image(systemName: "globe.desk.fill")
+								Image(systemName: TabEnum.discover.icon)
 									.font(.system(size: 28))
 									.foregroundStyle(.white)
 									.frame(width: 56, height: 56)
 									.background(Color(.systemGray), in: RoundedRectangle(cornerRadius: 56 * .appIconCornerRatio, style: .continuous))
 								NBTitleWithSubtitleView(
-									title: .localized("All Repositories"),
-									subtitle: .localized("See all apps from your sources")
+									title: .localized("Discover"),
+									subtitle: .localized("New, updated and every category")
 								)
 							}
 						}
