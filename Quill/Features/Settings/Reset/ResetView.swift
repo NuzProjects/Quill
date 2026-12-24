@@ -135,15 +135,20 @@ extension ResetView {
 }
 
 extension ResetView {
+	/// Empties the temporary folder. A big import left behind can be thousands of files, and this
+	/// runs at launch, so they're moved aside at once and deleted in the background.
 	static func clearWorkCache() {
 		let fileManager = FileManager.default
 		let tmpDirectory = fileManager.temporaryDirectory
+		guard let items = try? fileManager.contentsOfDirectory(at: tmpDirectory, includingPropertiesForKeys: nil), !items.isEmpty else { return }
 
-		if let files = try? fileManager.contentsOfDirectory(atPath: tmpDirectory.path()) {
-			for file in files {
-				try? fileManager.removeItem(atPath: tmpDirectory.appendingPathComponent(file).path())
-			}
+		let trash = tmpDirectory.appendingPathComponent("QuillTrash_\(UUID().uuidString)", isDirectory: true)
+		try? fileManager.createDirectory(at: trash, withIntermediateDirectories: true)
+		for item in items {
+			do { try fileManager.moveItem(at: item, to: trash.appendingPathComponent(item.lastPathComponent)) }
+			catch { try? fileManager.removeItem(at: item) }
 		}
+		DispatchQueue.global(qos: .utility).async { try? FileManager.default.removeItem(at: trash) }
 	}
 
 	static func clearNetworkCache() {
