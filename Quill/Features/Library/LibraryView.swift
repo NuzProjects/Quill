@@ -38,7 +38,7 @@ struct LibraryView: View {
 		case .name:
 			return filtered.sorted { ($0.name ?? "").localizedStandardCompare($1.name ?? "") == .orderedAscending }
 		case .size:
-			return filtered.sorted { Self._size(of: $0) > Self._size(of: $1) }
+			return filtered.sorted { _size(of: $0) > _size(of: $1) }
 		case .expiresSoonest:
 			return filtered.sorted {
 				switch (Self._expiration(of: $0), Self._expiration(of: $1)) {
@@ -51,14 +51,36 @@ struct LibraryView: View {
 	}
 
 	private static var _sizeCache: [String: Double] = [:]
+	/// Sizes for "Sort by Size", filled in the background since each one walks the whole app.
+	@State private var _sizes: [String: Double] = LibraryView._sizeCache
 
-	private static func _size(of app: AppInfoPresentable) -> Double {
-		guard let uuid = app.uuid else { return 0 }
-		if let cached = _sizeCache[uuid] { return cached }
-		guard let folder = Storage.shared.getUuidDirectory(for: app) else { return 0 }
-		let size = SigningProgress.megabytes(of: folder)
-		_sizeCache[uuid] = size
-		return size
+	private func _size(of app: AppInfoPresentable) -> Double {
+		app.uuid.flatMap { _sizes[$0] } ?? 0
+	}
+
+	private var _sizeTaskID: [String] {
+		guard _sort == .size else { return [] }
+		return _signedApps.compactMap(\.uuid) + _importedApps.compactMap(\.uuid)
+	}
+
+	private func _measureSizes() async {
+		guard _sort == .size else { return }
+		let apps = _signedApps.map { $0 as AppInfoPresentable } + _importedApps.map { $0 as AppInfoPresentable }
+		let missing = apps.compactMap { app -> (String, URL)? in
+			guard
+				let uuid = app.uuid,
+				Self._sizeCache[uuid] == nil,
+				let folder = Storage.shared.getUuidDirectory(for: app)
+			else { return nil }
+			return (uuid, folder)
+		}
+		if !missing.isEmpty {
+			let measured = await Task.detached(priority: .userInitiated) {
+				missing.reduce(into: [String: Double]()) { $0[$1.0] = SigningProgress.megabytes(of: $1.1) }
+			}.value
+			Self._sizeCache.merge(measured) { _, new in new }
+		}
+		withAnimation(.snappy) { _sizes = Self._sizeCache }
 	}
 
 	private static func _expiration(of app: AppInfoPresentable) -> Date? {
@@ -195,6 +217,7 @@ struct LibraryView: View {
 				}
 			}
 			.environment(\.editMode, $_editMode)
+			.task(id: _sizeTaskID) { await _measureSizes() }
 			.onDisappear {
 				_editMode = .inactive
 			}
@@ -283,8 +306,8 @@ struct LibraryView: View {
 }
 
 extension LibraryView {
-	private var _showsSigned: Bool {
-		!_filteredSignedApps.isEmpty && (_selectedScope == .all || _selectedScope == .signed)
+	private func _showsSigned(_ apps: [Signed]) -> Bool {
+		!apps.isEmpty && (_selectedScope == .all || _selectedScope == .signed)
 	}
 
 	private var _showsCertificateWarnings: Bool {
@@ -300,8 +323,8 @@ extension LibraryView {
 		}
 	}
 
-	private var _showsImported: Bool {
-		!_filteredImportedApps.isEmpty && (_selectedScope == .all || _selectedScope == .imported)
+	private func _showsImported(_ apps: [Imported]) -> Bool {
+		!apps.isEmpty && (_selectedScope == .all || _selectedScope == .imported)
 	}
 
 	private func _cell(_ app: AppInfoPresentable, grid: Bool) -> some View {
@@ -318,6 +341,9 @@ extension LibraryView {
 
 	@ViewBuilder
 	private func _listContent() -> some View {
+		// Filtered and sorted once here: rows read the count, so doing it per row made big libraries crawl.
+		let signed = _filteredSignedApps
+		let imported = _filteredImportedApps
 		NBListAdaptable {
 			if _showsCertificateWarnings {
 				CertificateWarnings { problem in
@@ -329,19 +355,19 @@ extension LibraryView {
 					}
 				}
 			}
-			if _showsSigned {
-				NBSection(.localized("Signed"), secondary: _filteredSignedApps.count.description) {
-					ForEach(Array(_filteredSignedApps.enumerated()), id: \.element.uuid) { index, app in
+			if _showsSigned(signed) {
+				NBSection(.localized("Signed"), secondary: signed.count.description) {
+					ForEach(Array(signed.enumerated()), id: \.element.uuid) { index, app in
 						_cell(app, grid: false)
-							.nbRowSeparators(index: index, count: _filteredSignedApps.count)
+							.nbRowSeparators(index: index, count: signed.count)
 					}
 				}
 			}
-			if _showsImported {
-				NBSection(.localized("Imported"), secondary: _filteredImportedApps.count.description) {
-					ForEach(Array(_filteredImportedApps.enumerated()), id: \.element.uuid) { index, app in
+			if _showsImported(imported) {
+				NBSection(.localized("Imported"), secondary: imported.count.description) {
+					ForEach(Array(imported.enumerated()), id: \.element.uuid) { index, app in
 						_cell(app, grid: false)
-							.nbRowSeparators(index: index, count: _filteredImportedApps.count)
+							.nbRowSeparators(index: index, count: imported.count)
 					}
 				}
 			}
@@ -351,21 +377,23 @@ extension LibraryView {
 	@ViewBuilder
 	private func _gridContent() -> some View {
 		let columns = [GridItem(.adaptive(minimum: 92, maximum: 120), spacing: 12, alignment: .top)]
+		let signed = _filteredSignedApps
+		let imported = _filteredImportedApps
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
 				if _showsCertificateWarnings {
 					CertificateWarnings { CertificateWarningCard(problem: $0) }
 				}
-				if _showsSigned {
-					_gridHeader(.localized("Signed"), count: _filteredSignedApps.count)
+				if _showsSigned(signed) {
+					_gridHeader(.localized("Signed"), count: signed.count)
 					LazyVGrid(columns: columns, spacing: 20) {
-						ForEach(_filteredSignedApps, id: \.uuid) { _cell($0, grid: true) }
+						ForEach(signed, id: \.uuid) { _cell($0, grid: true) }
 					}
 				}
-				if _showsImported {
-					_gridHeader(.localized("Imported"), count: _filteredImportedApps.count)
+				if _showsImported(imported) {
+					_gridHeader(.localized("Imported"), count: imported.count)
 					LazyVGrid(columns: columns, spacing: 20) {
-						ForEach(_filteredImportedApps, id: \.uuid) { _cell($0, grid: true) }
+						ForEach(imported, id: \.uuid) { _cell($0, grid: true) }
 					}
 				}
 			}

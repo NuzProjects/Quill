@@ -8,64 +8,78 @@ final class SourcesViewModel: ObservableObject {
 
 	private static let cacheFolder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Sources", isDirectory: true)
 
-	var isFinished = true
+	@Published private(set) var isFinished = true
 	@Published var sources: [AltSource: ASRepository] = [:]
 	private var _refreshedThisLaunch: Set<URL> = []
 
 	func fetchSources(_ sources: FetchedResults<AltSource>, refresh: Bool = false, batchSize: Int = 4) async {
-		guard isFinished else { return }
 		let sourcesArray = Array(sources)
+
+		guard await MainActor.run(body: { self.isFinished }) else { return }
 
 		await _showSaved(sourcesArray)
 
-		let refreshed = await MainActor.run { _refreshedThisLaunch }
-		if !refresh, sourcesArray.allSatisfy({ source in source.sourceURL.map { refreshed.contains($0) } ?? true }) { return }
-
-		isFinished = false
-		defer { isFinished = true }
-
-		await MainActor.run {
+		let entries = await MainActor.run { sourcesArray.map { (source: $0, url: $0.sourceURL) } }
+		let started: Bool = await MainActor.run {
+			guard isFinished else { return false }
+			if !refresh, entries.allSatisfy({ entry in entry.url.map { _refreshedThisLaunch.contains($0) } ?? true }) { return false }
+			isFinished = false
 			self.sources = self.sources.filter { sourcesArray.contains($0.key) }
+			return true
 		}
+		guard started else { return }
 
-		for startIndex in stride(from: 0, to: sourcesArray.count, by: batchSize) {
-			let batch = sourcesArray[startIndex..<min(startIndex + batchSize, sourcesArray.count)]
-
-			let batchResults = await withTaskGroup(of: (AltSource, ASRepository?).self, returning: [AltSource: ASRepository].self) { group in
-				for source in batch {
-					group.addTask {
-						guard let url = source.sourceURL else { return (source, nil) }
-						return (source, await Self._download(url))
+		// Each source shows as soon as it arrives, and a slow one doesn't hold up the rest.
+		await withTaskGroup(of: (Int, ASRepository?).self) { group in
+			var next = 0
+			func addNext() {
+				while next < entries.count {
+					let index = next
+					next += 1
+					guard let url = entries[index].url else { continue }
+					group.addTask { (index, await Self._download(url)) }
+					return
+				}
+			}
+			for _ in 0..<max(batchSize, 1) { addNext() }
+			for await (index, repository) in group {
+				if let repository {
+					await MainActor.run {
+						self.sources[entries[index].source] = repository
+						if let url = entries[index].url { _refreshedThisLaunch.insert(url) }
 					}
 				}
-				var results = [AltSource: ASRepository]()
-				for await (source, repository) in group {
-					if let repository { results[source] = repository }
-				}
-				return results
-			}
-
-			await MainActor.run {
-				for (source, repository) in batchResults {
-					self.sources[source] = repository
-					if let url = source.sourceURL { _refreshedThisLaunch.insert(url) }
-				}
+				addNext()
 			}
 		}
+
+		await MainActor.run { isFinished = true }
 	}
 
+	/// Shows the copies saved last time while fresh ones download, decoding them side by side.
 	private func _showSaved(_ sourcesArray: [AltSource]) async {
-		let missing = await MainActor.run { sourcesArray.filter { self.sources[$0] == nil } }
+		let missing = await MainActor.run {
+			sourcesArray.filter { self.sources[$0] == nil }.map { (source: $0, url: $0.sourceURL) }
+		}
 		guard !missing.isEmpty else { return }
-		let saved = missing.compactMap { source -> (AltSource, ASRepository)? in
-			guard let url = source.sourceURL, let repository = Self._savedRepository(url) else { return nil }
-			return (source, repository)
+		let saved = await withTaskGroup(of: (Int, ASRepository?).self, returning: [(Int, ASRepository)].self) { group in
+			for (index, entry) in missing.enumerated() {
+				guard let url = entry.url else { continue }
+				group.addTask { (index, Self._savedRepository(url)) }
+			}
+			var results: [(Int, ASRepository)] = []
+			for await (index, repository) in group {
+				if let repository { results.append((index, repository)) }
+			}
+			return results
 		}
 		guard !saved.isEmpty else { return }
 		await MainActor.run {
-			for (source, repository) in saved where self.sources[source] == nil {
-				self.sources[source] = repository
+			var updated = self.sources
+			for (index, repository) in saved where updated[missing[index].source] == nil {
+				updated[missing[index].source] = repository
 			}
+			self.sources = updated
 		}
 	}
 
