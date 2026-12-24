@@ -83,7 +83,8 @@ extension ResetView {
 		Section {
 			Button(.localized("Reset Sources"), systemImage: "xmark.circle") {
 				Self.resetAlert(
-					title: .localized("Reset Sources")
+					title: .localized("Reset Sources"),
+					message: UserDefaults.standard.bool(forKey: SourceSync.enabledKey) ? .localized("iCloud source sync will be turned off.") : ""
 				) {
 					Self.resetSources()
 				}
@@ -107,7 +108,8 @@ extension ResetView {
 
 			Button(.localized("Reset Certificates"), systemImage: "xmark.circle") {
 				Self.resetAlert(
-					title: .localized("Reset Certificates")
+					title: .localized("Reset Certificates"),
+					message: UserDefaults.standard.bool(forKey: CertificateSync.enabledKey) ? .localized("iCloud certificate sync will be turned off.") : ""
 				) {
 					Self.resetCertificates()
 				}
@@ -160,6 +162,8 @@ extension ResetView {
 	}
 
 	static func resetSources() {
+		// Otherwise the next sync would put them straight back.
+		UserDefaults.standard.set(false, forKey: SourceSync.enabledKey)
 		Storage.shared.clearContext(request: AltSource.fetchRequest())
 	}
 
@@ -179,6 +183,12 @@ extension ResetView {
 
 	static func resetCertificates(resetAll: Bool = false) {
 		if !resetAll { UserDefaults.standard.set(0, forKey: "feather.selectedCert") }
+		// Otherwise the next sync would put them straight back.
+		UserDefaults.standard.set(false, forKey: CertificateSync.enabledKey)
+		// Apple ID passwords and sessions are kept in the keychain, not with the files.
+		for uuid in Storage.shared.getAllCertificates().compactMap(\.uuid) {
+			AppleIDAccount.forget(uuid: uuid)
+		}
 		Storage.shared.clearContext(request: CertificatePair.fetchRequest())
 		try? FileManager.default.removeFileIfNeeded(at: FileManager.default.certificates)
 		Task { @MainActor in CertificateExpiry.refresh() }

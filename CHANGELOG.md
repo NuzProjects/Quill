@@ -26,6 +26,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - Restoring a backup from another device no longer brings over that device's UDID, pairing file or install records
 - Two downloads with the same file name no longer overwrite each other
 - Auto-Refresh asks about updating Quill after the other apps are done, so the Refresh button isn't ignored
+- Reset Certificates and Reset Sources no longer get undone by the next iCloud sync (that sync is turned off)
+- Resetting certificates now signs out of Apple ID too
+- Fixed crashes when viewing entitlements of a damaged app, exporting sources, or signing a malformed binary
 - Security hardening for links, the install pages and backup files
 
 ## [1.4.2](https://github.com/NuzProjects/Quill/releases/tag/v1.4.2) - 2026-12-23

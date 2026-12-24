@@ -172,8 +172,12 @@ class DownloadManager: NSObject, ObservableObject {
 extension DownloadManager: URLSessionDownloadDelegate {
 	func handlePachageFile(url: URL, dl: Download) throws {
 		FR.handlePackageFile(url, download: dl) { err in
-			// The import works on its own copy.
-			try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+			// The import works on its own copy. Only a download's own folder is removed:
+			// files picked in Files share theirs with the others picked alongside.
+			let folder = url.deletingLastPathComponent()
+			if folder.deletingLastPathComponent().lastPathComponent == "QuillDownloads" {
+				try? FileManager.default.removeItem(at: folder)
+			}
 			if err != nil {
 				let generator = UINotificationFeedbackGenerator()
 				generator.notificationOccurred(.error)

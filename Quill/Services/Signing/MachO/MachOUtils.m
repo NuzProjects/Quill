@@ -17,12 +17,14 @@ NSString *LCPatchMachOFixupARM64eSlice(const char *path) {
 		return [NSString stringWithFormat:@"Failed to map %s: %s", path, strerror(errno)];
 	}
 
-	uint32_t magic = *(uint32_t *)map;
+	uint32_t magic = s.st_size >= sizeof(struct fat_header) ? *(uint32_t *)map : 0;
 	if(magic == FAT_CIGAM) {
 		struct fat_header *header = (struct fat_header *)map;
 		struct fat_arch *arch = (struct fat_arch *)(map + sizeof(struct fat_header));
 		for(int i = 0; i < OSSwapInt32(header->nfat_arch); i++) {
-			if(OSSwapInt32(arch->cputype) == CPU_TYPE_ARM64 && OSSwapInt32(arch->cpusubtype) == CPU_SUBTYPE_ARM64E) {
+			if((size_t)((uint8_t *)(arch + 1) - (uint8_t *)map) > (size_t)s.st_size) break;
+			if(OSSwapInt32(arch->cputype) == CPU_TYPE_ARM64 && OSSwapInt32(arch->cpusubtype) == CPU_SUBTYPE_ARM64E
+			   && (uint64_t)OSSwapInt32(arch->offset) + sizeof(struct mach_header_64) <= (uint64_t)s.st_size) {
 				struct mach_header_64 *header = (struct mach_header_64 *)(map + OSSwapInt32(arch->offset));
 				header->cpusubtype |= CPU_SUBTYPE_LIB64;
 				arch->cpusubtype = htonl(header->cpusubtype);
@@ -59,6 +61,9 @@ static NSString *PatchMachOAtOffset(void *mapped, size_t fileSize, off_t offset,
 		}
 
 		if (cmd->cmd == LC_BUILD_VERSION) {
+			if ((size_t)((uint8_t *)cmd - (uint8_t *)mapped) + sizeof(struct build_version_command) > fileSize) {
+				return [NSString stringWithFormat:@"Slice %u: Load command exceeds file size", index];
+			}
 			struct build_version_command *bvc = (struct build_version_command *)cmd;
 			bvc->sdk = SDK_VERSION_26_0_0;
 			return [NSString stringWithFormat:@"Slice %u: Patched LC_BUILD_VERSION to SDK 26.0", index];
@@ -84,7 +89,7 @@ NSString *LCPatchMachOForSDK26(const char *path) {
 	}
 
 	NSMutableString *result = [NSMutableString string];
-	uint32_t magic = *(uint32_t *)map;
+	uint32_t magic = s.st_size >= sizeof(struct fat_header) ? *(uint32_t *)map : 0;
 
 	if (magic == FAT_MAGIC || magic == FAT_CIGAM) {
 		struct fat_header *fat = (struct fat_header *)map;
@@ -92,6 +97,7 @@ NSString *LCPatchMachOForSDK26(const char *path) {
 		struct fat_arch *archs = (struct fat_arch *)((uint8_t *)map + sizeof(struct fat_header));
 
 		for (uint32_t i = 0; i < nfat; i++) {
+			if (sizeof(struct fat_header) + (uint64_t)(i + 1) * sizeof(struct fat_arch) > (uint64_t)s.st_size) break;
 			uint32_t offset = OSSwapBigToHostInt32(archs[i].offset);
 			NSString *sliceResult = PatchMachOAtOffset(map, s.st_size, offset, i);
 			[result appendFormat:@"%@\n", sliceResult];
