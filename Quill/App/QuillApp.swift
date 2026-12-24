@@ -211,8 +211,12 @@ struct QuillApp: App {
 				NotificationRouter.shared.importIPA = true
 				return
 			}
-			if url.host == "updates" {
-				NotificationRouter.shared.openUpdates = true
+			if url.host == "app-updates" {
+				NotificationRouter.shared.openLibrary = true
+				Task {
+					await SourceUpdateChecker.check(force: true)
+					await GitHubReleases.shared.check(force: true)
+				}
 				return
 			}
 			if url.host == "paste" {

@@ -36,15 +36,15 @@ struct ImportIPAControl: ControlWidget {
 }
 
 @available(iOS 18.0, *)
-struct UpdatesControl: ControlWidget {
+struct AppUpdatesControl: ControlWidget {
 	var body: some ControlWidgetConfiguration {
-		StaticControlConfiguration(kind: "QuillUpdatesControl") {
-			ControlWidgetButton(action: OpenQuillLinkIntent("quill://updates")) {
-				Label("Quill Updates", systemImage: "arrow.down.app")
+		StaticControlConfiguration(kind: "QuillAppUpdatesControl") {
+			ControlWidgetButton(action: OpenQuillLinkIntent("quill://app-updates")) {
+				Label("App Updates", systemImage: "arrow.down.circle")
 			}
 		}
-		.displayName("Quill Updates")
-		.description("Check for a new version of Quill.")
+		.displayName("App Updates")
+		.description("Check your Library apps for updates.")
 	}
 }
 

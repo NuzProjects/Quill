@@ -7,7 +7,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## Unreleased
 
 ### New
-- Quill Updates control for Control Center, the Lock Screen and the Action button (iOS 18)
+- App Updates control for Control Center, the Lock Screen and the Action button: opens your Library and checks your apps for updates (iOS 18)
 - Built-in JIT (Settings → Built-in JIT): turn on JIT for emulators and other apps signed with an Apple ID or development certificate, without StikDebug. Needs a pairing file and LocalDevVPN; on iOS 26 and later the app has to support it
 
 ### Fixes
