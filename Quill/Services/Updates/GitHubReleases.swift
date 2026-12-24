@@ -81,6 +81,11 @@ final class GitHubReleases: ObservableObject {
 			} catch { failed = true; lastError = error.localizedDescription }
 		}
 		if !failed { lastCheck = Date() }
+		let names = apps.compactMap { app -> (String, String)? in
+			guard let uuid = app.uuid, updates[uuid] != nil else { return nil }
+			return (uuid, app.name ?? "An app")
+		}
+		WeeklySummary.recordGitHubUpdates(Dictionary(names) { first, _ in first })
 		return !failed && !Task.isCancelled
 	}
 	private func notify(app: AppInfoPresentable, update: GitHubTracking, id: String) async -> Bool {
@@ -155,6 +160,7 @@ final class GitHubReleases: ObservableObject {
 				let success = await shared.check(force: true)
 				await SourceUpdateChecker.check()
 				await Storage.shared.checkAllRevocationsInBackground()
+				WeeklySummary.schedule()
 				task.setTaskCompleted(success: success)
 			}
 			task.expirationHandler = { work.cancel() }

@@ -172,6 +172,12 @@ class DownloadManager: NSObject, ObservableObject {
 extension DownloadManager: URLSessionDownloadDelegate {
 	func handlePachageFile(url: URL, dl: Download) throws {
 		FR.handlePackageFile(url, download: dl) { err in
+			// The import works on its own copy. Only a download's own folder is removed:
+			// files picked in Files share theirs with the others picked alongside.
+			let folder = url.deletingLastPathComponent()
+			if folder.deletingLastPathComponent().lastPathComponent == "QuillDownloads" {
+				try? FileManager.default.removeItem(at: folder)
+			}
 			if err != nil {
 				let generator = UINotificationFeedbackGenerator()
 				generator.notificationOccurred(.error)
@@ -216,13 +222,14 @@ extension DownloadManager: URLSessionDownloadDelegate {
 		}
 
 		let tempDirectory = FileManager.default.temporaryDirectory
-		let customTempDir = tempDirectory.appendingPathComponent("QuillDownloads", isDirectory: true)
+		// A folder per download: two files often share a name like "app.ipa".
+		let customTempDir = tempDirectory.appendingPathComponent("QuillDownloads/" + UUID().uuidString, isDirectory: true)
 
 		do {
 			try FileManager.default.createDirectoryIfNeeded(at: customTempDir)
 
 			let suggestedFileName = downloadTask.response?.suggestedFilename ?? download.fileName
-			let destinationURL = customTempDir.appendingPathComponent(suggestedFileName)
+			let destinationURL = customTempDir.appendingPathComponent((suggestedFileName as NSString).lastPathComponent)
 
 			try FileManager.default.removeFileIfNeeded(at: destinationURL)
 			try FileManager.default.moveItem(at: location, to: destinationURL)
