@@ -16,12 +16,13 @@ enum SpotlightIndexer {
 		let apps = GitHubReleases.shared.allApps()
 		var current: [String: String] = [:]
 		var items: [CSSearchableItem] = []
+		let indexed = _indexed
 
 		for app in apps {
 			guard let uuid = app.uuid else { continue }
 			let signature = [app.name, app.version, app.identifier, app.isSigned ? "s" : "i"].map { $0 ?? "" }.joined(separator: "|")
 			current[uuid] = signature
-			if _indexed[uuid] == signature { continue }
+			if indexed[uuid] == signature { continue }
 
 			let attributes = CSSearchableItemAttributeSet(contentType: .application)
 			attributes.title = app.name ?? "App"
@@ -33,7 +34,7 @@ enum SpotlightIndexer {
 			items.append(CSSearchableItem(uniqueIdentifier: uuid, domainIdentifier: domain, attributeSet: attributes))
 		}
 
-		let removed = Set(_indexed.keys).subtracting(current.keys)
+		let removed = Set(indexed.keys).subtracting(current.keys)
 		let index = CSSearchableIndex.default()
 		if !items.isEmpty { index.indexSearchableItems(items) }
 		if !removed.isEmpty {
