@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import IDeviceSwift
 import Vapor
 
 /// Packs a Library app into an IPA and hands it to LiveContainer. LiveContainer can't read
