@@ -7,6 +7,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## Unreleased
 
 ### New
+- App Data (Settings → Advanced): back up and restore the saves and files of your installed apps, and move them to a new phone. Apps signed with an Apple ID or development certificate back up documents and settings; other apps only if signed with iTunes File Sharing on. Needs a pairing file and LocalDevVPN
 - Weekly Summary (Settings → Notifications, off by default): one notification on Sunday mornings with what's expiring, which apps have updates and how your certificates are doing
 - App Updates control for Control Center, the Lock Screen and the Action button: opens your Library and checks your apps for updates (iOS 18)
 - Open in LiveContainer: long-press an app in the Library to send it to LiveContainer, which runs it without installing it. LiveContainer must be installed, and needs a development certificate
