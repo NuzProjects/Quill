@@ -13,6 +13,7 @@ struct SettingsView: View {
 	@AppStorage("Feather.compressionLevel") private var _compressionLevel: Int = ZipCompression.DefaultCompression.rawValue
 	@AppStorage("Feather.useShareSheetForArchiving") private var _useShareSheet: Bool = false
 	@AppStorage("Quill.signAfterOpening") private var _signAfterOpening: Bool = true
+	@AppStorage(AutoClean.enabledKey) private var _deleteOriginal = false
 	@AppStorage(WeeklySummary.enabledKey) private var _weeklySummary = false
 	@AppStorage(RefreshStore.enabledKey) private var _autoRefresh = false
 	@State private var _currentIcon: String? = UIApplication.shared.alternateIconName
@@ -120,11 +121,12 @@ struct SettingsView: View {
 						_row(.localized("Auto-Refresh"), systemImage: "arrow.clockwise", value: _autoRefresh ? .localized("On") : .localized("Off"))
 					}
 					Toggle(.localized("Sign Right After Opening"), systemImage: "signature", isOn: $_signAfterOpening)
+					Toggle(.localized("Delete Original After Installing"), systemImage: "trash", isOn: $_deleteOriginal)
 					NavigationLink(destination: JITView()) {
 						Label(.localized("Built-in JIT"), systemImage: "bolt")
 					}
 				} footer: {
-					Text(.localized("When you share an IPA to Quill from Safari, Files or another app, the signing screen opens as soon as it's imported."))
+					Text(.localized("When you share an IPA to Quill from Safari, Files or another app, the signing screen opens as soon as it's imported.") + "\n\n" + .localized("Delete Original After Installing removes the imported IPA once its signed app is installed. The signed copy stays in your Library."))
 				}
 
 				NBSection(.localized("Export")) {

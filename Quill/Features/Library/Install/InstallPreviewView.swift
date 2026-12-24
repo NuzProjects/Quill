@@ -46,6 +46,7 @@ struct InstallPreviewView: View {
 			default: break
 			}
 			_explainFailure(newStatus)
+			if !isSharing, case .completed(.success) = newStatus { AutoClean.installed(app) }
 			// Remembered for auto-refresh. Installing Quill closes it before it can report success.
 			if !isSharing {
 				switch newStatus {
