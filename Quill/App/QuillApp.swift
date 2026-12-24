@@ -47,6 +47,7 @@ struct QuillApp: App {
 			.onChange(of: scenePhase) { phase in
 				if phase == .background {
 					WidgetDataWriter.shared.refresh()
+					WeeklySummary.schedule()
 				}
 				if phase == .active {
 					Task { await GitHubReleases.shared.check(); GitHubReleases.schedule() }
