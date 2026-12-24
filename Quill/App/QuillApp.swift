@@ -271,6 +271,7 @@ struct QuillApp: App {
 				// opens the signing screen as soon as it's imported.
 				let signAfter = UserDefaults.standard.object(forKey: "Quill.signAfterOpening") as? Bool ?? true
 				FR.handlePackageFile(url, onImported: { imported in
+					Task { @MainActor in AutoClean.recordImport(imported.uuid, from: url) }
 					guard signAfter else { return }
 					NotificationRouter.shared.signApp = AnyApp(base: imported)
 				}) { _ in }

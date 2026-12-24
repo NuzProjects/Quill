@@ -92,6 +92,7 @@ enum FR {
 					}
 					SigningProgress.shared.finish(job, success: true)
 					DevLog.shared.log(.info, "Signed \(app.name ?? "app") \(app.version ?? "")", category: "Signing")
+					AutoClean.recordSigned(signed.uuid, from: app)
 					onSigned?(signed)
 					completion(nil)
 				}

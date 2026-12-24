@@ -46,6 +46,7 @@ struct InstallPreviewView: View {
 			default: break
 			}
 			_explainFailure(newStatus)
+			if !isSharing, case .completed(.success) = newStatus { AutoClean.installed(app) }
 			if _installationMethod == 0 {
 				if case .ready = newStatus {
 					if _serverMethod == 0 {
