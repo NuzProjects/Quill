@@ -5,23 +5,51 @@
   let worker = null, resultURL = null, resultBlob = null, busy = false;
   let quillMode = false, quillFile = null, canInstall = false, meta = null, profileID = "";
   const isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  // iOS greys out .p12 and .mobileprovision files when an input lists accepted types.
-  if (isiOS) document.querySelectorAll('input[type="file"]').forEach((input) => input.removeAttribute("accept"));
+  // iOS can only filter types it knows. It knows .p12; listing .ipa or .mobileprovision can grey
+  // out the right file, so those two pickers allow everything and choose() turns wrong files away.
+  if (isiOS) ["ipa", "prov"].forEach((id) => $(id).removeAttribute("accept"));
+  const wanted = { ipa: "an .ipa file", p12: "a .p12 file", prov: "a .mobileprovision file" };
+
+  // A renamed file has the right name and the wrong contents.
+  async function looksRight(kind, file) {
+    const start = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (kind === "ipa") return start[0] === 0x50 && start[1] === 0x4b;
+    if (kind === "p12") return start[0] === 0x30;
+    return (await file.text()).includes("<plist");
+  }
 
   const size = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
   const count = (n) => `${n} ${n === 1 ? "device" : "devices"}`;
   const status = (text, error) => { $("status").textContent = text; $("status").classList.toggle("error", !!error); };
 
-  function choose(kind, files) {
-    const list = [...files].filter((f) => extensions[kind].test(f.name));
+  function reject(kind, message) {
+    picked[kind] = [];
+    const row = document.querySelector(`[data-for="${kind}"]`);
+    row.classList.remove("filled");
+    row.querySelector("small").textContent = message;
+    row.querySelector("small").classList.add("warn");
+    row.querySelector(".pick-btn").textContent = "Choose";
+    if (kind === "prov") { $("profile-info").textContent = ""; profileID = ""; }
+    reset();
+  }
+
+  // dropped: files dragged onto the form go to whichever row they fit, so others are ignored.
+  async function choose(kind, files, dropped) {
+    const all = [...files];
+    if (!all.length) return;
+    const list = all.filter((f) => extensions[kind].test(f.name));
     if (!list.length) {
-      if (files.length === 1) status(`${files[0].name} is not the right kind of file for this.`, true);
+      if (!dropped) reject(kind, `${all[0].name} is not ${wanted[kind]}.`);
       return;
+    }
+    for (const file of list) {
+      if (!(await looksRight(kind, file))) return reject(kind, `${file.name} is damaged or not really ${wanted[kind]}.`);
     }
     picked[kind] = kind === "prov" ? list : list.slice(0, 1);
     const drop = document.querySelector(`[data-for="${kind}"]`);
     drop.querySelector(".pick-btn").textContent = "Change";
     drop.classList.add("filled");
+    drop.querySelector("small").classList.remove("warn");
     drop.querySelector("small").textContent = picked[kind].length > 1
       ? `${picked[kind].length} profiles`
       : `${picked[kind][0].name} (${size(picked[kind][0].size)})`;
@@ -33,7 +61,7 @@
     $("result").hidden = true;
     const ready = (quillMode || picked.ipa.length) && picked.p12.length && picked.prov.length;
     $("sign").disabled = !ready || busy;
-    if (!busy) status(ready ? "Ready to sign." : quillMode ? "Add your certificate and profile." : "Add all three files to start.");
+    if (!busy) status(ready ? "" : quillMode ? "Add your certificate and profile." : "Add all three files to start.");
   }
 
   // A provisioning profile is a signed wrapper around a plain XML property list.
@@ -73,7 +101,10 @@
   }
 
   for (const kind of Object.keys(picked)) {
-    $(kind).addEventListener("change", (e) => choose(kind, e.target.files));
+    $(kind).addEventListener("change", (e) => {
+      choose(kind, [...e.target.files]);
+      e.target.value = ""; // so picking the same file again is noticed
+    });
   }
 
   // Files can be dropped anywhere on the form; each goes to the row it fits.
@@ -83,7 +114,8 @@
   form.addEventListener("drop", (e) => {
     e.preventDefault();
     form.classList.remove("over");
-    for (const kind of Object.keys(picked)) choose(kind, e.dataTransfer.files);
+    const files = [...e.dataTransfer.files];
+    for (const kind of Object.keys(picked)) choose(kind, files, true);
   });
 
   function setMode(quill) {
@@ -106,6 +138,30 @@
   }
   $("mode-app").addEventListener("click", () => setMode(false));
   $("mode-quill").addEventListener("click", () => setMode(true));
+
+  // More options slides open and closed.
+  const more = document.querySelector(".more");
+  const body = more.querySelector(".body");
+  let slide = null;
+  more.querySelector("summary").addEventListener("click", (e) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    e.preventDefault();
+    const opening = !more.open || more.classList.contains("closing");
+    const from = more.open ? body.getBoundingClientRect().height : 0;
+    if (slide) slide.cancel();
+    more.open = true;
+    more.classList.toggle("closing", !opening);
+    const to = opening ? body.scrollHeight : 0;
+    slide = body.animate(
+      [{ height: `${from}px`, opacity: from ? 1 : 0 }, { height: `${to}px`, opacity: to ? 1 : 0 }],
+      { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+    slide.onfinish = () => {
+      if (!opening) more.open = false;
+      more.classList.remove("closing");
+      slide = null;
+    };
+  });
 
   // Installing needs the server's storage; without it the page offers the download only.
   fetch("/signer-install?check").then((r) => { canInstall = r.status === 204; if (quillMode) setMode(true); }).catch(() => {});

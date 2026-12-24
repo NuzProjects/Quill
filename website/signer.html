@@ -275,7 +275,10 @@ summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weig
 .more summary::-webkit-details-marker { display: none; }
 .more summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.25s var(--ease); }
 .more[open] summary::after { transform: translateY(2px) rotate(225deg); }
-.more > div:last-child { padding-bottom: 16px; }
+.more.closing summary::after { transform: translateY(-2px) rotate(45deg); }
+.more .body { overflow: hidden; }
+.more .checks { padding-bottom: 16px; }
+.row small.warn { color: #b3261e; }
 .grid { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
 .checks { display: grid; gap: 12px; margin-top: 16px; font-size: 15px; }
 .checks label { display: flex; gap: 10px; align-items: center; cursor: pointer; }
@@ -328,7 +331,7 @@ summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weig
     <div class="group">
       <div class="row filled" id="quill-row" hidden><span class="icon"><img src="/assets/icon.png" alt=""></span><span class="text"><b>Quill</b><small>Latest release, added for you</small></span></div>
       <label class="row" data-for="ipa"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg></span><span class="text"><b>App</b><small>An .ipa file</small></span><span class="pick-btn">Choose</span><input type="file" id="ipa" accept=".ipa"></label>
-      <label class="row" data-for="p12"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg></span><span class="text"><b>Certificate</b><small>A .p12 file</small></span><span class="pick-btn">Choose</span><input type="file" id="p12" accept=".p12,.pfx"></label>
+      <label class="row" data-for="p12"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg></span><span class="text"><b>Certificate</b><small>A .p12 file</small></span><span class="pick-btn">Choose</span><input type="file" id="p12" accept=".p12,.pfx,application/x-pkcs12"></label>
       <label class="row" data-for="prov"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9 15l2 2 4-4"/></svg></span><span class="text"><b>Profile</b><small>A .mobileprovision file</small></span><span class="pick-btn">Choose</span><input type="file" id="prov" accept=".mobileprovision" multiple></label>
       <label class="field">Certificate password<input type="password" id="password" autocomplete="off" placeholder="Empty if there is none"></label>
     </div>
@@ -336,6 +339,7 @@ summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weig
 
     <details class="more">
       <summary>More options</summary>
+      <div class="body">
       <div class="grid">
         <label class="field">App name<input type="text" id="name" placeholder="Keep original"></label>
         <label class="field">Bundle ID<input type="text" id="bundleId" placeholder="Keep original" autocapitalize="off" spellcheck="false"></label>
@@ -346,6 +350,7 @@ summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weig
         <label><input type="checkbox" id="removeExtensions">Remove app extensions</label>
         <label><input type="checkbox" id="removeWatch">Remove Watch app</label>
         <label><input type="checkbox" id="removeDeviceLimit">Remove supported device limit</label>
+      </div>
       </div>
     </details>
 
