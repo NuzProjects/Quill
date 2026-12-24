@@ -68,7 +68,7 @@ struct SettingsView: View {
 							}
 						}
 					}
-					NavigationLink(destination: CertificatesView().navigationBarTitleDisplayMode(.inline)) {
+					NavigationLink(destination: CertificatesView()) {
 						Label(.localized("All Certificates"), systemImage: "checkmark.seal")
 					}
 					NavigationLink(destination: CertificateSyncView()) {

@@ -13,9 +13,7 @@ public struct NBList<Content>: View where Content: View {
 
 	public init(
 		_ title: String,
-		// NBList pages are pushed pages. On iOS 27, a large title on a pushed page vanishes as soon as
-		// swipe back starts when the app is built with an iOS 26 SDK, so default to inline.
-		displayMode: NavigationBarItem.TitleDisplayMode = .inline,
+		displayMode: NavigationBarItem.TitleDisplayMode = .automatic,
 		type: NBListType = .form,
 		@ViewBuilder content: () -> Content
 	) {
