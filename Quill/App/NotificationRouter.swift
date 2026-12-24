@@ -26,7 +26,7 @@ final class NotificationRouter: ObservableObject {
 		} else if let uuid = userInfo["certificateUUID"] as? String,
 		   let match = Storage.shared.getAllCertificates().first(where: { $0.uuid == uuid }) {
 			certificate = match
-		} else if userInfo["appUUID"] != nil || userInfo["sourceUpdate"] != nil {
+		} else if userInfo["appUUID"] != nil || userInfo["sourceUpdate"] != nil || userInfo["weeklySummary"] != nil {
 			openLibrary = true
 		}
 	}

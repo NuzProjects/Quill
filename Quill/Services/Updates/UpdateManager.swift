@@ -37,6 +37,7 @@ final class UpdateManager: ObservableObject {
 	/// Clears an update once it's been downloaded, so the badge doesn't linger until the next check.
 	func markHandled(_ uuid: String) {
 		updates.removeValue(forKey: uuid)
+		WeeklySummary.markHandled(uuid)
 	}
 
 	func checkForUpdates(
@@ -53,6 +54,7 @@ final class UpdateManager: ObservableObject {
 
 		let repositories = await _fetchRepositories(from: sources)
 		updates = _findUpdates(repositories: repositories, localApps: localApps)
+		WeeklySummary.recordSourceUpdates(updates.mapValues(\.appName))
 	}
 
 	private func _fetchRepositories(from sources: [AltSource]) async -> [(AltSource, ASRepository)] {

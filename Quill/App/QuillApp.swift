@@ -57,6 +57,7 @@ struct QuillApp: App {
 			.onChange(of: scenePhase) { phase in
 				if phase == .background {
 					WidgetDataWriter.shared.refresh()
+					WeeklySummary.schedule()
 					AutoRefresher.shared.scheduleReminders()
 					AutoRefresher.schedule()
 				}

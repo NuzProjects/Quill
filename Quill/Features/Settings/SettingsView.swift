@@ -13,6 +13,7 @@ struct SettingsView: View {
 	@AppStorage("Feather.compressionLevel") private var _compressionLevel: Int = ZipCompression.DefaultCompression.rawValue
 	@AppStorage("Feather.useShareSheetForArchiving") private var _useShareSheet: Bool = false
 	@AppStorage("Quill.signAfterOpening") private var _signAfterOpening: Bool = true
+	@AppStorage(WeeklySummary.enabledKey) private var _weeklySummary = false
 	@AppStorage(RefreshStore.enabledKey) private var _autoRefresh = false
 	@State private var _currentIcon: String? = UIApplication.shared.alternateIconName
 	@ObservedObject private var _updater = QuillUpdater.shared
@@ -77,6 +78,12 @@ struct SettingsView: View {
 					}
 				} footer: {
 					Text(.localized("Add and manage certificates used for signing applications and sync them with iCloud. Quill notifies you 3 days and 1 day before the certificate in use expires, and checks for revocation in the background."))
+				}
+
+				NBSection(.localized("Notifications")) {
+					Toggle(.localized("Weekly Summary"), systemImage: "bell", isOn: $_weeklySummary)
+				} footer: {
+					Text(.localized("One notification on Sunday mornings with what's expiring, which apps have updates and how your certificates are doing."))
 				}
 
 				NBSection(.localized("Appearance")) {
@@ -169,6 +176,15 @@ struct SettingsView: View {
 				_widgetsNeedReinstall = ExtensionHealth.state == .needsReinstall
 			}
 			.onChange(of: _certificates.count) { _ in _repairSelectedCertificate() }
+			.onChange(of: _weeklySummary) { isOn in
+				Task {
+					guard isOn else { return WeeklySummary.schedule() }
+					if await !WeeklySummary.enable() {
+						_weeklySummary = false
+						UIAlertController.showAlertWithOk(title: .localized("Notifications Are Off"), message: .localized("Allow notifications for Quill in the Settings app, then turn this on again."))
+					}
+				}
+			}
 			.onChange(of: _storedSelectedCert) { _ in CertificateExpiry.refresh() }
 			.navigationDestination(isPresented: $_updater.openUpdatesPage) { UpdatesView() }
 			.sheet(isPresented: $_isGetCertificatePresenting) {

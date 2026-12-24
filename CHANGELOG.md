@@ -7,6 +7,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## Unreleased
 
 ### New
+- Weekly Summary (Settings → Notifications, off by default): one notification on Sunday mornings with what's expiring, which apps have updates and how your certificates are doing
 - App Updates control for Control Center, the Lock Screen and the Action button: opens your Library and checks your apps for updates (iOS 18)
 - Open in LiveContainer: long-press an app in the Library to send it to LiveContainer, which runs it without installing it. LiveContainer must be installed, and needs a development certificate
 - Install on Another Device: hold a signed app in the Library to show a QR code that a friend's iPhone or your iPad can scan to install it over the same Wi-Fi. Nothing is uploaded, and the certificate has to cover that device
