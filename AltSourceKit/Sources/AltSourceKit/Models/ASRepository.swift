@@ -512,6 +512,22 @@ public struct DateParsed: Codable, Equatable, Hashable, Comparable, Sendable {
 		}
 	}()
 
+	private static let dayFormatter: DateFormatter = {
+		let formatter = DateFormatter()
+		formatter.dateFormat = "yyyy-MM-dd"
+		formatter.locale = Locale(identifier: "en_US_POSIX")
+		formatter.timeZone = TimeZone(secondsFromGMT: 0)
+		return formatter
+	}()
+
+	private static func isPlainDay(_ string: String) -> Bool {
+		let bytes = string.utf8
+		guard bytes.count == 10 else { return false }
+		return bytes.enumerated().allSatisfy { index, byte in
+			index == 4 || index == 7 ? byte == UInt8(ascii: "-") : (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
+		}
+	}
+
 	public init(from decoder: Decoder) throws {
 		let container = try decoder.singleValueContainer()
 
@@ -533,6 +549,13 @@ public struct DateParsed: Codable, Equatable, Hashable, Comparable, Sendable {
 
 		let dateString = try container.decode(String.self).trimmingCharacters(in: .whitespacesAndNewlines)
 		self.rawDate = .string(dateString)
+
+		// Most sources write plain days. Trying every other format first costs real time
+		// across thousands of versions.
+		if Self.isPlainDay(dateString), let date = Self.dayFormatter.date(from: dateString) {
+			self.date = date
+			return
+		}
 
 		for formatter in Self.isoFormatters {
 			if let date = formatter.date(from: dateString) {

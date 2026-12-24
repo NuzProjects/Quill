@@ -55,7 +55,9 @@ final class AppFileHandler: NSObject, @unchecked Sendable {
 		let download = self._download
 
 		try await withCheckedThrowingContinuation { continuation in
-			DispatchQueue.global(qos: .utility).async {
+			DispatchQueue.global(qos: .userInitiated).async {
+				// The library reports every file, which floods the main thread on big apps.
+				var throttle = ProgressThrottle()
 				do {
 					try Zip.unzipFile(
 						self._ipa,
@@ -63,6 +65,7 @@ final class AppFileHandler: NSObject, @unchecked Sendable {
 						overwrite: true,
 						password: nil,
 						progress: { progress in
+							guard throttle.shouldReport(progress) else { return }
 							Task { @MainActor in ImportProgress.shared.update(self.progressID, fraction: 0.1 + progress * 0.7) }
 							if let download = download {
 								DispatchQueue.main.async {
