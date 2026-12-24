@@ -1,18 +1,22 @@
-## Update 1.4.2
+## Update 1.4.3 Beta 1
 
 **New:**
-* Import from a Seller: open your certificate order page inside Quill, download your files, and Quill adds the certificate. KravaSign and DxSign are listed, and you can type any other seller's address
-* The Library warns when a certificate is revoked, expired or about to expire, and re-signs the affected apps in one tap
-* An arrow beside Get on a source app page lists older versions, and Version History has a Get button on each one
-* Apple ID certificates show how many of your 10 weekly App IDs are used, and Get Info shows when the next one frees up
-* The first time an install fails, a short checklist covers VPN, certificate and Developer Mode. It only shows once
-* Shake your iPhone after deleting apps in the Library to bring them back
-* Share Quill in Settings sends a link to the website
+* Discover: every app from your sources on one page, with categories and a search that forgives typos
+* Tweak Store: add tweak sources, keep your tweaks saved and inject one in a tap
+* My iPhone, at the top of the Library: the sideloaded apps actually installed, when each expires, and unused profile cleanup
+* App Data (Settings → Advanced): back up and restore your installed apps' saves and files
+* Auto-Refresh re-signs and reinstalls apps before they expire
+* Built-in JIT, with no need for StikDebug
+* Install on Another Device with a QR code over the same Wi-Fi
+* Open in LiveContainer from the Library
+* Weekly Summary notification and an App Updates control for Control Center
+* Delete Original After Installing (Settings → Installation, off by default)
 
 **Changed:**
-* Icons now match Apple's usual outline style, and Share IPA, Export, Copy and Open use Apple's standard symbols
-* Signing warns when Remove Provisioning is on, which usually makes iOS refuse the app with an integrity error
-* Import Both Files at Once is gone from New Certificate. Import the certificate and provisioning files one at a time
+* Faster launch, and large sources and big IPAs are quicker to open and import
 
 **Fixes:**
-* The What's New screen stays left-aligned when its text is short
+* Control Center, Lock Screen and Action button controls open the right place
+* "Open in" and "Share to Quill" import apps again on iOS 27
+* Apple ID sign-in retries another helper when busy, and only offers to revoke certificates when Apple refuses a new one
+* Fixes for imports, certificate selection, source sync, backup restore and several crashes
