@@ -104,7 +104,7 @@ jobs:
           path: |
             ${{ runner.temp }}/Quill
             ~/Library/Caches/org.swift.swiftpm
-          key: quill-xcode26.3-v2-${{ runner.arch }}-${{ hashFiles('Quill.xcworkspace/xcshareddata/swiftpm/Package.resolved', '.gitmodules') }}
+          key: quill-xcode26.3-v2-${{ runner.arch }}-${{ hashFiles('Quill.xcworkspace/xcshareddata/swiftpm/Package.resolved', '.gitmodules', 'scripts/use-jit-idevice.sh') }}
           restore-keys: quill-xcode26.3-v2-${{ hashFiles('Quill.xcworkspace/xcshareddata/swiftpm/Package.resolved', '.gitmodules') }}
       - name: Drop cached modules built against an older SDK
         run: rm -rf "$RUNNER_TEMP/Quill/ModuleCache.noindex" "$RUNNER_TEMP/Quill/SDKStatCaches.noindex" "$RUNNER_TEMP/Quill/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules"

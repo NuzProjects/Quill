@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- Built-in JIT (Settings → Built-in JIT): turn on JIT for emulators and other apps signed with an Apple ID or development certificate, without StikDebug. Needs a pairing file and LocalDevVPN; on iOS 26 and later the app has to support it
+
 ### Fixes
 - Apple ID sign-in that keeps failing with "busy" (HTTP 503) now tries another sign-in helper server
 - Apple ID sign-in only offers to revoke your certificates when Apple refuses a new one, not after a connection problem

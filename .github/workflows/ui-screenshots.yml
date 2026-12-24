@@ -35,6 +35,8 @@ jobs:
           persist-credentials: false
       - name: Apply Zsign patches
         run: for patch in patches/zsign-*.patch; do git -C Zsign apply "../$patch"; done
+      - name: Fetch idevice for JIT
+        run: ./scripts/use-jit-idevice.sh
       - name: Select Xcode
         run: |
           # Prefer Xcode 26.3; otherwise the newest Xcode 26 on this image.
