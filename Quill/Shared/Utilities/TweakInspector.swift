@@ -294,7 +294,8 @@ private struct MachO {
 			guard count > 0, count < 32, 8 + count * entry <= bytes.count else { return nil }
 			offsets = (0..<count).map { index in
 				let base = 8 + index * entry
-				return is64 ? Int(MachO.be64(bytes, base + 8)) : Int(MachO.be32(bytes, base + 8))
+				// An offset too big for the file is skipped, not converted: that would crash.
+				return is64 ? Int(min(MachO.be64(bytes, base + 8), UInt64(bytes.count))) : Int(MachO.be32(bytes, base + 8))
 			}
 		}
 

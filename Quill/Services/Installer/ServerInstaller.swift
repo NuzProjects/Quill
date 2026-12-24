@@ -96,8 +96,8 @@ class ServerInstaller: Identifiable, ObservableObject {
 				headers.add(name: .contentType, value: "text/html; charset=utf-8")
 				let page = DeviceShare.page(appName: self.app.name ?? "App", installLink: self.iTunesLinkExternal)
 				return Response(status: .ok, headers: headers, body: .init(string: page))
-			// Not while sharing: anyone on the Wi-Fi could guess it, while the other page needs the QR code.
-			case "/install" where !self.forAnotherDevice:
+			// The path holds this install's ID, so others on the Wi-Fi can't ask for it.
+			case self.pageEndpoint.path where !self.forAnotherDevice:
 				var headers = HTTPHeaders()
 				headers.add(name: .contentType, value: "text/html")
 				return Response(status: .ok, headers: headers, body: .init(string: self.html))
