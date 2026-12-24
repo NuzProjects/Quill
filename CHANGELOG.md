@@ -10,6 +10,8 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - Open in LiveContainer: long-press an app in the Library to send it to LiveContainer, which runs it without installing it. LiveContainer must be installed, and needs a development certificate
 - Install on Another Device: hold a signed app in the Library to show a QR code that a friend's iPhone or your iPad can scan to install it over the same Wi-Fi. Nothing is uploaded, and the certificate has to cover that device
 - Built-in JIT (Settings → Built-in JIT): turn on JIT for emulators and other apps signed with an Apple ID or development certificate, without StikDebug. Needs a pairing file and LocalDevVPN; on iOS 26 and later the app has to support it
+- Auto-Refresh (Settings, Installation) re-signs and reinstalls apps before they expire. With the idevice method and LocalDevVPN connected it needs no tap; with the Server method Quill reminds you and refreshes when you open it
+- A Refresh Expiring Apps action for Shortcuts, to run as a daily automation
 
 ### Fixes
 - Apple ID sign-in that keeps failing with "busy" (HTTP 503) now tries another sign-in helper server

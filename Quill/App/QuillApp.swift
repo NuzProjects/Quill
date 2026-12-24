@@ -44,9 +44,16 @@ struct QuillApp: App {
 			.task { await CertificateSync.sync() }
 			.task { await SourceSync.sync() }
 			.task { await RemoteConfig.shared.refresh(force: true) }
+			.task {
+				// Give the first screen and the tunnel a moment before refreshing.
+				try? await Task.sleep(nanoseconds: 3_000_000_000)
+				await AutoRefresher.shared.refresh(.opened)
+			}
 			.onChange(of: scenePhase) { phase in
 				if phase == .background {
 					WidgetDataWriter.shared.refresh()
+					AutoRefresher.shared.scheduleReminders()
+					AutoRefresher.schedule()
 				}
 				if phase == .active {
 					Task { await GitHubReleases.shared.check(); GitHubReleases.schedule() }
@@ -57,6 +64,7 @@ struct QuillApp: App {
 					if let link = ShareInbox.take() { RemoteIPAInstaller.confirmAndStart(link) }
 					Task { await RemoteConfig.shared.refresh() }
 					ClipboardImport.check()
+					Task { await AutoRefresher.shared.refresh(.opened) }
 				}
 			}
 			.onReceive(NotificationCenter.default.publisher(for: DeviceIdentity.changedNotification)) { _ in
@@ -309,6 +317,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 		DevLog.shared.start()
 		_configureNavigationBar()
 		GitHubReleases.register()
+		AutoRefresher.register()
 		UNUserNotificationCenter.current().delegate = self
 		_createPipeline()
 		_createDocumentsDirectories()
