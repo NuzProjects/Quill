@@ -24,6 +24,11 @@ struct QuillApp: App {
 					.environment(\.managedObjectContext, storage.context)
 					.disclosureGroupStyle(QuillDisclosureStyle())
 					.onOpenURL(perform: _handleURL)
+					.onReceive(ControlLinks.shared.$pending) { url in
+						guard let url else { return }
+						ControlLinks.shared.pending = nil
+						_openControlLink(url)
+					}
 					.onContinueUserActivity(CSSearchableItemActionType) { activity in
 						if let app = SpotlightIndexer.app(for: activity) {
 							NotificationRouter.shared.openApp = AnyApp(base: app)
@@ -128,6 +133,17 @@ struct QuillApp: App {
 		}
 	}
 
+	/// A control can run before Quill is on screen, where pickers don't open and the
+	/// clipboard can't be read, so wait until it's active.
+	private func _openControlLink(_ url: URL) {
+		Task { @MainActor in
+			for _ in 0..<100 where UIApplication.shared.applicationState != .active {
+				try? await Task.sleep(nanoseconds: 50_000_000)
+			}
+			_handleURL(url)
+		}
+	}
+
 	private func _handleURL(_ url: URL) {
 		// quill:// is the main link. feather:// keeps working for links made before the rename.
 		if let scheme = url.scheme?.lowercased(), scheme == "quill" || scheme == "feather" {
@@ -201,6 +217,14 @@ struct QuillApp: App {
 			// Control Center, Lock Screen and Action button controls
 			if url.host == "import" {
 				NotificationRouter.shared.importIPA = true
+				return
+			}
+			if url.host == "app-updates" {
+				NotificationRouter.shared.openLibrary = true
+				Task {
+					await SourceUpdateChecker.check(force: true)
+					await GitHubReleases.shared.check(force: true)
+				}
 				return
 			}
 			if url.host == "paste" {

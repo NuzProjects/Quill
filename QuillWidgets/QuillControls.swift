@@ -3,12 +3,15 @@ import WidgetKit
 import AppIntents
 
 // Control Center, Lock Screen and Action button controls (iOS 18 and later).
-// Each control opens Quill at the right place through its quill:// link.
+// Each control opens Quill and hands it a quill:// link saying where to go.
 
+// Keep the name and parameter in step with the app's copy (OpenQuillLinkIntent.swift),
+// which is the one that runs: openAppWhenRun hands the intent to Quill.
 @available(iOS 18.0, *)
 struct OpenQuillLinkIntent: AppIntent {
 	static var title: LocalizedStringResource = "Open Quill"
 	static var isDiscoverable = false
+	static var openAppWhenRun = true
 
 	@Parameter(title: "Link")
 	var link: String
@@ -16,10 +19,7 @@ struct OpenQuillLinkIntent: AppIntent {
 	init() {}
 	init(_ link: String) { self.link = link }
 
-	func perform() async throws -> some IntentResult & OpensIntent {
-		guard let url = URL(string: link) else { throw $link.needsValueError() }
-		return .result(opensIntent: OpenURLIntent(url))
-	}
+	func perform() async throws -> some IntentResult { .result() }
 }
 
 @available(iOS 18.0, *)
@@ -32,6 +32,19 @@ struct ImportIPAControl: ControlWidget {
 		}
 		.displayName("Import IPA")
 		.description("Pick an IPA from Files and add it to your Library.")
+	}
+}
+
+@available(iOS 18.0, *)
+struct AppUpdatesControl: ControlWidget {
+	var body: some ControlWidgetConfiguration {
+		StaticControlConfiguration(kind: "QuillAppUpdatesControl") {
+			ControlWidgetButton(action: OpenQuillLinkIntent("quill://app-updates")) {
+				Label("App Updates", systemImage: "arrow.down.circle")
+			}
+		}
+		.displayName("App Updates")
+		.description("Check your Library apps for updates.")
 	}
 }
 
