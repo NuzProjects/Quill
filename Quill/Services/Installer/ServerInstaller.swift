@@ -13,13 +13,16 @@ class ServerInstaller: Identifiable, ObservableObject {
 	private(set) var port = Int.random(in: 4000...8000)
 	private var _needsShutdown = false
 
+	/// Serves the app over Wi-Fi to a second device instead of installing it here.
+	let forAnotherDevice: Bool
 	var packageUrl: URL?
 	var app: AppInfoPresentable
 	@ObservedObject var viewModel: InstallerStatusViewModel
 	private var _server: Application?
 	private(set) var startError: Error?
 
-	init(app: AppInfoPresentable, viewModel: InstallerStatusViewModel) {
+	init(app: AppInfoPresentable, viewModel: InstallerStatusViewModel, forAnotherDevice: Bool = false) {
+		self.forAnotherDevice = forAnotherDevice
 		self.app = app
 		self.viewModel = viewModel
 		var lastError: Error = ServerStartError.unavailable
@@ -88,7 +91,13 @@ class ServerInstaller: Identifiable, ObservableObject {
 						self._failed(error, size: size)
 					}
 				}
-			case "/install":
+			case sharePath where self.forAnotherDevice:
+				var headers = HTTPHeaders()
+				headers.add(name: .contentType, value: "text/html; charset=utf-8")
+				let page = DeviceShare.page(appName: self.app.name ?? "App", installLink: self.iTunesLinkExternal)
+				return Response(status: .ok, headers: headers, body: .init(string: page))
+			// Not while sharing: anyone on the Wi-Fi could guess it, while the other page needs the QR code.
+			case "/install" where !self.forAnotherDevice:
 				var headers = HTTPHeaders()
 				headers.add(name: .contentType, value: "text/html")
 				return Response(status: .ok, headers: headers, body: .init(string: self.html))
@@ -151,11 +160,15 @@ class ServerInstaller: Identifiable, ObservableObject {
 		}
 	}
 
+	var sharePath: String { "/\(id.uuidString)" }
+
+	/// Sharing always uses plain HTTP on the Wi-Fi address, whatever the installation settings say.
 	func getServerMethod() -> Int {
-		UserDefaults.standard.object(forKey: "Feather.serverMethod") as? Int ?? 1
+		if forAnotherDevice { return 1 }
+		return UserDefaults.standard.object(forKey: "Feather.serverMethod") as? Int ?? 1
 	}
 
 	func getIPFix() -> Bool {
-		UserDefaults.standard.bool(forKey: "Feather.ipFix")
+		!forAnotherDevice && UserDefaults.standard.bool(forKey: "Feather.ipFix")
 	}
 }

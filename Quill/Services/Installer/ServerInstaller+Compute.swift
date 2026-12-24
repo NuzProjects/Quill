@@ -32,6 +32,15 @@ extension ServerInstaller {
 		return comps.url!
 	}
 
+	var shareEndpoint: URL {
+		var comps = URLComponents()
+		comps.scheme = "http"
+		comps.host = sni()
+		comps.path = sharePath
+		comps.port = port
+		return comps.url!
+	}
+
 	private var _bundleID: String { app.identifier ?? "unknown" }
 	private var _bundleVersion: String { app.version ?? "1.0" }
 	private var _title: String { app.name ?? "App" }

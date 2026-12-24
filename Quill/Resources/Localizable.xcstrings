@@ -49261,7 +49261,12 @@
           }
         }
       }
-    }
+    },
+    "Open in LiveContainer" : {},
+    "Preparing app for LiveContainer" : {},
+    "LiveContainer Isn't Installed" : {},
+    "Install LiveContainer first, then try again. You can get it from:" : {},
+    "Quill couldn't pass the app to LiveContainer. Close and reopen Quill, then try again." : {}
   },
   "version" : "1.0"
 }

@@ -43,6 +43,8 @@ struct AnyApp: Identifiable {
 	/// With `archive`, always show the share sheet (AirDrop, Messages, Save to Files)
 	/// instead of following the "Show Sheet when Exporting" setting.
 	var share: Bool = false
+	/// Show a QR code that installs the app on a second device.
+	var otherDevice: Bool = false
 	var replacementUUID: String? = nil
 	var preferredIdentifier: String? = nil
 
