@@ -101,6 +101,12 @@ final class SigningHandler: NSObject {
 			try await _locateMachosAndChangeToSDK26(for: movedAppPath)
 		}
 
+		let tweaks = TweakFiles.resolve(_options.injectionFiles)
+		if let name = tweaks.missing.first {
+			throw SigningFileHandlerError.tweakMissing(name)
+		}
+		_options.injectionFiles = tweaks.found
+
 		if _options.experiment_replaceSubstrateWithEllekit {
 			try await _inject(for: movedAppPath, with: _options)
 		} else {
@@ -166,6 +172,9 @@ final class SigningHandler: NSObject {
 			do { try Storage.shared.context.save() }
 			catch { Storage.shared.context.rollback(); throw error }
 			GitHubReleases.shared.copy(from: _app.uuid, to: _uuid)
+			// Keep the tweaks, so an update can have them too.
+			_options.injectionFiles = _options.injectionFiles.map { (try? TweakFiles.save($0))?.url ?? $0 }
+			TweakFiles.remember(_options.injectionFiles, for: bundle.bundleIdentifier, inputWasSigned: _app.isSigned)
 			SigningHistory.shared.record(_options, for: _uuid)
 		}
 	}
@@ -578,6 +587,7 @@ enum SigningFileHandlerError: Error, LocalizedError {
 	case certificateExpired(Date)
 	case certificateRevoked
 	case certificateFilesMissing
+	case tweakMissing(String)
 
 	var errorDescription: String? {
 		switch self {
@@ -588,6 +598,7 @@ enum SigningFileHandlerError: Error, LocalizedError {
 		case .signFailed: "Signing didn't finish. This usually means the certificate's password is wrong or the provisioning profile doesn't belong to the certificate. Try importing the certificate again."
 		case .certificateExpired(let date): "This certificate expired on \(date.formatted(date: .abbreviated, time: .omitted)). Add a new certificate in Settings → Certificates."
 		case .certificateRevoked: "Apple revoked this certificate, so apps signed with it won't open. Add a new certificate in Settings → Certificates."
+		case .tweakMissing(let name): "The tweak \(name) is no longer saved on this device. Remove it under Tweaks and try again."
 		case .certificateFilesMissing: "This certificate's files are missing. Delete it and import it again in Settings → Certificates."
 		}
 	}

@@ -52,6 +52,11 @@ enum UpdateResigner {
 		options.appIdentifier = plan.oldIdentifier
 		options.appVersion = nil
 		options.signingOption = .default
+		// The tweaks this app had, in their newest saved versions.
+		let remembered = TweakFiles.remembered(for: plan.oldIdentifier)
+		let tweaks = TweakFiles.resolve(remembered?.found ?? options.injectionFiles)
+		options.injectionFiles = tweaks.found
+		let lost = (remembered?.deleted ?? 0) + tweaks.missing.count
 		// Keep the icon and name the person picked for this app.
 		if let name = CustomAppLook.name(for: imported.identifier) { options.appName = name }
 		let icon = CustomAppLook.icon(for: imported.identifier)
@@ -67,6 +72,12 @@ enum UpdateResigner {
 		if let oldUUID = plan.oldUUID, oldUUID != signed.uuid,
 		   let old = GitHubReleases.shared.allApps().first(where: { $0.uuid == oldUUID }) {
 			Storage.shared.deleteApp(for: old)
+		}
+		if lost > 0 {
+			UIAlertController.showAlertWithOk(
+				title: .localized("Updated Without Some Tweaks"),
+				message: String(format: .localized("%ld of this app's tweaks are no longer saved, so the update doesn't have them."), lost)
+			)
 		}
 		NotificationCenter.default.post(name: .init("Quill.installApp"), object: signed)
 		return signed
