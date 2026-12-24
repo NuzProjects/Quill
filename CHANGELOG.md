@@ -7,6 +7,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## Unreleased
 
 ### New
+- Discover: one page for the apps in all your sources, with New, Recently Updated and categories, and a search that looks through names, developers, bundle IDs and descriptions and forgives a typo. Open it from Sources, or add it as its own tab in Settings, Navigator
 - My iPhone (switch at the top of the Library): see the sideloaded apps actually installed, when each one really expires, delete them, and remove provisioning profiles nothing uses. Needs a pairing file, LocalDevVPN and iOS 17.4 or later
 - App Data (Settings → Advanced): back up and restore the saves and files of your installed apps, and move them to a new phone. Apps signed with an Apple ID or development certificate back up documents and settings; other apps only if signed with iTunes File Sharing on. Needs a pairing file and LocalDevVPN
 - Weekly Summary (Settings → Notifications, off by default): one notification on Sunday mornings with what's expiring, which apps have updates and how your certificates are doing
