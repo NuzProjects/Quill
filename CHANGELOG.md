@@ -7,6 +7,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## Unreleased
 
 ### New
+- Built-in JIT (Settings → Built-in JIT): turn on JIT for emulators and other apps signed with an Apple ID or development certificate, without StikDebug. Needs a pairing file and LocalDevVPN; on iOS 26 and later the app has to support it
 - Auto-Refresh (Settings, Installation) re-signs and reinstalls apps before they expire. With the idevice method and LocalDevVPN connected it needs no tap; with the Server method Quill reminds you and refreshes when you open it
 - A Refresh Expiring Apps action for Shortcuts, to run as a daily automation
 
