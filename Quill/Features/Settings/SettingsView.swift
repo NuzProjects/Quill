@@ -102,6 +102,9 @@ struct SettingsView: View {
 					NavigationLink(destination: DefaultSigningOptionsView()) {
 						Label(.localized("Default Signing Options"), systemImage: "slider.horizontal.3")
 					}
+					NavigationLink(destination: TweakStoreView()) {
+						Label(.localized("Tweaks"), systemImage: "puzzlepiece.extension")
+					}
 					NavigationLink(destination: DisplayNameRulesView()) {
 						Label(.localized("Display Names"), systemImage: "character.cursor.ibeam")
 					}

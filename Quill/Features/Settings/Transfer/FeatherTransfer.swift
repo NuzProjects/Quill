@@ -60,6 +60,12 @@ enum FeatherTransfer {
 						try FileManager.default.createDirectory(at: looksTarget, withIntermediateDirectories: true)
 						_ = try TransferFiles.merge(from: looks, to: looksTarget)
 					}
+					let tweaks = documents.appendingPathComponent("Quill/Tweaks")
+					if FileManager.default.fileExists(atPath: tweaks.path) {
+						let tweaksTarget = folder.appendingPathComponent("Documents/Quill/Tweaks")
+						try FileManager.default.createDirectory(at: tweaksTarget, withIntermediateDirectories: true)
+						_ = try TransferFiles.merge(from: tweaks, to: tweaksTarget)
+					}
 				}
 				return folder
 			} catch { try? FileManager.default.removeItem(at: folder); throw error }

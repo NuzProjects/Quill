@@ -20,6 +20,7 @@ struct SigningView: View {
 	@State private var _editText = ""
 	@State private var _extensionCount: Int?
 	@State private var _modifyExpanded = false
+	@State private var _tweaksLoaded = false
 
 	enum EditableField: String, Identifiable {
 		case name, identifier, version
@@ -54,8 +55,11 @@ struct SigningView: View {
 	var app: AppInfoPresentable
 	var replacementUUID: String?
 	var preferredIdentifier: String?
+	/// Tweaks chosen before this screen opened.
+	var tweaks: [URL]
 
-	init(app: AppInfoPresentable, replacementUUID: String? = nil, preferredIdentifier: String? = nil) {
+	init(app: AppInfoPresentable, replacementUUID: String? = nil, preferredIdentifier: String? = nil, tweaks: [URL] = []) {
+		self.tweaks = tweaks
 		self.replacementUUID = replacementUUID
 		self.preferredIdentifier = preferredIdentifier
 		self.app = app
@@ -131,6 +135,8 @@ struct SigningView: View {
 					_temporaryOptions = OptionsManager.shared.options
 					appIcon = nil
 				_applyReplacement()
+					_tweaksLoaded = false
+					_loadTweaks()
 				}
 			}
 			.sheet(isPresented: $_isAltPickerPresenting) { SigningAlternativeIconView(app: app, appIcon: $appIcon, isModifing: .constant(true)) }
@@ -191,6 +197,7 @@ struct SigningView: View {
 				}
 			}
 			_applyReplacement()
+			_loadTweaks()
 		}
 	}
 }
@@ -359,6 +366,18 @@ extension SigningView {
 		NBSection(.localized("Advanced")) {
 			_extensionsCell()
 
+			NavigationLink {
+				SigningTweaksView(
+					options: $_temporaryOptions,
+					app: app,
+					findings: $_tweakFindings
+				)
+			} label: {
+				LabeledContent(.localized("Tweaks")) {
+					Text(_temporaryOptions.injectionFiles.isEmpty ? String.localized("None") : "\(_temporaryOptions.injectionFiles.count)")
+				}
+			}
+
 			// A hand-made disclosure row: the system one always draws its arrow in the accent color.
 			Button {
 				withAnimation(.snappy) { _modifyExpanded.toggle() }
@@ -395,14 +414,6 @@ extension SigningView {
 					NavigationLink(.localized("Entitlements") + " (BETA)") {
 						SigningEntitlementsView(
 							bindingValue: $_temporaryOptions.appEntitlementsFile
-						)
-					}
-
-					NavigationLink(.localized("Tweaks")) {
-						SigningTweaksView(
-							options: $_temporaryOptions,
-							app: app,
-							findings: $_tweakFindings
 						)
 					}
 				}
@@ -492,6 +503,19 @@ extension SigningView {
 }
 
 extension SigningView {
+	/// Chooses the tweaks this app had last time, plus any picked in the tweak store.
+	private func _loadTweaks() {
+		guard !_tweaksLoaded else { return }
+		_tweaksLoaded = true
+		var files = TweakFiles.resolve(_temporaryOptions.injectionFiles).found
+		// A signed copy already has its tweaks inside.
+		let remembered = app.isSigned ? [] : TweakFiles.remembered(for: preferredIdentifier ?? app.identifier)?.found ?? []
+		for file in remembered + tweaks where !files.contains(where: { $0.path == file.path }) {
+			files.append(file)
+		}
+		_temporaryOptions.injectionFiles = files
+	}
+
 	private func _applyReplacement() {
 		guard let preferredIdentifier else { return }
 		_temporaryOptions.appIdentifier = preferredIdentifier

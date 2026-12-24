@@ -7,6 +7,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## Unreleased
 
 ### New
+- Tweak Store (Sources tab, or Settings, Signing): add Cydia, Sileo or GitHub tweak sources, keep your tweaks saved, and inject one into an app in a tap. When an app updates, its tweaks are added again
 - Weekly Summary (Settings → Notifications, off by default): one notification on Sunday mornings with what's expiring, which apps have updates and how your certificates are doing
 - App Updates control for Control Center, the Lock Screen and the Action button: opens your Library and checks your apps for updates (iOS 18)
 - Open in LiveContainer: long-press an app in the Library to send it to LiveContainer, which runs it without installing it. LiveContainer must be installed, and needs a development certificate

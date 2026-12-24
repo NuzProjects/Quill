@@ -3,6 +3,7 @@ import NimbleViews
 
 struct SigningTweaksView: View {
 	@State private var _isAddingPresenting = false
+	@State private var _saved: [SavedTweak] = []
 
 	@Binding var options: Options
 	/// The app being signed, so tweaks can be checked against it.
@@ -41,21 +42,32 @@ struct SigningTweaksView: View {
 			}
 
 			NBSection(.localized("Tweaks")) {
-				if !options.injectionFiles.isEmpty {
-					ForEach(options.injectionFiles, id: \.absoluteString) { tweak in
-						_file(tweak: tweak)
-					}
-				} else {
+				ForEach(_saved) { tweak in
+					_file(tweak: tweak.url, name: tweak.name)
+				}
+				ForEach(options.injectionFiles.filter { file in !_saved.contains { $0.url.path == file.path } }, id: \.absoluteString) { file in
+					_file(tweak: file, name: file.lastPathComponent)
+				}
+				if _saved.isEmpty && options.injectionFiles.isEmpty {
 					Text(verbatim: .localized("No files chosen."))
 						.font(.footnote)
 						.foregroundColor(.disabled())
 				}
 			} footer: {
-				if !options.injectionFiles.isEmpty {
-					Text(.localized("Each tweak is checked for the right architecture, iOS version and libraries before it's injected."))
+				if !_saved.isEmpty || !options.injectionFiles.isEmpty {
+					Text(.localized("Tap a tweak to add or remove it. Each one is checked for the right architecture, iOS version and libraries before it's injected."))
+				}
+			}
+
+			Section {
+				NavigationLink {
+					TweakStoreView()
+				} label: {
+					Label(.localized("Get More Tweaks"), systemImage: "bag")
 				}
 			}
 		}
+		.onAppear { _saved = TweakFiles.all() }
 		.task(id: options.injectionFiles) {
 			let files = options.injectionFiles
 			guard !files.isEmpty else { return }
@@ -83,10 +95,17 @@ struct SigningTweaksView: View {
 					guard !urls.isEmpty else { return }
 
 					for url in urls {
-						FileManager.default.moveAndStore(url, with: "QuillTweak") { url in
-							options.injectionFiles.append(url)
+						// Picked files are saved, so they're still there when the app is updated.
+						do {
+							let file = try TweakFiles.save(url).url
+							if !options.injectionFiles.contains(where: { $0.path == file.path }) {
+								options.injectionFiles.append(file)
+							}
+						} catch {
+							UIAlertController.showAlertWithOk(title: .localized("Couldn't Save That Tweak"), message: error.localizedDescription)
 						}
 					}
+					_saved = TweakFiles.all()
 				}
 			)
 			.ignoresSafeArea()
@@ -97,32 +116,27 @@ struct SigningTweaksView: View {
 
 extension SigningTweaksView {
 	@ViewBuilder
-	private func _file(tweak: URL) -> some View {
-		VStack(alignment: .leading, spacing: 6) {
-			Label(tweak.lastPathComponent, systemImage: tweak.pathExtension.lowercased() == "deb" ? "shippingbox" : "puzzlepiece.extension")
-				.lineLimit(2)
-			_status(for: tweak)
-		}
-		.frame(maxWidth: .infinity, alignment: .leading)
-		.swipeActions(edge: .trailing, allowsFullSwipe: true) {
-			_fileActions(tweak: tweak)
-		}
-		.contextMenu {
-			_fileActions(tweak: tweak)
-		}
-	}
-
-	@ViewBuilder
-	private func _fileActions(tweak: URL) -> some View {
-		Button(role: .destructive) {
-			FileManager.default.deleteStored(tweak) { url in
-				if let index = options.injectionFiles.firstIndex(where: { $0 == url }) {
-					options.injectionFiles.remove(at: index)
+	private func _file(tweak: URL, name: String) -> some View {
+		let isOn = options.injectionFiles.contains { $0.path == tweak.path }
+		Button {
+			if isOn { options.injectionFiles.removeAll { $0.path == tweak.path } }
+			else { options.injectionFiles.append(tweak) }
+		} label: {
+			HStack(alignment: .top, spacing: 12) {
+				Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+					.foregroundStyle(isOn ? Color.accentColor : Color.secondary)
+				VStack(alignment: .leading, spacing: 6) {
+					Text(name)
+						.foregroundStyle(.primary)
+						.lineLimit(2)
+					if isOn { _status(for: tweak) }
 				}
 			}
-		} label: {
-			Label(.localized("Delete"), systemImage: "trash")
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.contentShape(Rectangle())
 		}
+		.buttonStyle(.plain)
+		.accessibilityAddTraits(isOn ? .isSelected : [])
 	}
 
 	@ViewBuilder
