@@ -60,8 +60,10 @@ struct DataTransferView: View {
 		.sheet(item: $picker) { kind in
 			TransferPicker(kind: kind, exportFolder: exportFolder) { url in
 				picker = nil
-				if kind == .export, let exportFolder, exportFolder.pathExtension == BackupCrypto.fileExtension {
-					try? FileManager.default.removeItem(at: exportFolder.deletingLastPathComponent())
+				if kind == .export, let exportFolder {
+					// Both kinds hold certificates, so neither stays in the temporary folder.
+					let isEncrypted = exportFolder.pathExtension == BackupCrypto.fileExtension
+					try? FileManager.default.removeItem(at: isEncrypted ? exportFolder.deletingLastPathComponent() : exportFolder)
 				}
 				guard kind == .import, let url else { return }
 				if BackupCrypto.isEncryptedBackup(url) || url.pathExtension == BackupCrypto.fileExtension {

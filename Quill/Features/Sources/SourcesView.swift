@@ -65,13 +65,16 @@ struct SourcesView: View {
 
 	private var _matchingApps: [_AppMatch] {
 		guard !_searchText.isEmpty else { return [] }
-		let matches = _sources.flatMap { source -> [_AppMatch] in
-			guard let repository = viewModel.sources[source] else { return [] }
-			return repository.apps
-				.filter { $0.currentName.localizedCaseInsensitiveContains(_searchText) }
-				.map { _AppMatch(source: source, repository: repository, app: $0) }
+		var matches: [_AppMatch] = []
+		for source in _sources {
+			guard let repository = viewModel.sources[source] else { continue }
+			for app in repository.apps where app.currentName.localizedCaseInsensitiveContains(_searchText) {
+				matches.append(_AppMatch(source: source, repository: repository, app: app))
+				// Stop at what's shown, so typing stays quick with very large sources.
+				if matches.count == 50 { return matches }
+			}
 		}
-		return Array(matches.prefix(50))
+		return matches
 	}
 
 	@FetchRequest(
@@ -81,25 +84,29 @@ struct SourcesView: View {
 	) private var _sources: FetchedResults<AltSource>
 
 	var body: some View {
-		NBNavigationView(.localized("Sources")) {
+		// Worked out once per redraw: rows read the counts.
+		let repositories = _filteredRepositories
+		let sources = _filteredSources
+		let matches = _matchingApps
+		return NBNavigationView(.localized("Sources")) {
 			NBListAdaptable {
-				if !_filteredRepositories.isEmpty {
+				if !repositories.isEmpty {
 					NBSection(
 						"GitHub",
-						secondary: _filteredRepositories.count.description
+						secondary: repositories.count.description
 					) {
-						ForEach(Array(_filteredRepositories.enumerated()), id: \.element.id) { index, repository in
+						ForEach(Array(repositories.enumerated()), id: \.element.id) { index, repository in
 							NavigationLink {
 								GitHubImportView(repository: repository)
 							} label: {
 								GitHubSourceCellView(repository: repository)
 							}
 							.buttonStyle(.plain)
-							.nbRowSeparators(index: index, count: _filteredRepositories.count)
+							.nbRowSeparators(index: index, count: repositories.count)
 						}
 					}
 				}
-				if !_filteredSources.isEmpty {
+				if !sources.isEmpty {
 					Section {
 						NavigationLink {
 							SourceAppsView(object: Array(_sources), titleOverride: .localized("All Repositories"), viewModel: viewModel)
@@ -122,9 +129,9 @@ struct SourcesView: View {
 
 					NBSection(
 						.localized("Repositories"),
-						secondary: _filteredSources.count.description
+						secondary: sources.count.description
 					) {
-						ForEach(Array(_filteredSources.enumerated()), id: \.element.objectID) { index, source in
+						ForEach(Array(sources.enumerated()), id: \.element.objectID) { index, source in
 							Group {
 								if _isEditing {
 									Button {
@@ -147,14 +154,14 @@ struct SourcesView: View {
 								}
 							}
 							.buttonStyle(.plain)
-							.nbRowSeparators(index: index, count: _filteredSources.count)
+							.nbRowSeparators(index: index, count: sources.count)
 						}
 					}
 				}
 
-				if !_matchingApps.isEmpty {
-					NBSection("Apps", secondary: _matchingApps.count.description) {
-						ForEach(Array(_matchingApps.enumerated()), id: \.element.id) { index, match in
+				if !matches.isEmpty {
+					NBSection("Apps", secondary: matches.count.description) {
+						ForEach(Array(matches.enumerated()), id: \.element.id) { index, match in
 							NavigationLink {
 								SourceAppsDetailView(sourceURL: match.source.sourceURL, source: match.repository, app: match.app)
 							} label: {
@@ -165,14 +172,14 @@ struct SourcesView: View {
 								)
 							}
 							.buttonStyle(.plain)
-							.nbRowSeparators(index: index, count: _matchingApps.count)
+							.nbRowSeparators(index: index, count: matches.count)
 						}
 					}
 				}
 			}
 			.searchable(text: $_searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sources and apps")
 			.overlay {
-				if _filteredSources.isEmpty && _matchingApps.isEmpty && _filteredRepositories.isEmpty {
+				if sources.isEmpty && matches.isEmpty && repositories.isEmpty {
 					QuillEmptyState(
 							title: .localized("No Repositories"),
 							systemImage: "globe.desk.fill",

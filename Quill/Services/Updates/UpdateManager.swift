@@ -57,22 +57,20 @@ final class UpdateManager: ObservableObject {
 		WeeklySummary.recordSourceUpdates(updates.mapValues(\.appName))
 	}
 
+	/// Downloads every source at once, keeping their order (the first one that has an app wins).
 	private func _fetchRepositories(from sources: [AltSource]) async -> [(AltSource, ASRepository)] {
-		var repositories: [(AltSource, ASRepository)] = []
+		let targets = sources.compactMap { source in source.sourceURL.map { (source: source, url: $0) } }
 
-		for source in sources {
-			guard let url = source.sourceURL else {
-				continue
+		let found = await withTaskGroup(of: (Int, ASRepository?).self, returning: [Int: ASRepository].self) { group in
+			for (index, url) in targets.map(\.url).enumerated() {
+				group.addTask { (index, await self._fetchRepository(from: url)) }
 			}
-
-			guard let repository = await _fetchRepository(from: url) else {
-				continue
-			}
-
-			repositories.append((source, repository))
+			var results: [Int: ASRepository] = [:]
+			for await (index, repository) in group { results[index] = repository }
+			return results
 		}
 
-		return repositories
+		return targets.enumerated().compactMap { index, target in found[index].map { (target.source, $0) } }
 	}
 
 	private func _fetchRepository(from url: URL) async -> ASRepository? {

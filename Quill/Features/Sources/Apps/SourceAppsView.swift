@@ -35,7 +35,6 @@ struct SourceAppsView: View {
 	@State private var _selectedRoute: SourceAppRoute?
 
 	@State var isLoading = true
-	@State var hasLoadedOnce = false
 	@State private var _searchText = ""
 
 	private var _navigationTitle: String {
@@ -52,12 +51,17 @@ struct SourceAppsView: View {
 	var titleOverride: String?
 	@ObservedObject var viewModel: SourcesViewModel
 	@State private var _sourceContexts: [SourceRepositoryContext]?
+	/// The filtered, sorted rows, worked out off the main thread so big sources don't stall typing.
+	@State private var _entries: [AppEntry]?
+	@State private var _revision = 0
+	@State private var _entriesKey: EntriesKey?
 
 	var body: some View {
 		ZStack {
 			if
 				let contexts = _sourceContexts,
-				!contexts.isEmpty
+				!contexts.isEmpty,
+				let apps = _entries
 			{
 				NBListAdaptable {
 					if
@@ -70,7 +74,6 @@ struct SourceAppsView: View {
 							.listRowSeparator(.hidden)
 					}
 
-					let apps = _sortedApps
 					NBSection(
 						.localized("Apps"),
 						secondary: apps.count.description
@@ -87,7 +90,7 @@ struct SourceAppsView: View {
 						}
 					}
 				}
-			} else if _sourceContexts != nil, !isLoading {
+			} else if _sourceContexts?.isEmpty == true, !isLoading, viewModel.isFinished {
 				VStack(spacing: 10) {
 					Image(systemName: "exclamationmark.icloud")
 						.font(.largeTitle)
@@ -160,14 +163,9 @@ struct SourceAppsView: View {
 				.accessibilityLabel(String.localized("Sort By"))
 			}
 		}
-		.onAppear {
-			if !hasLoadedOnce, viewModel.isFinished {
-				_load()
-				hasLoadedOnce = true
-			}
-		}
-		.onChange(of: viewModel.isFinished) { _ in
-			_load()
+		.onReceive(viewModel.$sources) { _load($0) }
+		.task(id: EntriesKey(revision: _revision, search: _searchText, sort: _sortOption)) {
+			await _buildEntries()
 		}
 		.navigationDestinationIfAvailable(item: $_selectedRoute) { route in
 			SourceAppsDetailView(
@@ -178,19 +176,40 @@ struct SourceAppsView: View {
 		}
 	}
 
-	private func _load() {
-		isLoading = true
-
-		Task {
-			let loadedSources = object.compactMap { source -> SourceRepositoryContext? in
-				guard let repository = viewModel.sources[source] else { return nil }
-				return SourceRepositoryContext(sourceURL: source.sourceURL, repository: repository)
-			}
-			_sourceContexts = loadedSources
-			withAnimation(.easeIn(duration: 0.2)) {
-				isLoading = false
-			}
+	private func _load(_ repositories: [AltSource: ASRepository]) {
+		let loaded = object.compactMap { source -> SourceRepositoryContext? in
+			guard let repository = repositories[source] else { return nil }
+			return SourceRepositoryContext(sourceURL: source.sourceURL, repository: repository)
 		}
+		isLoading = false
+		guard loaded != _sourceContexts else { return }
+		_sourceContexts = loaded
+		_revision += 1
+	}
+
+	private func _buildEntries() async {
+		guard let contexts = _sourceContexts else { return }
+		let key = EntriesKey(revision: _revision, search: _searchText, sort: _sortOption)
+		guard key != _entriesKey else { return }
+		// Wait for a pause in typing before searching.
+		if key.search != _entriesKey?.search, !key.search.isEmpty {
+			try? await Task.sleep(nanoseconds: 150_000_000)
+			if Task.isCancelled { return }
+		}
+		let work = Task.detached(priority: .userInitiated) {
+			Self._makeEntries(in: contexts, search: key.search, sort: key.sort)
+		}
+		let entries = await work.value
+		if Task.isCancelled { return }
+		let animates = _entriesKey != nil && _entriesKey?.sort != key.sort && entries.count < 500
+		_entriesKey = key
+		withAnimation(animates ? .snappy : nil) { _entries = entries }
+	}
+
+	struct EntriesKey: Equatable {
+		let revision: Int
+		let search: String
+		let sort: SortOption
 	}
 
 	struct SourceRepositoryContext: Equatable {
@@ -219,26 +238,33 @@ extension SourceAppsView {
 		let sourceURL: URL?
 		let source: ASRepository
 		let app: ASRepository.App
-		var id: String { "\(sourceURL?.absoluteString ?? source.id ?? "")|\(app.currentUniqueId)" }
+		let id: String
+
+		init(sourceURL: URL?, source: ASRepository, app: ASRepository.App) {
+			self.sourceURL = sourceURL
+			self.source = source
+			self.app = app
+			self.id = "\(sourceURL?.absoluteString ?? source.id ?? "")|\(app.currentUniqueId)"
+		}
 	}
 
 	private var _sortOption: SortOption { SortOption(rawValue: _sortRaw) ?? .default }
 
-	fileprivate var _sortedApps: [AppEntry] {
-		let all = (_sourceContexts ?? []).flatMap { context in
+	nonisolated fileprivate static func _makeEntries(in contexts: [SourceRepositoryContext], search: String, sort: SortOption) -> [AppEntry] {
+		let all = contexts.flatMap { context in
 			context.repository.apps.map {
 				AppEntry(sourceURL: context.sourceURL, source: context.repository, app: $0)
 			}
 		}
 		let filtered = all.filter {
-			_searchText.isEmpty ||
-			($0.app.id?.range(of: _searchText, options: [.caseInsensitive, .diacriticInsensitive]) != nil) ||
-			($0.app.name?.localizedCaseInsensitiveContains(_searchText) ?? false) ||
-			($0.app.description?.localizedCaseInsensitiveContains(_searchText) ?? false) ||
-			($0.app.subtitle?.localizedCaseInsensitiveContains(_searchText) ?? false) ||
-			($0.app.localizedDescription?.localizedCaseInsensitiveContains(_searchText) ?? false)
+			search.isEmpty ||
+			($0.app.id?.range(of: search, options: [.caseInsensitive, .diacriticInsensitive]) != nil) ||
+			($0.app.name?.localizedCaseInsensitiveContains(search) ?? false) ||
+			($0.app.description?.localizedCaseInsensitiveContains(search) ?? false) ||
+			($0.app.subtitle?.localizedCaseInsensitiveContains(search) ?? false) ||
+			($0.app.localizedDescription?.localizedCaseInsensitiveContains(search) ?? false)
 		}
-		switch _sortOption {
+		switch sort {
 		case .default:
 			return filtered
 		case .name:

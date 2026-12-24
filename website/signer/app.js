@@ -298,11 +298,13 @@
       $("open-install").hidden = false;
       button.hidden = true;
       $("install-note").textContent = "Tap Install Quill, choose Install, then check your Home Screen. The link works for 10 minutes.";
-    } catch {
+    } catch (error) {
       if (blob !== resultBlob) return;
       button.textContent = "Try again";
       button.disabled = false;
-      $("install-note").textContent = "The upload failed. Try again on a stronger connection, or download the IPA.";
+      $("install-note").textContent = error.message === "429"
+        ? "Too many uploads. Try again in an hour, or download the IPA."
+        : "The upload failed. Try again on a stronger connection, or download the IPA.";
     }
   });
 })();

@@ -31,7 +31,7 @@ extension JITTunnel {
 		return (0..<count).compactMap { index -> AppDataApp? in
 			guard
 				let plist = plists[index],
-				let info = Self.appInfo(from: plist),
+				let info = Self.dictionary(from: plist),
 				let bundleID = info["CFBundleIdentifier"] as? String,
 				bundleID != Bundle.main.bundleIdentifier,
 				let access = AppDataRules.access(for: info)
@@ -40,16 +40,6 @@ extension JITTunnel {
 			return AppDataApp(bundleID: bundleID, name: name, version: info["CFBundleShortVersionString"] as? String, access: access)
 		}
 		.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-	}
-
-	private static func appInfo(from plist: UnsafeMutableRawPointer) -> [String: Any]? {
-		var xml: UnsafeMutablePointer<CChar>?
-		var length: UInt32 = 0
-		plist_to_xml(plist, &xml, &length)
-		guard let xml else { return nil }
-		defer { plist_mem_free(xml) }
-		let data = Data(bytes: xml, count: Int(length))
-		return (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any]
 	}
 
 	/// A file connection into one app's container. The tunnel has to outlive it.
