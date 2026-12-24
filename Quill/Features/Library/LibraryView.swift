@@ -22,6 +22,9 @@ struct LibraryView: View {
 	@State private var _searchText = ""
 	@State private var _selectedScope: Scope = .all
 
+	@State private var _section: LibrarySection = .library
+	@StateObject private var _phone = MyPhoneModel()
+
 	@Namespace private var _namespace
 
 	@AppStorage("Quill.librarySort") private var _sort: Sort = .dateSigned
@@ -94,22 +97,31 @@ struct LibraryView: View {
 	var body: some View {
 		NBNavigationView(.localized("Library")) {
 			Group {
-				if _layout == .grid {
+				if _section == .phone {
+					_phoneContent()
+				} else if _layout == .grid {
 					_gridContent()
 				} else {
 					_listContent()
 				}
 			}
 			.searchable(text: $_searchText, placement: .platform())
-			.refreshable { await _checkForUpdates() }
+			.refreshable {
+				if _section == .phone {
+					await _phone.load()
+				} else {
+					await _checkForUpdates()
+				}
+			}
 			.compatSearchScopes($_selectedScope) {
-				ForEach(Scope.allCases, id: \.displayName) { scope in
+				ForEach(_section == .phone ? [] : Scope.allCases, id: \.displayName) { scope in
 					Text(scope.displayName).tag(scope)
 				}
 			}
 			.scrollDismissesKeyboard(.interactively)
 			.overlay {
 				if
+					_section == .library,
 					_filteredSignedApps.isEmpty,
 					_filteredImportedApps.isEmpty
 				{
@@ -148,15 +160,19 @@ struct LibraryView: View {
 			}
 			.toolbar {
 				ToolbarItem(placement: .topBarLeading) {
-					EditDoneButton(isEditing: _editMode.isEditing) {
-						withAnimation(.easeInOut(duration: 0.2)) {
-							_editMode = _editMode.isEditing ? .inactive : .active
+					if _section == .library {
+						EditDoneButton(isEditing: _editMode.isEditing) {
+							withAnimation(.easeInOut(duration: 0.2)) {
+								_editMode = _editMode.isEditing ? .inactive : .active
+							}
 						}
 					}
 				}
 
 				ToolbarItemGroup(placement: .topBarTrailing) {
-					if _editMode.isEditing {
+					if _section == .phone {
+						EmptyView()
+					} else if _editMode.isEditing {
 						Button {
 							_bulkDeleteSelectedApps()
 						} label: {
@@ -270,6 +286,13 @@ struct LibraryView: View {
 				// Cleared on the next turn: @Published emits before it stores, so clearing here would be overwritten.
 				DispatchQueue.main.async { NotificationRouter.shared.signApp = nil }
 			}
+			.onChange(of: _section) { _ in
+				_editMode = .inactive
+			}
+			// Anything that opens a Library app has to land on the Library.
+			.onReceive(NotificationRouter.shared.$openApp) { if $0 != nil { _section = .library } }
+			.onReceive(NotificationRouter.shared.$importIPA) { if $0 { _section = .library } }
+			.onReceive(NotificationRouter.shared.$signApp) { if $0 != nil { _section = .library } }
 			.onChange(of: _editMode) { mode in
 				if mode == .inactive {
 					_selectedAppUUIDs.removeAll()
@@ -317,8 +340,29 @@ extension LibraryView {
 	}
 
 	@ViewBuilder
+	private func _sectionPickerRow() -> some View {
+		if JITAvailability.isSupported {
+			Section {
+				LibrarySectionPicker(selection: $_section)
+					.listRowInsets(EdgeInsets())
+					.listRowBackground(Color.clear)
+					.listRowSeparator(.hidden)
+			}
+		}
+	}
+
+	private func _phoneContent() -> some View {
+		NBListAdaptable {
+			_sectionPickerRow()
+			MyPhoneSections(model: _phone, search: _searchText)
+		}
+		.modifier(MyPhoneDialogs(model: _phone))
+	}
+
+	@ViewBuilder
 	private func _listContent() -> some View {
 		NBListAdaptable {
+			_sectionPickerRow()
 			if _showsCertificateWarnings {
 				CertificateWarnings { problem in
 					Section {
@@ -353,6 +397,9 @@ extension LibraryView {
 		let columns = [GridItem(.adaptive(minimum: 92, maximum: 120), spacing: 12, alignment: .top)]
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
+				if JITAvailability.isSupported {
+					LibrarySectionPicker(selection: $_section)
+				}
 				if _showsCertificateWarnings {
 					CertificateWarnings { CertificateWarningCard(problem: $0) }
 				}
