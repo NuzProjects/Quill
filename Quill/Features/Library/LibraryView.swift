@@ -202,9 +202,13 @@ struct LibraryView: View {
 				LibraryInfoView(app: app.base)
 			}
 			.sheet(item: $_selectedInstallAppPresenting, onDismiss: _installNextResigned) { app in
-				InstallPreviewView(app: app.base, isSharing: app.archive, forceShareSheet: app.share)
-					.presentationDetents([.height(200)])
-					.presentationDragIndicator(.visible)
+				if app.otherDevice {
+					OtherDeviceInstallView(app: app.base)
+				} else {
+					InstallPreviewView(app: app.base, isSharing: app.archive, forceShareSheet: app.share)
+						.presentationDetents([.height(200)])
+						.presentationDragIndicator(.visible)
+				}
 			}
 			.fullScreenCover(item: $_selectedSigningAppPresenting) { app in
 				SigningView(app: app.base, replacementUUID: app.replacementUUID, preferredIdentifier: app.preferredIdentifier)

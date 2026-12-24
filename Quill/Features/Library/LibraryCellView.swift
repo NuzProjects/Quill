@@ -271,6 +271,9 @@ extension LibraryCellView {
 			Button(.localized("Install"), systemImage: "square.and.arrow.down") {
 				_requestInstall(app)
 			}
+			Button(.localized("Install on Another Device"), systemImage: "qrcode") {
+				selectedInstallAppPresenting = AnyApp(base: app, otherDevice: true)
+			}
 			Button(.localized("Re-sign"), systemImage: "signature") {
 				ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
 			}
