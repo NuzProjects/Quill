@@ -3,6 +3,17 @@
 // and its password are never sent here. Without the namespace, /signer offers downloads only.
 const TTL = 600;
 const MAX_BYTES = 25 * 1024 * 1024; // the largest value KV stores
+const PER_HOUR = 10; // uploads from one address
+
+// Counts this address's uploads in the current hour. The count can't be read back through
+// GET below, which only serves upload IDs.
+async function overLimit(request, kv) {
+  const key = `uploads:${request.headers.get("CF-Connecting-IP") || "unknown"}:${Math.floor(Date.now() / 3600000)}`;
+  const count = Number(await kv.get(key)) || 0;
+  if (count >= PER_HOUR) return true;
+  await kv.put(key, String(count + 1), { expirationTtl: 3600 });
+  return false;
+}
 
 const reply = (body, status, headers) => new Response(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 const escapeXML = (value) =>
@@ -22,6 +33,8 @@ export async function onRequestPost({ request, env }) {
   if (body.byteLength > MAX_BYTES) return reply("Too large", 413);
   const start = new Uint8Array(body, 0, Math.min(4, body.byteLength));
   if (start[0] !== 0x50 || start[1] !== 0x4b || start[2] !== 3 || start[3] !== 4) return reply("Not an IPA", 400);
+
+  if (await overLimit(request, env.INSTALLS)) return reply("Too many uploads. Try again in an hour.", 429);
 
   const id = crypto.randomUUID();
   await env.INSTALLS.put(id, body, { expirationTtl: TTL, metadata: { bundle, version } });
