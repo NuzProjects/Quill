@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- Open in LiveContainer: long-press an app in the Library to send it to LiveContainer, which runs it without installing it. LiveContainer must be installed, and needs a development certificate
+
 ### Fixes
 - Apple ID sign-in that keeps failing with "busy" (HTTP 503) now tries another sign-in helper server
 - Apple ID sign-in only offers to revoke your certificates when Apple refuses a new one, not after a connection problem
