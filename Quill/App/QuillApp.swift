@@ -24,6 +24,11 @@ struct QuillApp: App {
 					.environment(\.managedObjectContext, storage.context)
 					.disclosureGroupStyle(QuillDisclosureStyle())
 					.onOpenURL(perform: _handleURL)
+					.onReceive(ControlLinks.shared.$pending) { url in
+						guard let url else { return }
+						ControlLinks.shared.pending = nil
+						_openControlLink(url)
+					}
 					.onContinueUserActivity(CSSearchableItemActionType) { activity in
 						if let app = SpotlightIndexer.app(for: activity) {
 							NotificationRouter.shared.openApp = AnyApp(base: app)
@@ -44,9 +49,16 @@ struct QuillApp: App {
 			.task { await CertificateSync.sync() }
 			.task { await SourceSync.sync() }
 			.task { await RemoteConfig.shared.refresh(force: true) }
+			.task {
+				// Give the first screen and the tunnel a moment before refreshing.
+				try? await Task.sleep(nanoseconds: 3_000_000_000)
+				await AutoRefresher.shared.refresh(.opened)
+			}
 			.onChange(of: scenePhase) { phase in
 				if phase == .background {
 					WidgetDataWriter.shared.refresh()
+					AutoRefresher.shared.scheduleReminders()
+					AutoRefresher.schedule()
 				}
 				if phase == .active {
 					Task { await GitHubReleases.shared.check(); GitHubReleases.schedule() }
@@ -57,6 +69,7 @@ struct QuillApp: App {
 					if let link = ShareInbox.take() { RemoteIPAInstaller.confirmAndStart(link) }
 					Task { await RemoteConfig.shared.refresh() }
 					ClipboardImport.check()
+					Task { await AutoRefresher.shared.refresh(.opened) }
 				}
 			}
 			.onReceive(NotificationCenter.default.publisher(for: DeviceIdentity.changedNotification)) { _ in
@@ -117,6 +130,17 @@ struct QuillApp: App {
 					}
 				]
 			)
+		}
+	}
+
+	/// A control can run before Quill is on screen, where pickers don't open and the
+	/// clipboard can't be read, so wait until it's active.
+	private func _openControlLink(_ url: URL) {
+		Task { @MainActor in
+			for _ in 0..<100 where UIApplication.shared.applicationState != .active {
+				try? await Task.sleep(nanoseconds: 50_000_000)
+			}
+			_handleURL(url)
 		}
 	}
 
@@ -193,6 +217,14 @@ struct QuillApp: App {
 			// Control Center, Lock Screen and Action button controls
 			if url.host == "import" {
 				NotificationRouter.shared.importIPA = true
+				return
+			}
+			if url.host == "app-updates" {
+				NotificationRouter.shared.openLibrary = true
+				Task {
+					await SourceUpdateChecker.check(force: true)
+					await GitHubReleases.shared.check(force: true)
+				}
 				return
 			}
 			if url.host == "paste" {
@@ -310,6 +342,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 		DevLog.shared.start()
 		_configureNavigationBar()
 		GitHubReleases.register()
+		AutoRefresher.register()
 		UNUserNotificationCenter.current().delegate = self
 		_createPipeline()
 		_createDocumentsDirectories()

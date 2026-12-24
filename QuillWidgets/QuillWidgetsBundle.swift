@@ -8,6 +8,7 @@ struct QuillWidgetsBundle: WidgetBundle {
 		LibraryWidget()
 		if #available(iOS 18.0, *) {
 			ImportIPAControl()
+			AppUpdatesControl()
 			PasteLinkControl()
 			SignLatestControl()
 			CertificateStatusControl()
