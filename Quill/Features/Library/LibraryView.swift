@@ -23,6 +23,7 @@ struct LibraryView: View {
 	@State private var _selectedScope: Scope = .all
 
 	@State private var _section: LibrarySection = .library
+	@State private var _switchedAt = Date.distantPast
 	@StateObject private var _phone = MyPhoneModel()
 
 	@Namespace private var _namespace
@@ -119,23 +120,14 @@ struct LibraryView: View {
 	var body: some View {
 		NBNavigationView(.localized("Library")) {
 			ZStack {
-				if _section == .phone {
-					_phoneContent()
-						.transition(.opacity.combined(with: .offset(x: 40)))
+				// My iPhone and the list share one List, so the switch and the title above it stay
+				// where they are when you change over, and the switch scrolls away with the rest.
+				if _section == .library, _layout == .grid {
+					_gridContent()
 				} else {
-					Group {
-						if _layout == .grid {
-							_gridContent()
-						} else {
-							_listContent()
-						}
-					}
-					.transition(.opacity.combined(with: .offset(x: -40)))
+					_listContent()
 				}
 			}
-			.animation(.easeInOut(duration: 0.3), value: _section)
-			// Outside the content that changes, so the switch stays put and its pill can glide.
-			.modifier(LibrarySectionBar(selection: $_section))
 			.searchable(text: $_searchText, placement: .platform())
 			.refreshable {
 				if _section == .phone {
@@ -187,6 +179,7 @@ struct LibraryView: View {
 							.controlSize(.large)
 							.frame(maxWidth: 300)
 						}
+						.modifier(FadeAfterSwitch(since: _switchedAt))
 				}
 			}
 			.toolbar {
@@ -371,12 +364,26 @@ extension LibraryView {
 		.compatMatchedTransitionSource(id: app.uuid ?? "", ns: _namespace)
 	}
 
-	private func _phoneContent() -> some View {
-		NBListAdaptable {
-			MyPhoneSections(model: _phone, search: _searchText)
+	/// Remembers when the switch was used, so only the rows it brings in fade.
+	private var _sectionSwitch: Binding<LibrarySection> {
+		Binding(
+			get: { _section },
+			set: {
+				_switchedAt = Date()
+				_section = $0
+			}
+		)
+	}
+
+	/// In grid view the two screens are different scroll views, so each switch makes a new
+	/// control, which has to slide over from where the last one was.
+	@ViewBuilder
+	private var _sectionPicker: some View {
+		if _layout == .grid {
+			ArrivingSectionPicker(selection: _sectionSwitch, since: _switchedAt)
+		} else {
+			LibrarySectionPicker(selection: _sectionSwitch)
 		}
-		.animation(.easeInOut(duration: 0.3), value: _phone.hasLoaded)
-		.modifier(MyPhoneDialogs(model: _phone))
 	}
 
 	@ViewBuilder
@@ -385,33 +392,51 @@ extension LibraryView {
 		let signed = _filteredSignedApps
 		let imported = _filteredImportedApps
 		NBListAdaptable {
-			if _showsCertificateWarnings {
-				CertificateWarnings { problem in
-					Section {
-						CertificateWarningCard(problem: problem)
-							.listRowInsets(EdgeInsets())
-							.listRowBackground(Color.clear)
-							.listRowSeparator(.hidden)
-					}
+			if JITAvailability.isSupported {
+				Section {
+					_sectionPicker
+						// The same side margins as the search field.
+						.listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+						.listRowBackground(Color.clear)
+						.listRowSeparator(.hidden)
 				}
 			}
-			if _showsSigned(signed) {
-				NBSection(.localized("Signed"), secondary: signed.count.description) {
-					ForEach(Array(signed.enumerated()), id: \.element.uuid) { index, app in
-						_cell(app, grid: false)
-							.nbRowSeparators(index: index, count: signed.count)
+			if _section == .phone {
+				MyPhoneSections(model: _phone, search: _searchText)
+					.modifier(FadeAfterSwitch(since: _switchedAt))
+			} else {
+				if _showsCertificateWarnings {
+					CertificateWarnings { problem in
+						Section {
+							CertificateWarningCard(problem: problem)
+								.listRowInsets(EdgeInsets())
+								.listRowBackground(Color.clear)
+								.listRowSeparator(.hidden)
+						}
 					}
+					.modifier(FadeAfterSwitch(since: _switchedAt))
 				}
-			}
-			if _showsImported(imported) {
-				NBSection(.localized("Imported"), secondary: imported.count.description) {
-					ForEach(Array(imported.enumerated()), id: \.element.uuid) { index, app in
-						_cell(app, grid: false)
-							.nbRowSeparators(index: index, count: imported.count)
+				if _showsSigned(signed) {
+					NBSection(.localized("Signed"), secondary: signed.count.description) {
+						ForEach(Array(signed.enumerated()), id: \.element.uuid) { index, app in
+							_cell(app, grid: false)
+								.nbRowSeparators(index: index, count: signed.count)
+						}
 					}
+					.modifier(FadeAfterSwitch(since: _switchedAt))
+				}
+				if _showsImported(imported) {
+					NBSection(.localized("Imported"), secondary: imported.count.description) {
+						ForEach(Array(imported.enumerated()), id: \.element.uuid) { index, app in
+							_cell(app, grid: false)
+								.nbRowSeparators(index: index, count: imported.count)
+						}
+					}
+					.modifier(FadeAfterSwitch(since: _switchedAt))
 				}
 			}
 		}
+		.modifier(MyPhoneDialogs(model: _phone, isShowing: _section == .phone))
 	}
 
 	@ViewBuilder
@@ -421,6 +446,9 @@ extension LibraryView {
 		let imported = _filteredImportedApps
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
+				if JITAvailability.isSupported {
+					_sectionPicker
+				}
 				if _showsCertificateWarnings {
 					CertificateWarnings { CertificateWarningCard(problem: $0) }
 				}
@@ -429,12 +457,14 @@ extension LibraryView {
 					LazyVGrid(columns: columns, spacing: 20) {
 						ForEach(signed, id: \.uuid) { _cell($0, grid: true) }
 					}
+					.modifier(FadeAfterSwitch(since: _switchedAt))
 				}
 				if _showsImported(imported) {
 					_gridHeader(.localized("Imported"), count: imported.count)
 					LazyVGrid(columns: columns, spacing: 20) {
 						ForEach(imported, id: \.uuid) { _cell($0, grid: true) }
 					}
+					.modifier(FadeAfterSwitch(since: _switchedAt))
 				}
 			}
 			.padding(.horizontal)
