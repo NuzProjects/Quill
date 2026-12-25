@@ -15,12 +15,44 @@ enum LibrarySection: CaseIterable {
 	}
 }
 
-/// The switch at the top of the Library. It's the system's segmented control, which slides its
-/// selection (in Liquid Glass on iOS 26) and can be dragged.
-struct LibrarySectionPicker: View {
+/// The switch at the top of the Library, pinned under the search field. It's the system's
+/// segmented control, which slides its selection (in Liquid Glass on iOS 26) and can be dragged.
+/// It stays in view while the list scrolls up, and comes down with the title and search field
+/// when the list is pulled down. Hidden where Quill can't read the device.
+struct LibrarySectionBar: ViewModifier {
 	@Binding var selection: LibrarySection
+	/// How far the list is pulled down past its top.
+	@State private var _pull: CGFloat = 0
 
-	var body: some View {
+	func body(content: Content) -> some View {
+		if !JITAvailability.isSupported {
+			content
+		} else if #available(iOS 26.0, *) {
+			_following(content).safeAreaBar(edge: .top, spacing: 0) {
+				_picker.offset(y: _pull)
+			}
+		} else {
+			_following(content).safeAreaInset(edge: .top, spacing: 0) {
+				_picker.background(.bar).offset(y: _pull)
+			}
+		}
+	}
+
+	/// Older than iOS 18 there's no way to read the pull, so the switch holds still.
+	@ViewBuilder
+	private func _following(_ content: Content) -> some View {
+		if #available(iOS 18.0, *) {
+			content.onScrollGeometryChange(for: CGFloat.self) { geometry in
+				max(-(geometry.contentOffset.y + geometry.contentInsets.top), 0)
+			} action: { _, pull in
+				_pull = pull
+			}
+		} else {
+			content
+		}
+	}
+
+	private var _picker: some View {
 		Picker(String.localized("Show"), selection: $selection) {
 			ForEach(LibrarySection.allCases, id: \.self) { section in
 				Text(section.displayName).tag(section)
@@ -28,6 +60,9 @@ struct LibrarySectionPicker: View {
 		}
 		.pickerStyle(.segmented)
 		.labelsHidden()
+		// The same side margins as the search field.
+		.padding(.horizontal, 16)
+		.padding(.vertical, 8)
 	}
 }
 
