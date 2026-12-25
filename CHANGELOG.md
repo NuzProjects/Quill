@@ -4,10 +4,14 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
-## Unreleased
+## 1.4.3 Beta 3 (pre-release) - 2026-12-24
 
 ### Changed
 - The Library / My iPhone switch scrolls with the list like the search field and title, and switching fades the content in place instead of sliding it sideways
+
+### Fixed
+- On iOS 27, pages inside Settings no longer show their large title twice
+- iCloud Sync has the same large title as the other Settings pages
 
 ## 1.4.3 Beta 2 (pre-release) - 2026-12-24
 
