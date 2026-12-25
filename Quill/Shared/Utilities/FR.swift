@@ -92,6 +92,7 @@ enum FR {
 					}
 					SigningProgress.shared.finish(job, success: true)
 					DevLog.shared.log(.info, "Signed \(app.name ?? "app") \(app.version ?? "")", category: "Signing")
+					AutoClean.recordSigned(signed.uuid, from: app)
 					onSigned?(signed)
 					completion(nil)
 				}
@@ -255,7 +256,11 @@ enum FR {
 		}
 
 		let scheme = template.split(separator: ":", maxSplits: 1).first.map { $0.lowercased() } ?? ""
-		let blockedSchemes: Set<String> = ["http", "https", "javascript", "data", "file", "ftp", "ws", "wss", "about", "blob", "itms-services", "feather", "quill", "mailto", "sms", "tel"]
+		let blockedSchemes: Set<String> = ["http", "https", "javascript", "data", "file", "ftp", "ws", "wss", "about", "blob", "itms-services", "feather", "quill", "mailto", "sms", "tel",
+			// Browsers, treated the same as http.
+			"googlechrome", "googlechromes", "googlechrome-x-callback", "firefox", "firefox-focus", "brave", "microsoft-edge",
+			"microsoft-edge-http", "microsoft-edge-https", "opera-http", "opera-https", "touch-http", "touch-https", "ddgquicklink",
+			"x-safari-http", "x-safari-https", "x-web-search", "com-apple-mobilesafari-tab", "dolphin", "onionhttp", "onionhttps"]
 		guard
 			!scheme.isEmpty,
 			scheme.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "+" || $0 == "-" || $0 == "." }),

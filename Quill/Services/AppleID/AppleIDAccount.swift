@@ -97,9 +97,33 @@ enum AppleIDAccount {
 		value.range(of: "^[0-9A-Fa-f-]{24,40}$", options: .regularExpression) != nil
 	}
 
+	private static let udidRequestedKey = "AppleID.udidRequested"
+
+	/// Call when Quill opens the UDID page, so the link that comes back is expected.
+	static func expectDetectedUDID() {
+		UserDefaults.standard.set(Date(), forKey: udidRequestedKey)
+	}
+
+	/// A UDID Quill didn't ask for is confirmed before it's used.
+	@MainActor
 	static func receiveDetectedUDID(_ value: String) {
 		let udid = value.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-		guard isValidUDID(udid) else { return }
+		guard isValidUDID(udid), udid != knownUDID?.value.uppercased() else {
+			if isValidUDID(udid) { _saveDetectedUDID(udid) }
+			return
+		}
+		if let asked = UserDefaults.standard.object(forKey: udidRequestedKey) as? Date, Date().timeIntervalSince(asked) < 15 * 60 {
+			_saveDetectedUDID(udid)
+			return
+		}
+		UIAlertController.showAlertWithCancel(
+			title: .localized("Use This UDID?"),
+			message: String(format: .localized("A link wants Quill to use %@ as this device's UDID. Only continue if you just looked it up yourself."), udid),
+			actions: [UIAlertAction(title: .localized("Use"), style: .default) { _ in _saveDetectedUDID(udid) }]
+		)
+	}
+
+	private static func _saveDetectedUDID(_ udid: String) {
 		UserDefaults.standard.set(udid, forKey: detectedUDIDKey)
 		NotificationCenter.default.post(name: detectedUDIDNotification, object: udid)
 	}
@@ -344,7 +368,9 @@ enum AppIDUsage {
 enum AppleIDCodePrompt {
 	@MainActor
 	static func ask(appleID: String, bySMS: Bool) async -> String? {
-		await withCheckedContinuation { continuation in
+		// Nobody can type a code while Quill refreshes apps in the background.
+		guard UIApplication.shared.applicationState != .background else { return nil }
+		return await withCheckedContinuation { continuation in
 			let alert = UIAlertController(
 				title: .localized("Verification Code"),
 				message: bySMS

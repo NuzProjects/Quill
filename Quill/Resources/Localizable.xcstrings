@@ -49261,7 +49261,35 @@
           }
         }
       }
-    }
+    },
+    "Open in LiveContainer" : {},
+    "Preparing app for LiveContainer" : {},
+    "LiveContainer Isn't Installed" : {},
+    "Install LiveContainer first, then try again. You can get it from:" : {},
+    "Quill couldn't pass the app to LiveContainer. Close and reopen Quill, then try again." : {},
+    "Add a source and its apps show up here." : {},
+    "All Apps" : {},
+    "Apps, developers and more" : {},
+    "Categories" : {},
+    "Check your connection, then pull to refresh." : {},
+    "Couldn't Load Sources" : {},
+    "Discover" : {},
+    "Emulators" : {},
+    "Entertainment" : {},
+    "Games" : {},
+    "Lifestyle" : {},
+    "Music" : {},
+    "New, updated and every category" : {},
+    "No Results" : {},
+    "Nothing to Discover Yet" : {},
+    "Other" : {},
+    "Photo & Video" : {},
+    "Recently Updated" : {},
+    "See All" : {},
+    "Social" : {},
+    "Try a different word." : {},
+    "Utilities" : {},
+    "in %ld sources" : {}
   },
   "version" : "1.0"
 }

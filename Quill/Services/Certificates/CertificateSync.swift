@@ -68,7 +68,12 @@ enum CertificateSync {
 
 		var added = 0
 		for (account, payload) in _remoteItems() where !localHashes.contains(account) && !removed.contains(account) {
-			if await _add(payload) { added += 1 }
+			// A certificate arriving from another device mustn't change which one signs.
+			let selected = Storage.shared.selectedCertificate
+			if await _add(payload) {
+				added += 1
+				Storage.shared.reselect(selected)
+			}
 		}
 
 		UserDefaults.standard.set(Date(), forKey: _lastSyncKey)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Sign an IPA in Your Browser - Quill</title>
 <meta name="description" content="Sign an IPA, or get Quill, with your own certificate right in the browser. Your certificate and password never leave your device. Free and open source.">
 <meta name="theme-color" content="#ffffff">
@@ -364,6 +364,7 @@ summary { cursor: pointer; color: var(--accent-deep); font-size: 15px; font-weig
       <h2 id="result-title">Your app is signed</h2>
       <p id="result-info"></p>
       <button type="button" class="btn btn-primary wide" id="install" hidden>Install Quill</button>
+      <a class="btn btn-primary wide" id="open-install" hidden>Install Quill</a>
       <a class="btn btn-primary wide" id="download">Download signed IPA</a>
       <p class="fine" id="install-note" hidden></p>
     </div>

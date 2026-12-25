@@ -8,6 +8,7 @@ struct LibraryCellView: View {
 	@ObservedObject private var github = GitHubReleases.shared
 	@ObservedObject private var updateManager = UpdateManager.shared
 	@ObservedObject private var sourceUpdater = SourceAppUpdater.shared
+	@ObservedObject private var liveContainer = LiveContainerHandoff.shared
 	@State private var _signedUpdateConfirmation: AppUpdate?
 	@State private var _isSignedUpdateConfirmationPresented = false
 	@State private var _installProblem: InstallProblem?
@@ -69,6 +70,7 @@ struct LibraryCellView: View {
 					)
 
 					if github.busy.contains(app.uuid ?? "") { ProgressView().accessibilityLabel("Updating app") }
+					if liveContainer.busy.contains(app.uuid ?? "") { ProgressView().accessibilityLabel("Preparing app for LiveContainer") }
 					if !isEditing {
 						_buttonActions(for: app)
 					}
@@ -187,6 +189,11 @@ extension LibraryCellView {
 							.padding(8)
 							.background(.ultraThinMaterial, in: Circle())
 							.accessibilityLabel("Updating app")
+					} else if liveContainer.busy.contains(app.uuid ?? "") {
+						ProgressView()
+							.padding(8)
+							.background(.ultraThinMaterial, in: Circle())
+							.accessibilityLabel("Preparing app for LiveContainer")
 					}
 				}
 				.opacity(isEditing && !_isSelected ? 0.6 : 1)
@@ -264,6 +271,9 @@ extension LibraryCellView {
 			Button(.localized("Install"), systemImage: "square.and.arrow.down") {
 				_requestInstall(app)
 			}
+			Button(.localized("Install on Another Device"), systemImage: "qrcode") {
+				selectedInstallAppPresenting = AnyApp(base: app, otherDevice: true)
+			}
 			Button(.localized("Re-sign"), systemImage: "signature") {
 				ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
 			}
@@ -278,6 +288,10 @@ extension LibraryCellView {
 				ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
 			}
 		}
+		Button(.localized("Open in LiveContainer"), systemImage: "square.stack") {
+			liveContainer.open(app)
+		}
+		.disabled(!liveContainer.busy.isEmpty)
 		Button(.localized("Share IPA"), systemImage: "square.and.arrow.up") {
 			selectedInstallAppPresenting = AnyApp(base: app, archive: true, share: true)
 		}

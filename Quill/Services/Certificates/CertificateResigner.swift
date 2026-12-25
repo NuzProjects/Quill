@@ -98,7 +98,7 @@ final class CertificateResigner: ObservableObject {
 			for app in apps where app.managedObjectContext != nil {
 				let name = app.name ?? .localized("Unknown")
 				do {
-					signed.append(try await _resign(app, with: certificate))
+					signed.append(try await resign(app, with: certificate))
 				} catch is CancellationError {
 					break
 				} catch {
@@ -121,13 +121,19 @@ final class CertificateResigner: ObservableObject {
 		}
 	}
 
+	/// Opens the install sheet for each of these, one at a time.
+	func queueInstalls(_ apps: [Signed]) {
+		installQueue = apps
+	}
+
 	/// The next re-signed app to install, removed from the queue.
 	func nextInstall() -> Signed? {
 		installQueue.removeAll { $0.managedObjectContext == nil }
 		return installQueue.isEmpty ? nil : installQueue.removeFirst()
 	}
 
-	private func _resign(_ app: Signed, with certificate: CertificatePair) async throws -> Signed {
+	/// A new signature for an installed app, replacing the old copy in the Library.
+	func resign(_ app: Signed, with certificate: CertificatePair) async throws -> Signed {
 		var options = SigningHistory.shared.options(for: app.uuid) ?? OptionsManager.shared.options
 		options.appIdentifier = app.identifier
 		options.signingOption = .default

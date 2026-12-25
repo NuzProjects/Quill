@@ -252,6 +252,7 @@
       $("result-info").textContent = `${name} (${size(resultBlob.size)})`;
       const installable = quill && canInstall && isiOS && !!meta;
       $("install").hidden = !installable;
+      $("open-install").hidden = true;
       $("install").disabled = false;
       $("install").textContent = "Install Quill";
       $("download").classList.toggle("btn-primary", !installable);
@@ -266,23 +267,44 @@
     worker.postMessage({ ipa, p12: picked.p12[0], profiles: picked.prov, password, options });
   });
 
+  // XMLHttpRequest, because fetch can't report how much of an upload has gone.
+  function upload(url, blob, progress) {
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open("POST", url);
+      request.responseType = "json";
+      request.upload.onprogress = (e) => { if (e.lengthComputable) progress(Math.floor((e.loaded / e.total) * 100)); };
+      request.onload = () => (request.status === 200 && request.response ? resolve(request.response) : reject(new Error(String(request.status))));
+      request.onerror = request.onabort = request.ontimeout = () => reject(new Error("network"));
+      request.timeout = 5 * 60 * 1000;
+      request.send(blob);
+    });
+  }
+
   $("install").addEventListener("click", async () => {
     const button = $("install");
+    const blob = resultBlob;
     button.disabled = true;
     button.textContent = "Uploading…";
+    $("install-note").textContent = `Uploading ${size(blob.size)}. Keep this page open.`;
     try {
-      const query = new URLSearchParams(meta);
-      const response = await fetch(`/signer-install?${query}`, { method: "POST", body: resultBlob });
-      if (!response.ok) throw new Error(String(response.status));
-      const { id } = await response.json();
+      const { id } = await upload(`/signer-install?${new URLSearchParams(meta)}`, blob, (percent) => {
+        button.textContent = percent < 100 ? `Uploading ${percent}%` : "Finishing…";
+      });
+      if (blob !== resultBlob) return; // signed again meanwhile
       const manifest = `${location.origin}/signer-install?id=${id}&type=plist`;
-      location.href = `itms-services://?action=download-manifest&url=${encodeURIComponent(manifest)}`;
-      button.textContent = "Install again";
-      status("Tap Install in the pop-up, then check your Home Screen.");
-    } catch {
-      button.textContent = "Install Quill";
-      status("The upload failed. Try again, or download the IPA.", true);
+      // iOS opens the install prompt reliably only from a tap, so hand over a link to tap.
+      $("open-install").href = `itms-services://?action=download-manifest&url=${encodeURIComponent(manifest)}`;
+      $("open-install").hidden = false;
+      button.hidden = true;
+      $("install-note").textContent = "Tap Install Quill, choose Install, then check your Home Screen. The link works for 10 minutes.";
+    } catch (error) {
+      if (blob !== resultBlob) return;
+      button.textContent = "Try again";
+      button.disabled = false;
+      $("install-note").textContent = error.message === "429"
+        ? "Too many uploads. Try again in an hour, or download the IPA."
+        : "The upload failed. Try again on a stronger connection, or download the IPA.";
     }
-    button.disabled = false;
   });
 })();

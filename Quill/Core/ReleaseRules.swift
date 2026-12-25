@@ -65,7 +65,7 @@ struct GitHubRelease: Codable, Identifiable, Equatable {
 	}
 }
 enum NavigatorRules {
-	static let all = ["sources", "library", "certificates", "settings"]
+	static let all = ["sources", "discover", "library", "certificates", "settings"]
 	static func sanitize(_ items: [String]) -> [String] {
 		var result: [String] = []
 		for item in items where all.contains(item) && !result.contains(item) { result.append(item) }
