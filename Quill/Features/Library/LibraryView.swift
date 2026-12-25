@@ -123,14 +123,16 @@ struct LibraryView: View {
 	var body: some View {
 		NBNavigationView(.localized("Library")) {
 			ZStack {
-				// My iPhone and the list share one List, so the switch and the title above it stay
-				// where they are when you change over, and the switch scrolls away with the rest.
+				// My iPhone and the list share one List, so the title stays where it is when you
+				// change over.
 				if _shown == .library, _layout == .grid {
 					_gridContent()
 				} else {
 					_listContent()
 				}
 			}
+			// Outside the content that changes, so the switch stays put and its pill can glide.
+			.modifier(LibrarySectionBar(selection: $_section))
 			.task(id: _section) { await _showSection() }
 			.searchable(text: $_searchText, placement: .platform())
 			.refreshable {
@@ -388,15 +390,6 @@ extension LibraryView {
 		let signed = _filteredSignedApps
 		let imported = _filteredImportedApps
 		NBListAdaptable {
-			if JITAvailability.isSupported {
-				Section {
-					LibrarySectionPicker(selection: $_section)
-						// The same side margins as the search field.
-						.listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-						.listRowBackground(Color.clear)
-						.listRowSeparator(.hidden)
-				}
-			}
 			if _shown == .phone {
 				MyPhoneSections(model: _phone, search: _searchText)
 					.modifier(_fade)
@@ -442,9 +435,6 @@ extension LibraryView {
 		let imported = _filteredImportedApps
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
-				if JITAvailability.isSupported {
-					LibrarySectionPicker(selection: $_section)
-				}
 				VStack(alignment: .leading, spacing: 24) {
 					if _showsCertificateWarnings {
 						CertificateWarnings { CertificateWarningCard(problem: $0) }
