@@ -4,6 +4,11 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## Unreleased
+
+### Changed
+- Switching between Library and My iPhone quickly fades the old screen out and the new one in
+
 ## 1.4.3 Beta 3 (pre-release) - 2026-12-24
 
 ### Changed

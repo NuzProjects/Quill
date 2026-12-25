@@ -22,7 +22,10 @@ struct LibraryView: View {
 	@State private var _searchText = ""
 	@State private var _selectedScope: Scope = .all
 
+	/// What the switch says.
 	@State private var _section: LibrarySection = .library
+	/// What's on screen, which follows once the old content has faded out.
+	@State private var _shown: LibrarySection = .library
 	@State private var _switchedAt = Date.distantPast
 	@StateObject private var _phone = MyPhoneModel()
 
@@ -122,29 +125,30 @@ struct LibraryView: View {
 			ZStack {
 				// My iPhone and the list share one List, so the switch and the title above it stay
 				// where they are when you change over, and the switch scrolls away with the rest.
-				if _section == .library, _layout == .grid {
+				if _shown == .library, _layout == .grid {
 					_gridContent()
 				} else {
 					_listContent()
 				}
 			}
+			.task(id: _section) { await _showSection() }
 			.searchable(text: $_searchText, placement: .platform())
 			.refreshable {
-				if _section == .phone {
+				if _shown == .phone {
 					await _phone.load()
 				} else {
 					await _checkForUpdates()
 				}
 			}
 			.compatSearchScopes($_selectedScope) {
-				ForEach(_section == .phone ? [] : Scope.allCases, id: \.displayName) { scope in
+				ForEach(_shown == .phone ? [] : Scope.allCases, id: \.displayName) { scope in
 					Text(scope.displayName).tag(scope)
 				}
 			}
 			.scrollDismissesKeyboard(.interactively)
 			.overlay {
 				if
-					_section == .library,
+					_shown == .library,
 					_filteredSignedApps.isEmpty,
 					_filteredImportedApps.isEmpty
 				{
@@ -179,12 +183,12 @@ struct LibraryView: View {
 							.controlSize(.large)
 							.frame(maxWidth: 300)
 						}
-						.modifier(FadeAfterSwitch(since: _switchedAt))
+						.modifier(_fade)
 				}
 			}
 			.toolbar {
 				ToolbarItem(placement: .topBarLeading) {
-					if _section == .library {
+					if _shown == .library {
 						EditDoneButton(isEditing: _editMode.isEditing) {
 							withAnimation(.easeInOut(duration: 0.2)) {
 								_editMode = _editMode.isEditing ? .inactive : .active
@@ -194,7 +198,7 @@ struct LibraryView: View {
 				}
 
 				ToolbarItemGroup(placement: .topBarTrailing) {
-					if _section == .phone {
+					if _shown == .phone {
 						EmptyView()
 					} else if _editMode.isEditing {
 						Button {
@@ -364,26 +368,18 @@ extension LibraryView {
 		.compatMatchedTransitionSource(id: app.uuid ?? "", ns: _namespace)
 	}
 
-	/// Remembers when the switch was used, so only the rows it brings in fade.
-	private var _sectionSwitch: Binding<LibrarySection> {
-		Binding(
-			get: { _section },
-			set: {
-				_switchedAt = Date()
-				_section = $0
-			}
-		)
+	private var _fade: FadeSwitch {
+		FadeSwitch(isLeaving: _shown != _section, arrivedAt: _switchedAt)
 	}
 
-	/// In grid view the two screens are different scroll views, so each switch makes a new
-	/// control, which has to slide over from where the last one was.
-	@ViewBuilder
-	private var _sectionPicker: some View {
-		if _layout == .grid {
-			ArrivingSectionPicker(selection: _sectionSwitch, since: _switchedAt)
-		} else {
-			LibrarySectionPicker(selection: _sectionSwitch)
-		}
+	/// Lets the old screen fade out, then brings in the one that was picked. In grid view the
+	/// two are different scroll views, so it also waits for the switch to finish sliding.
+	private func _showSection() async {
+		guard _shown != _section else { return }
+		try? await Task.sleep(nanoseconds: _layout == .grid ? 250_000_000 : 120_000_000)
+		guard !Task.isCancelled else { return }
+		_switchedAt = Date()
+		_shown = _section
 	}
 
 	@ViewBuilder
@@ -394,16 +390,16 @@ extension LibraryView {
 		NBListAdaptable {
 			if JITAvailability.isSupported {
 				Section {
-					_sectionPicker
+					LibrarySectionPicker(selection: $_section)
 						// The same side margins as the search field.
 						.listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
 						.listRowBackground(Color.clear)
 						.listRowSeparator(.hidden)
 				}
 			}
-			if _section == .phone {
+			if _shown == .phone {
 				MyPhoneSections(model: _phone, search: _searchText)
-					.modifier(FadeAfterSwitch(since: _switchedAt))
+					.modifier(_fade)
 			} else {
 				if _showsCertificateWarnings {
 					CertificateWarnings { problem in
@@ -414,7 +410,7 @@ extension LibraryView {
 								.listRowSeparator(.hidden)
 						}
 					}
-					.modifier(FadeAfterSwitch(since: _switchedAt))
+					.modifier(_fade)
 				}
 				if _showsSigned(signed) {
 					NBSection(.localized("Signed"), secondary: signed.count.description) {
@@ -423,7 +419,7 @@ extension LibraryView {
 								.nbRowSeparators(index: index, count: signed.count)
 						}
 					}
-					.modifier(FadeAfterSwitch(since: _switchedAt))
+					.modifier(_fade)
 				}
 				if _showsImported(imported) {
 					NBSection(.localized("Imported"), secondary: imported.count.description) {
@@ -432,11 +428,11 @@ extension LibraryView {
 								.nbRowSeparators(index: index, count: imported.count)
 						}
 					}
-					.modifier(FadeAfterSwitch(since: _switchedAt))
+					.modifier(_fade)
 				}
 			}
 		}
-		.modifier(MyPhoneDialogs(model: _phone, isShowing: _section == .phone))
+		.modifier(MyPhoneDialogs(model: _phone, isShowing: _shown == .phone))
 	}
 
 	@ViewBuilder
@@ -447,25 +443,26 @@ extension LibraryView {
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
 				if JITAvailability.isSupported {
-					_sectionPicker
+					LibrarySectionPicker(selection: $_section)
 				}
-				if _showsCertificateWarnings {
-					CertificateWarnings { CertificateWarningCard(problem: $0) }
-				}
-				if _showsSigned(signed) {
-					_gridHeader(.localized("Signed"), count: signed.count)
-					LazyVGrid(columns: columns, spacing: 20) {
-						ForEach(signed, id: \.uuid) { _cell($0, grid: true) }
+				VStack(alignment: .leading, spacing: 24) {
+					if _showsCertificateWarnings {
+						CertificateWarnings { CertificateWarningCard(problem: $0) }
 					}
-					.modifier(FadeAfterSwitch(since: _switchedAt))
-				}
-				if _showsImported(imported) {
-					_gridHeader(.localized("Imported"), count: imported.count)
-					LazyVGrid(columns: columns, spacing: 20) {
-						ForEach(imported, id: \.uuid) { _cell($0, grid: true) }
+					if _showsSigned(signed) {
+						_gridHeader(.localized("Signed"), count: signed.count)
+						LazyVGrid(columns: columns, spacing: 20) {
+							ForEach(signed, id: \.uuid) { _cell($0, grid: true) }
+						}
 					}
-					.modifier(FadeAfterSwitch(since: _switchedAt))
+					if _showsImported(imported) {
+						_gridHeader(.localized("Imported"), count: imported.count)
+						LazyVGrid(columns: columns, spacing: 20) {
+							ForEach(imported, id: \.uuid) { _cell($0, grid: true) }
+						}
+					}
 				}
+				.modifier(_fade)
 			}
 			.padding(.horizontal)
 			.padding(.bottom, 24)
