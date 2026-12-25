@@ -12,11 +12,11 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "rectangle.split.2x1", title: "Library Switch", detail: "Now scrolls with the list, without shifting text.")
+		Item(icon: "rectangle.split.2x1", title: "Library Switch", detail: "Switching now fades out, then in."),
+		Item(icon: "list.bullet.rectangle", title: "Signing Rules", detail: "Display Names and Identifiers match the rest of Settings.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "textformat", title: "Page Titles", detail: "Fixed doubled titles on iOS 27.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
