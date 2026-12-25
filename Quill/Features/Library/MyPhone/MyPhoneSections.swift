@@ -15,12 +15,44 @@ enum LibrarySection: CaseIterable {
 	}
 }
 
-/// The switch at the top of the Library. It's the system's segmented control, which slides its
-/// selection (in Liquid Glass on iOS 26) and can be dragged.
-struct LibrarySectionPicker: View {
+/// The switch at the top of the Library, pinned under the search field. It's the system's
+/// segmented control, which slides its selection (in Liquid Glass on iOS 26) and can be dragged.
+/// It stays in view while the list scrolls up, and comes down with the title and search field
+/// when the list is pulled down. Hidden where Quill can't read the device.
+struct LibrarySectionBar: ViewModifier {
 	@Binding var selection: LibrarySection
+	/// How far the list is pulled down past its top.
+	@State private var _pull: CGFloat = 0
 
-	var body: some View {
+	func body(content: Content) -> some View {
+		if !JITAvailability.isSupported {
+			content
+		} else if #available(iOS 26.0, *) {
+			_following(content).safeAreaBar(edge: .top, spacing: 0) {
+				_picker.offset(y: _pull)
+			}
+		} else {
+			_following(content).safeAreaInset(edge: .top, spacing: 0) {
+				_picker.background(.bar).offset(y: _pull)
+			}
+		}
+	}
+
+	/// Older than iOS 18 there's no way to read the pull, so the switch holds still.
+	@ViewBuilder
+	private func _following(_ content: Content) -> some View {
+		if #available(iOS 18.0, *) {
+			content.onScrollGeometryChange(for: CGFloat.self) { geometry in
+				max(-(geometry.contentOffset.y + geometry.contentInsets.top), 0)
+			} action: { _, pull in
+				_pull = pull
+			}
+		} else {
+			content
+		}
+	}
+
+	private var _picker: some View {
 		Picker(String.localized("Show"), selection: $selection) {
 			ForEach(LibrarySection.allCases, id: \.self) { section in
 				Text(section.displayName).tag(section)
@@ -28,87 +60,9 @@ struct LibrarySectionPicker: View {
 		}
 		.pickerStyle(.segmented)
 		.labelsHidden()
-		.modifier(FadeUnderBars())
-	}
-}
-
-/// Fades a view out as it scrolls up under the navigation and search bars. A short list
-/// stops with the switch right behind the search field, where it shows through the glass
-/// and looks stuck.
-private struct FadeUnderBars: ViewModifier {
-	@State private var _opacity: CGFloat = 1
-
-	func body(content: Content) -> some View {
-		content
-			.opacity(_opacity)
-			.background(ScrollUnderProbe(opacity: $_opacity))
-	}
-}
-
-/// Watches the scroll view around it and works out how visible the view in front should be.
-private struct ScrollUnderProbe: UIViewRepresentable {
-	@Binding var opacity: CGFloat
-
-	func makeUIView(context: Context) -> ProbeView {
-		ProbeView()
-	}
-
-	func updateUIView(_ view: ProbeView, context: Context) {
-		view.onChange = { opacity = $0 }
-	}
-
-	final class ProbeView: UIView {
-		var onChange: ((CGFloat) -> Void)?
-		private var _observation: NSKeyValueObservation?
-		private weak var _scrollView: UIScrollView?
-		private var _opacity: CGFloat = 1
-
-		override init(frame: CGRect) {
-			super.init(frame: frame)
-			isUserInteractionEnabled = false
-		}
-
-		required init?(coder: NSCoder) {
-			fatalError("init(coder:) has not been implemented")
-		}
-
-		override func didMoveToWindow() {
-			super.didMoveToWindow()
-			_observation = nil
-			guard window != nil else { return }
-
-			var parent = superview
-			while let view = parent, !(view is UIScrollView) {
-				parent = view.superview
-			}
-			_scrollView = parent as? UIScrollView
-			_observation = _scrollView?.observe(\.contentOffset) { [weak self] _, _ in
-				self?._update()
-			}
-			_update()
-		}
-
-		override func layoutSubviews() {
-			super.layoutSubviews()
-			_update()
-		}
-
-		private func _update() {
-			guard let scrollView = _scrollView, bounds.height > 0 else { return }
-			// How far the top of this view is below the bottom of the bars.
-			// Negative once it has gone under them.
-			let gap = convert(bounds, to: scrollView).minY
-				- (scrollView.contentOffset.y + scrollView.adjustedContentInset.top)
-			// Gone by the time half of it is covered.
-			let opacity = min(max(1 + gap / (bounds.height / 2), 0), 1)
-			guard abs(opacity - _opacity) > 0.01 || (opacity != _opacity && (opacity == 0 || opacity == 1)) else { return }
-			_opacity = opacity
-			// The scroll can move during a SwiftUI update, where state can't be changed.
-			DispatchQueue.main.async { [weak self] in
-				guard let self else { return }
-				self.onChange?(self._opacity)
-			}
-		}
+		// The same side margins as the search field.
+		.padding(.horizontal, 16)
+		.padding(.vertical, 8)
 	}
 }
 
