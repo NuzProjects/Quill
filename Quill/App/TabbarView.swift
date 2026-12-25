@@ -5,7 +5,8 @@ import NukeUI
 struct TabbarView: View {
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	@ObservedObject private var navigator = NavigatorPreferences.shared
-	@State private var selected: TabEnum = NavigatorPreferences.shared.tabs.first ?? .settings
+	/// Quill opens on Library, or on the first tab when Library is hidden.
+	@State private var selected: TabEnum = NavigatorPreferences.shared.tabs.contains(.library) ? .library : (NavigatorPreferences.shared.tabs.first ?? .settings)
 	@ObservedObject private var updater = QuillUpdater.shared
 	@ObservedObject private var router = NotificationRouter.shared
 	@ObservedObject private var sourceUpdates = UpdateManager.shared
@@ -99,6 +100,8 @@ struct TabbarView: View {
 	var body: some View {
 		_tabView
 		.progressPopup()
+		// Load the sources at launch, so they are ready before Sources is first opened.
+		.task(id: Array(_sources)) { await sourcesViewModel.fetchSources(_sources) }
 		.onAppear { if _previousTab == nil { _previousTab = selected } }
 		.onChange(of: selected) { _resetLeftTab(to: $0) }
 		.background(TabLabelApplier(tabs: navigator.tabs, showLabels: navigator.showLabels))
@@ -303,9 +306,6 @@ private extension TabbarView {
 		.navigationSplitViewStyle(.balanced)
 		.onChange(of: _splitVisibility) { visibility in
 			if visibility != .all { _splitVisibility = .all }
-		}
-		.task(id: Array(_sources)) {
-			await sourcesViewModel.fetchSources(_sources)
 		}
 		.task {
 			await githubSources.refreshDates()
