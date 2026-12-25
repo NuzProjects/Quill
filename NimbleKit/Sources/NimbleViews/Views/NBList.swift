@@ -40,7 +40,8 @@ public struct NBList<Content>: View where Content: View {
 		}
 		.nbReadableWidth()
 		.navigationTitle(_title)
-		.navigationBarTitleDisplayMode(_mode)
+		// The innermost display mode wins, so this has to be inline here or the system title stays too.
+		.navigationBarTitleDisplayMode(_usesScrollingTitle ? .inline : _mode)
 		.modifier(_TitleBar(title: _title, isScrolling: _usesScrollingTitle))
 		.nbSoftTopEdge()
 	}

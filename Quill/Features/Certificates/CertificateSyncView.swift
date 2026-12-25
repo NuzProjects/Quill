@@ -10,7 +10,7 @@ struct CertificateSyncView: View {
 	@State private var _lastSync: Date? = [CertificateSync.lastSync, SourceSync.lastSync].compactMap { $0 }.max()
 
 	var body: some View {
-		List {
+		NBList(.localized("iCloud Sync"), type: .list) {
 			Section {
 				Toggle(.localized("Sync Certificates with iCloud"), systemImage: "icloud", isOn: $_isEnabled)
 			} footer: {
@@ -73,8 +73,6 @@ struct CertificateSyncView: View {
 		.animation(.smooth(duration: 0.35), value: _isSyncing)
 		.animation(.smooth(duration: 0.35), value: _message)
 		.animation(.smooth(duration: 0.35), value: _lastSync)
-		.navigationTitle(.localized("iCloud Sync"))
-		.navigationBarTitleDisplayMode(.inline)
 		.onChange(of: _isEnabled) { enabled in
 			if enabled { Task { await _sync() } }
 		}
