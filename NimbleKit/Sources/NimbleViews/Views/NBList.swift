@@ -28,10 +28,12 @@ public struct NBList<Content>: View where Content: View {
 			switch _type {
 			case .form:
 				Form {
+					_scrollingTitle
 					_content
 				}
 			case .list:
 				List {
+					_scrollingTitle
 					_content
 				}
 			}
@@ -39,6 +41,35 @@ public struct NBList<Content>: View where Content: View {
 		.nbReadableWidth()
 		.navigationTitle(_title)
 		.navigationBarTitleDisplayMode(_mode)
+		.modifier(_TitleBar(title: _title, isScrolling: _usesScrollingTitle))
 		.nbSoftTopEdge()
+	}
+
+	// NBList pages are pushed pages; see NBScrollingTitle.
+	private var _usesScrollingTitle: Bool {
+		_mode != .inline && NBScrollingTitle.isNeeded
+	}
+
+	@ViewBuilder
+	private var _scrollingTitle: some View {
+		if _usesScrollingTitle {
+			Section {} header: {
+				NBScrollingTitle(_title)
+					.listRowInsets(EdgeInsets())
+			}
+		}
+	}
+}
+
+private struct _TitleBar: ViewModifier {
+	let title: String
+	let isScrolling: Bool
+
+	func body(content: Content) -> some View {
+		if isScrolling {
+			content.nbScrollingTitleBar(title)
+		} else {
+			content
+		}
 	}
 }
