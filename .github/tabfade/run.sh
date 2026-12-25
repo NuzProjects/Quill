@@ -1,4 +1,5 @@
 set -eux
+set -m
 cd "$(dirname "$0")"
 mkdir -p Repro.app out
 swiftc -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target "$(uname -m)-apple-ios26.0-simulator" main.swift -o Repro.app/Repro
@@ -17,7 +18,7 @@ for MODE in current nofade noreset; do
   sleep 5
   xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force out/$MODE.mov &
   REC=$!
-  sleep 12
+  sleep 25
   kill -INT $REC
   wait $REC || true
   ./sheet out/$MODE.mov out/$MODE.jpg

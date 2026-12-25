@@ -74,7 +74,7 @@ struct Root: View {
 		.preferredColorScheme(.dark)
 		.task {
 			func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
-			await wait(8)
+			await wait(16)
 			// One unhurried switch, then quick ones.
 			go(0); await wait(1.5); go(1); await wait(1.5)
 			for tab in [0, 1, 2, 1, 0, 1] { go(tab); await wait(0.2) }
