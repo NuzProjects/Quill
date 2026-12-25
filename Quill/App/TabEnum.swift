@@ -35,7 +35,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 		case .discover: NBNavigationView(.localized("Discover")) { DiscoverView() }
 		case .library: LibraryView()
 		case .settings: SettingsView()
-		case .certificates: NBNavigationView(.localized("Certificates")) { CertificatesView() }
+		case .certificates: NBNavigationView(.localized("Certificates")) { CertificatesView(isPushed: false) }
 		}
 	}
 

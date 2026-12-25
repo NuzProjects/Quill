@@ -6,8 +6,8 @@ on:
       runner:
         description: Mac runner
         type: choice
-        options: [xcode-27, macos-15-intel, macos-26]
-        default: xcode-27
+        options: [macos-15-intel, macos-26]
+        default: macos-26
       include_transfer_helper:
         description: Bundle the optional legacy transfer installer
         type: boolean
@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: native-iphone-build-${{ github.ref }}-${{ inputs.runner || 'xcode-27' }}
+  group: native-iphone-build-${{ github.ref }}-${{ inputs.runner || 'macos-26' }}
   cancel-in-progress: true
 
 jobs:
@@ -83,7 +83,7 @@ jobs:
           done < runs.txt
   build:
     if: inputs.delete_beta_releases != true && inputs.clear_run_history != true
-    runs-on: ${{ inputs.runner || 'xcode-27' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     permissions:
       contents: write
@@ -95,27 +95,17 @@ jobs:
       - name: Apply Zsign patches
         run: for patch in patches/zsign-*.patch; do git -C Zsign apply "../$patch"; done
       - name: Select Xcode
-        # Built with an iOS 26 SDK, a pushed page's large title vanishes on iOS 27 as soon as swipe back
-        # starts, so releases use Xcode 27. The other runners stay as a fallback that still has that bug.
-        id: xcode
         run: |
-          set -euo pipefail
-          if [ "${{ inputs.runner || 'xcode-27' }}" = xcode-27 ]; then
-            x="$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)"
-          else
-            x=/Applications/Xcode_26.3.app
-          fi
-          sudo xcode-select -s "$x/Contents/Developer"
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
-          echo "version=$(xcodebuild -version | awk 'NR==1{print $2}')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: dependencies
         with:
           path: |
             ${{ runner.temp }}/Quill
             ~/Library/Caches/org.swift.swiftpm
-          key: quill-xcode${{ steps.xcode.outputs.version }}-v2-${{ runner.arch }}-${{ hashFiles('Quill.xcworkspace/xcshareddata/swiftpm/Package.resolved', '.gitmodules', 'scripts/use-jit-idevice.sh') }}
-          restore-keys: quill-xcode${{ steps.xcode.outputs.version }}-v2-${{ hashFiles('Quill.xcworkspace/xcshareddata/swiftpm/Package.resolved', '.gitmodules') }}
+          key: quill-xcode26.3-v2-${{ runner.arch }}-${{ hashFiles('Quill.xcworkspace/xcshareddata/swiftpm/Package.resolved', '.gitmodules', 'scripts/use-jit-idevice.sh') }}
+          restore-keys: quill-xcode26.3-v2-${{ hashFiles('Quill.xcworkspace/xcshareddata/swiftpm/Package.resolved', '.gitmodules') }}
       - name: Drop cached modules built against an older SDK
         run: rm -rf "$RUNNER_TEMP/Quill/ModuleCache.noindex" "$RUNNER_TEMP/Quill/SDKStatCaches.noindex" "$RUNNER_TEMP/Quill/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules"
       - name: Prepare install server assets
