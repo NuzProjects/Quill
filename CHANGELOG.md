@@ -4,6 +4,16 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## 1.4.3 Beta 6 (pre-release) - 2026-12-25
+
+### Changed
+- Quill always opens on Library
+- The Library / My iPhone switch has Liquid Glass behind it on iOS 26, and the blur at the top reaches further down
+
+### Fixed
+- Library and My iPhone no longer glitch over and over when you scroll up
+- The Edit button no longer grows when you switch tabs quickly
+
 ## 1.4.3 Beta 5 (pre-release) - 2026-12-25
 
 ### New

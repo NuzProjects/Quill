@@ -1,9 +1,9 @@
-## Update 1.4.3 Beta 5
+## Update 1.4.3 Beta 6
 
-**New:**
-* WireGuard support for idevice installs, JIT and My iPhone, now that LocalDevVPN is off the App Store (not yet tested on a device)
-* A popup asks for a star on GitHub, at most once a day for one week
+**Changes:**
+* Quill always opens on Library
+* The Library / My iPhone switch has Liquid Glass behind it on iOS 26, and the blur at the top reaches further down
 
 **Fixes:**
-* The Library / My iPhone switch stays under the search field as you scroll, instead of stopping behind it (not yet tested on a device)
-* Switching tabs no longer shows a hard line at the bottom of the screen
+* Library and My iPhone no longer glitch when you scroll up (not yet tested on a device)
+* The Edit button no longer grows when you switch tabs quickly (not yet tested on a device)
