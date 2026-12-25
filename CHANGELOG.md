@@ -8,6 +8,11 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### New
 - WireGuard support for idevice installs, JIT and My iPhone, now that LocalDevVPN is off the App Store (Settings → Installation Method → WireGuard)
+## 1.4.3 Beta 4 (pre-release) - 2026-12-24
+
+### Changed
+- Display Names and Identifiers look like the other Settings pages, with a Rules section, an Add a Rule row and the how-to as the footer
+- Switching between Library and My iPhone quickly fades the old screen out and the new one in
 
 ## 1.4.3 Beta 3 (pre-release) - 2026-12-24
 

@@ -31,72 +31,20 @@ struct LibrarySectionPicker: View {
 	}
 }
 
-/// The same segmented control for a view that the switch has only just created: it starts on
-/// the other side and slides to the selection, as if it had been there all along.
-struct ArrivingSectionPicker: UIViewRepresentable {
-	@Binding var selection: LibrarySection
-	/// When the switch was last used.
-	let since: Date
-
-	func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-	func makeUIView(context: Context) -> UISegmentedControl {
-		let sections = LibrarySection.allCases
-		let control = UISegmentedControl(items: sections.map(\.displayName))
-		control.setContentHuggingPriority(.defaultLow, for: .horizontal)
-		control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
-
-		let target = sections.firstIndex(of: selection) ?? 0
-		// Just switched, as opposed to scrolled back into view.
-		guard Date().timeIntervalSince(since) < 0.3 else {
-			control.selectedSegmentIndex = target
-			return control
-		}
-		control.selectedSegmentIndex = sections.count - 1 - target
-		context.coordinator.isArriving = true
-		// On the next turn, once the control has a size to slide across.
-		DispatchQueue.main.async {
-			control.layoutIfNeeded()
-			UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
-				control.selectedSegmentIndex = target
-				control.layoutIfNeeded()
-			}
-			context.coordinator.isArriving = false
-		}
-		return control
-	}
-
-	func updateUIView(_ control: UISegmentedControl, context: Context) {
-		context.coordinator.parent = self
-		let index = LibrarySection.allCases.firstIndex(of: selection) ?? 0
-		if !context.coordinator.isArriving, control.selectedSegmentIndex != index {
-			control.selectedSegmentIndex = index
-		}
-	}
-
-	final class Coordinator: NSObject {
-		var parent: ArrivingSectionPicker
-		var isArriving = false
-
-		init(_ parent: ArrivingSectionPicker) { self.parent = parent }
-
-		@objc func changed(_ control: UISegmentedControl) {
-			parent.selection = LibrarySection.allCases[control.selectedSegmentIndex]
-		}
-	}
-}
-
-/// Fades in what the switch brings up, without moving it. Rows that appear later, from
-/// scrolling or loading, show at once.
-struct FadeAfterSwitch: ViewModifier {
-	let since: Date
+/// Fades content out as the switch leaves it and in as the switch brings it up, without
+/// moving it. Rows that appear later, from scrolling or loading, show at once.
+struct FadeSwitch: ViewModifier {
+	let isLeaving: Bool
+	/// When the content now on screen was brought up.
+	let arrivedAt: Date
 	@State private var _isShown = false
 
 	func body(content: Content) -> some View {
 		content
-			.opacity(_isShown || Date().timeIntervalSince(since) > 0.3 ? 1 : 0)
+			.opacity(!isLeaving && (_isShown || Date().timeIntervalSince(arrivedAt) > 0.3) ? 1 : 0)
+			.animation(.easeOut(duration: 0.12), value: isLeaving)
 			.onAppear {
-				withAnimation(.easeIn(duration: 0.3)) { _isShown = true }
+				withAnimation(.easeIn(duration: 0.18)) { _isShown = true }
 			}
 	}
 }
