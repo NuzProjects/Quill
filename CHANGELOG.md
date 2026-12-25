@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- Quill opens on Library instead of Sources
+
 ### Fixed
 - Scrolling in Library and My iPhone no longer makes the switch jump over and over
 - The switch has Liquid Glass behind it, and the blur at the top of the Library reaches a bit further down
