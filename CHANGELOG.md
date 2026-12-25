@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- The Library / My iPhone switch has side margins like the search field, slides between the two, and the screen underneath animates with it
+
 ## 1.4.3 Beta 1 (pre-release) - 2026-12-24
 
 ### New
