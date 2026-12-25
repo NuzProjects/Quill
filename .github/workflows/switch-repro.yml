@@ -1,0 +1,64 @@
+name: switch-repro
+on:
+  push:
+    branches: [claude/project-thread-eb92gr]
+    paths: ['.github/workflows/switch-repro.yml']
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 80
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Apply Zsign patches
+        run: for patch in patches/zsign-*.patch; do git -C Zsign apply "../$patch"; done
+      - name: Fetch idevice for JIT
+        run: ./scripts/use-jit-idevice.sh
+      - name: Select Xcode
+        run: |
+          # Prefer Xcode 26.3; otherwise the newest Xcode 26 on this image.
+          x=/Applications/Xcode_26.3.app
+          [ -d "$x" ] || x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "Using $x"; sudo xcode-select -s "$x/Contents/Developer"
+      - name: Install AXe
+        run: brew install cameroncooke/axe/axe
+      - uses: actions/cache/restore@v4
+        id: simcache
+        with:
+          path: |
+            ${{ runner.temp }}/Quill
+            ~/Library/Caches/org.swift.swiftpm
+          key: quill-simulator-xcode26.3-${{ runner.arch }}-${{ hashFiles('Quill.xcworkspace/xcshareddata/swiftpm/Package.resolved', '.gitmodules') }}
+      - name: Drop cached modules built against an older SDK
+        run: rm -rf "$RUNNER_TEMP/Quill/ModuleCache.noindex" "$RUNNER_TEMP/Quill/SDKStatCaches.noindex" "$RUNNER_TEMP/Quill/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules"
+      - name: Show the switch in the simulator
+        run: sed -i '' 's/return false/return true/' Quill/Services/JIT/JITAvailability.swift
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          git config --global http.version HTTP/1.1
+          xcodebuild -workspace Quill.xcworkspace -scheme Quill -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Quill" \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ARCHS=$(uname -m) ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            QUILL_PRODUCT_BUNDLE_IDENTIFIER=dev.madebynuz.dev.feather \
+            COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+      - name: Take screenshots
+        run: |
+          APP="$(find "$RUNNER_TEMP/Quill/Build/Products" -type d -name Quill.app | head -n 1)"
+          bash .github/scripts/switch-repro.sh "$APP" "$RUNNER_TEMP/shots" iPhone
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: switch-shots
+          path: ${{ runner.temp }}/shots
+          retention-days: 3
