@@ -4,6 +4,11 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## Unreleased
+
+### Changed
+- The Library / My iPhone switch scrolls with the list like the search field and title, and switching fades the content in place instead of sliding it sideways
+
 ## 1.4.3 Beta 2 (pre-release) - 2026-12-24
 
 ### Changed

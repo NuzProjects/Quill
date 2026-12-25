@@ -16,23 +16,11 @@ enum LibrarySection: CaseIterable {
 }
 
 /// The switch at the top of the Library. It's the system's segmented control, which slides its
-/// selection (in Liquid Glass on iOS 26) and can be dragged. Hidden where Quill can't read the device.
-struct LibrarySectionBar: ViewModifier {
+/// selection (in Liquid Glass on iOS 26) and can be dragged.
+struct LibrarySectionPicker: View {
 	@Binding var selection: LibrarySection
 
-	func body(content: Content) -> some View {
-		if !JITAvailability.isSupported {
-			content
-		} else if #available(iOS 26.0, *) {
-			content.safeAreaBar(edge: .top, spacing: 0) { _picker }
-		} else {
-			content.safeAreaInset(edge: .top, spacing: 0) {
-				_picker.background(.bar)
-			}
-		}
-	}
-
-	private var _picker: some View {
+	var body: some View {
 		Picker(String.localized("Show"), selection: $selection) {
 			ForEach(LibrarySection.allCases, id: \.self) { section in
 				Text(section.displayName).tag(section)
@@ -40,9 +28,21 @@ struct LibrarySectionBar: ViewModifier {
 		}
 		.pickerStyle(.segmented)
 		.labelsHidden()
-		// The same side margins as the search field.
-		.padding(.horizontal, 16)
-		.padding(.vertical, 8)
+	}
+}
+
+/// Fades in what the switch brings up, without moving it. Rows that appear later, from
+/// scrolling or loading, show at once.
+struct FadeAfterSwitch: ViewModifier {
+	let since: Date
+	@State private var _isShown = false
+
+	func body(content: Content) -> some View {
+		content
+			.opacity(_isShown || Date().timeIntervalSince(since) > 0.3 ? 1 : 0)
+			.onAppear {
+				withAnimation(.easeIn(duration: 0.3)) { _isShown = true }
+			}
 	}
 }
 
@@ -170,10 +170,13 @@ struct MyPhoneSections: View {
 /// would repeat them for every row.
 struct MyPhoneDialogs: ViewModifier {
 	@ObservedObject var model: MyPhoneModel
+	let isShowing: Bool
 
 	func body(content: Content) -> some View {
 		content
-		.task { await model.load() }
+		.task(id: isShowing) {
+			if isShowing { await model.load() }
+		}
 		.alert(
 			String(format: .localized("Delete %@?"), model.appToDelete?.name ?? ""),
 			isPresented: Binding(get: { model.appToDelete != nil }, set: { if !$0 { model.appToDelete = nil } }),
