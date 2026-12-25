@@ -4,10 +4,13 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
-## Unreleased
+## 1.4.3 Beta 2 (pre-release) - 2026-12-24
 
 ### Changed
 - The Library / My iPhone switch has side margins like the search field, slides between the two, and the screen underneath animates with it
+
+### Fixed
+- On iOS 27, a page's large title no longer vanishes when you start swiping back from it
 
 ## 1.4.3 Beta 1 (pre-release) - 2026-12-24
 

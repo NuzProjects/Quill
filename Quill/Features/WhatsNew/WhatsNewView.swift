@@ -12,24 +12,11 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "magnifyingglass", title: "Discover", detail: "Every app from your sources on one page, with categories and search."),
-		Item(icon: "wrench.and.screwdriver", title: "Tweak Store", detail: "Add tweak sources and inject a saved tweak in one tap."),
-		Item(icon: "iphone", title: "My iPhone", detail: "At the top of the Library, see what's installed and when it expires."),
-		Item(icon: "externaldrive", title: "App Data", detail: "Back up and restore your apps' saves and files in Settings, Advanced."),
-		Item(icon: "arrow.clockwise", title: "Auto-Refresh", detail: "Re-signs and reinstalls apps before they expire."),
-		Item(icon: "bolt", title: "Built-in JIT", detail: "Turn on JIT without StikDebug."),
-		Item(icon: "qrcode", title: "Install on Another Device", detail: "Scan a QR code to install a signed app over Wi-Fi."),
-		Item(icon: "shippingbox", title: "LiveContainer", detail: "Send a Library app to LiveContainer to run it."),
-		Item(icon: "bell", title: "Weekly Summary", detail: "A Sunday notification about expiry and updates."),
-		Item(icon: "switch.2", title: "Control Center", detail: "A new App Updates control."),
-		Item(icon: "trash", title: "Auto-Clean", detail: "Can delete the original IPA after installing.")
+		Item(icon: "rectangle.split.2x1", title: "Library Switch", detail: "Side margins, and it glides between Library and My iPhone.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "hare", title: "Faster", detail: "Quicker launch, large sources and big IPAs."),
-		Item(icon: "square.and.arrow.down", title: "Imports", detail: "Open in and Share to Quill work again on iOS 27."),
-		Item(icon: "person.crop.circle", title: "Apple ID", detail: "More reliable sign-in and clearer device errors."),
-		Item(icon: "checkmark.shield", title: "Stability", detail: "Fixes for certificates, source sync, restore and crashes.")
+		Item(icon: "textformat", title: "Page Titles", detail: "On iOS 27, titles stay visible while you swipe back.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
