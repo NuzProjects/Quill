@@ -21,17 +21,32 @@ struct CertificatesView: View {
 		_bindingSelectedCert ?? $_storedSelectedCert
 	}
 
-	init(selectedCert: Binding<Int>? = nil) {
+	/// False when the Certificates tab shows this as its first page.
+	private var _isPushed: Bool
+
+	init(selectedCert: Binding<Int>? = nil, isPushed: Bool = true) {
 		self._bindingSelectedCert = selectedCert
+		self._isPushed = isPushed
+	}
+
+	private var _usesScrollingTitle: Bool {
+		_isPushed && NBScrollingTitle.isNeeded
 	}
 
 	var body: some View {
 		NBGrid {
-			ForEach(Array(_certificates.enumerated()), id: \.element.uuid) { index, cert in
-				_cellButton(for: cert, at: index)
+			Section {
+				ForEach(Array(_certificates.enumerated()), id: \.element.uuid) { index, cert in
+					_cellButton(for: cert, at: index)
+				}
+			} header: {
+				if _usesScrollingTitle {
+					NBScrollingTitle(.localized("Certificates"))
+				}
 			}
 		}
 		.navigationTitle(.localized("Certificates"))
+		.modifier(_ScrollingTitleBar(isOn: _usesScrollingTitle))
 		.nbSoftTopEdge()
 		.overlay {
 			if _certificates.isEmpty {
@@ -140,6 +155,18 @@ extension CertificatesView {
 		Divider()
 		Button(.localized("Check Revokage"), systemImage: "person.text.rectangle") {
 			Storage.shared.revokagedCertificate(for: cert)
+		}
+	}
+}
+
+private struct _ScrollingTitleBar: ViewModifier {
+	let isOn: Bool
+
+	func body(content: Content) -> some View {
+		if isOn {
+			content.nbScrollingTitleBar(.localized("Certificates"))
+		} else {
+			content
 		}
 	}
 }
