@@ -15,11 +15,24 @@ enum LibrarySection: CaseIterable {
 	}
 }
 
-/// The switch at the top of the Library. Hidden where Quill can't read the device.
-struct LibrarySectionPicker: View {
+/// The switch at the top of the Library. It's the system's segmented control, which slides its
+/// selection (in Liquid Glass on iOS 26) and can be dragged. Hidden where Quill can't read the device.
+struct LibrarySectionBar: ViewModifier {
 	@Binding var selection: LibrarySection
 
-	var body: some View {
+	func body(content: Content) -> some View {
+		if !JITAvailability.isSupported {
+			content
+		} else if #available(iOS 26.0, *) {
+			content.safeAreaBar(edge: .top, spacing: 0) { _picker }
+		} else {
+			content.safeAreaInset(edge: .top, spacing: 0) {
+				_picker.background(.bar)
+			}
+		}
+	}
+
+	private var _picker: some View {
 		Picker(String.localized("Show"), selection: $selection) {
 			ForEach(LibrarySection.allCases, id: \.self) { section in
 				Text(section.displayName).tag(section)
@@ -27,6 +40,9 @@ struct LibrarySectionPicker: View {
 		}
 		.pickerStyle(.segmented)
 		.labelsHidden()
+		// The same side margins as the search field.
+		.padding(.horizontal, 16)
+		.padding(.vertical, 8)
 	}
 }
 
