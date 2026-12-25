@@ -83,7 +83,7 @@ enum InstallErrorExplainer {
 		if has("RSD adapter", "RSD handshake", "TCP provider", "Cannot connect to AFC", "Error writing to AFC", "connection refused", "Connection reset", "timed out", "heartbeat") {
 			return .init(
 				title: NSLocalizedString("Couldn't Reach the Installer", comment: ""),
-				message: NSLocalizedString("Quill couldn't talk to your device's installer. Make sure LocalDevVPN is connected, then restart the heartbeat in Settings → Installation and try again.", comment: "")
+				message: NSLocalizedString("Quill couldn't talk to your device's installer. Make sure your VPN (WireGuard or LocalDevVPN) is connected, then restart the heartbeat in Settings → Installation and try again.", comment: "")
 			)
 		}
 		if has("NIOCore.IOError", "NIOPosix", "IOError", "Broken pipe", "EPIPE", "Socket is not connected") {

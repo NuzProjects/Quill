@@ -122,13 +122,9 @@ struct MyPhoneSections: View {
 					Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
 						model.isImportingPairing = true
 					}
-					Button(.localized("Connect to LocalDevVPN"), systemImage: "link") {
-						UIApplication.open(VPNConnector.isLocalDevVPNInstalled
-							? "localdevvpn://enable?scheme=feather"
-							: "https://apps.apple.com/us/app/localdevvpn/id6755608044")
-					}
+					DeviceVPNButton()
 				} footer: {
-					Text(.localized("My iPhone needs a pairing file and LocalDevVPN, the same as idevice installs."))
+					Text(.localized("My iPhone needs a pairing file and a VPN (WireGuard or LocalDevVPN), the same as idevice installs."))
 				}
 			}
 

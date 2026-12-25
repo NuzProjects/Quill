@@ -4,7 +4,7 @@ import Foundation
 import IDevice
 import IDeviceSwift
 
-/// A RemotePairing tunnel to this device over LocalDevVPN, and what JIT needs from it.
+/// A RemotePairing tunnel to this device over the loopback VPN, and what JIT needs from it.
 /// Every call blocks, so use it from a background thread.
 ///
 /// The connection steps follow StikDebug's StikJIT (MPL-2.0).

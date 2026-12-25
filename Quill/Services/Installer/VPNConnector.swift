@@ -1,7 +1,8 @@
 import UIKit
 import IDeviceSwift
 
-/// Makes sure the LocalDevVPN loopback tunnel is up before an idevice install.
+/// Makes sure a loopback tunnel is up before an idevice install: WireGuard answered by
+/// `LoopbackVPN`, or LocalDevVPN.
 ///
 /// iOS doesn't let one app switch on another app's VPN, so Quill can't connect it silently.
 /// What it can do is ask LocalDevVPN to connect through its `enable` link, which brings
@@ -12,6 +13,7 @@ enum VPNConnector {
 	enum VPNError: LocalizedError {
 		case notInstalled
 		case timedOut
+		case wireGuardDown
 
 		var errorDescription: String? {
 			switch self {
@@ -19,6 +21,8 @@ enum VPNConnector {
 				return String.localized("LocalDevVPN isn't installed, so Quill couldn't connect it. Install LocalDevVPN, connect it, then try again.")
 			case .timedOut:
 				return String.localized("LocalDevVPN didn't connect in time. Open LocalDevVPN, tap Connect, then come back and try again.")
+			case .wireGuardDown:
+				return String.localized("Quill couldn't reach your device. Turn on the Quill tunnel in WireGuard while on Wi-Fi, then try again. To set it up, go to Settings → Installation Method → WireGuard.")
 			}
 		}
 	}
@@ -35,11 +39,31 @@ enum VPNConnector {
 		HeartbeatManager.shared.checkSocketConnection().isConnected
 	}
 
-	/// Does nothing when Auto-VPN Connection is off or the tunnel is already up.
-	/// Otherwise opens LocalDevVPN and waits (up to `timeout` seconds) for the tunnel to come up.
+	/// Does nothing when neither WireGuard nor Auto-VPN Connection is on, or the tunnel is already up.
+	/// With WireGuard it waits for the tunnel; with Auto-VPN it opens LocalDevVPN and waits
+	/// (up to `timeout` seconds).
 	static func ensureConnected(timeout: TimeInterval = 30) async throws {
-		guard isEnabled else { return }
+		let usesWireGuard = LoopbackVPN.isEnabled
+		if usesWireGuard { LoopbackVPN.shared.startIfEnabled() }
+		guard usesWireGuard || isEnabled else { return }
 		if isTunnelUp() { return }
+
+		if usesWireGuard {
+			let canAsk = await MainActor.run { isEnabled && isLocalDevVPNInstalled }
+			if !canAsk {
+				// After Quill restarts, WireGuard takes up to 15 seconds to notice and handshake again.
+				let deadline = Date().addingTimeInterval(20)
+				while Date() < deadline {
+					try await Task.sleep(nanoseconds: 1_000_000_000)
+					if isTunnelUp() {
+						HeartbeatManager.shared.start(true)
+						try await Task.sleep(nanoseconds: 1_000_000_000)
+						return
+					}
+				}
+				throw VPNError.wireGuardDown
+			}
+		}
 
 		let installed = await MainActor.run { isLocalDevVPNInstalled }
 		guard installed else { throw VPNError.notInstalled }

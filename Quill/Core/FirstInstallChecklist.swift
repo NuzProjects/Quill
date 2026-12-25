@@ -13,10 +13,10 @@ enum FirstInstallChecklist {
 
 	static var title: String { NSLocalizedString("Before You Try Again", comment: "") }
 
-	/// `usesDeviceVPN` is true for the idevice install method, which needs LocalDevVPN.
+	/// `usesDeviceVPN` is true for the idevice install method, which needs a loopback VPN.
 	static func message(usesDeviceVPN: Bool) -> String {
 		let vpn = usesDeviceVPN
-			? NSLocalizedString("VPN: open LocalDevVPN and make sure it's connected.", comment: "")
+			? NSLocalizedString("VPN: connect WireGuard or LocalDevVPN and make sure it's on.", comment: "")
 			: NSLocalizedString("VPN: turn off other VPNs, DNS apps and content blockers.", comment: "")
 		let certificate = NSLocalizedString("Certificate: in Settings → Certificates, check that the one you sign with isn't expired or revoked.", comment: "")
 		let developerMode = NSLocalizedString("Developer Mode: on iOS 16 or later, turn it on in the iPhone's Settings → Privacy & Security → Developer Mode.", comment: "")

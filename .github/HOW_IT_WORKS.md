@@ -21,7 +21,7 @@ Since itms-services initiates the install automatically, we don't need to do any
 
 #### Install (Pairing)
 - Establish a heartbeat with a TCP provider (the app will need this for later).
-  - For it to be successful, we need a pairing file from [PlumeImpactor](https://github.com/khcrysalis/Impactor?tab=readme-ov-file#pairing-file) and a [VPN](https://apps.apple.com/us/app/localdevvpn/id6755608044).
+  - For it to be successful, we need a pairing file from [PlumeImpactor](https://github.com/khcrysalis/Impactor?tab=readme-ov-file#pairing-file) and a loopback VPN: the free [WireGuard](https://apps.apple.com/us/app/wireguard/id1441195209) app with the tunnel Quill provides, or LocalDevVPN if you already have it (it was removed from the App Store).
 - Once we have these and the connection was successfully established, we can move on to the installation part.
   - Before installing, we need to check for the connection to the socket that has been created, routed to `10.7.0.1`, if this succeeds we're ready.
 - When preparing for installation, we need to establish another connection but for `AFC` using the TCP provider.

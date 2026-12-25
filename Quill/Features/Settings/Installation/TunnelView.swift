@@ -49,23 +49,29 @@ struct TunnelView: View {
 			}
 
 			Section {
-				Toggle(.localized("Auto-VPN Connection"), systemImage: "bolt.horizontal", isOn: $_autoConnectVPN)
+				NavigationLink {
+					WireGuardSetupView()
+				} label: {
+					Label(.localized("WireGuard"), systemImage: "network")
+				}
 			} footer: {
-				Text(.localized("Before an idevice install, Quill checks that LocalDevVPN is connected. If it isn't, Quill opens LocalDevVPN to connect and brings you back to finish the install. iOS doesn't let an app turn on another app's VPN silently, so you'll see LocalDevVPN for a moment."))
+				Text(.localized("idevice installs need a VPN that loops back to this device. LocalDevVPN was removed from the App Store, so use the free WireGuard app unless you already have LocalDevVPN."))
+			}
+
+			if isLocalDevVpnAvailable {
+				Section {
+					Toggle(.localized("Auto-VPN Connection"), systemImage: "bolt.horizontal", isOn: $_autoConnectVPN)
+					Button(.localized("Connect to LocalDevVPN"), systemImage: "link") {
+						UIApplication.open("localdevvpn://enable?scheme=feather")
+					}
+				} footer: {
+					Text(.localized("Before an idevice install, Quill checks that LocalDevVPN is connected. If it isn't, Quill opens LocalDevVPN to connect and brings you back to finish the install. iOS doesn't let an app turn on another app's VPN silently, so you'll see LocalDevVPN for a moment."))
+				}
 			}
 
 			NBSection(.localized("Help")) {
 				Button(.localized("Pairing File Guide"), systemImage: "questionmark.circle") {
 					UIApplication.open("https://github.com/claration/Impactor#pairing-file")
-				}
-				if isLocalDevVpnAvailable {
-					Button(.localized("Connect to LocalDevVPN"), systemImage: "link") {
-						UIApplication.open("localdevvpn://enable?scheme=feather")
-					}
-				} else {
-					Button(.localized("Download LocalDevVPN"), systemImage: "arrow.down.app") {
-						UIApplication.open("https://apps.apple.com/us/app/localdevvpn/id6755608044")
-					}
 				}
 			}
 		}

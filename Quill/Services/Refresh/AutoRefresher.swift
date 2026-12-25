@@ -7,7 +7,7 @@ import UserNotifications
 
 /// Re-signs and reinstalls apps before they expire.
 ///
-/// Only the idevice method can install without a tap, and only while the LocalDevVPN tunnel is up.
+/// Only the idevice method can install without a tap, and only while the loopback VPN is up.
 /// With the Server method iOS always asks, so Quill reminds you and does the rest once you're in the app.
 /// iOS also decides when background tasks run, so every app gets a reminder a day before it expires.
 @MainActor
@@ -322,7 +322,7 @@ final class AutoRefresher: ObservableObject {
 				? .localized("%@ expires soon", arguments: due[0].name)
 				: .localized("%lld apps expire soon", arguments: due.count),
 			body: _usesDevice
-				? .localized("Connect LocalDevVPN, or tap to refresh in Quill.")
+				? .localized("Connect your VPN, or tap to refresh in Quill.")
 				: .localized("Tap to refresh in Quill.")
 		)
 	}
