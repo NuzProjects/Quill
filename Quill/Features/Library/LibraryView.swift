@@ -375,6 +375,17 @@ extension LibraryView {
 		)
 	}
 
+	/// In grid view the two screens are different scroll views, so each switch makes a new
+	/// control, which has to slide over from where the last one was.
+	@ViewBuilder
+	private var _sectionPicker: some View {
+		if _layout == .grid {
+			ArrivingSectionPicker(selection: _sectionSwitch, since: _switchedAt)
+		} else {
+			LibrarySectionPicker(selection: _sectionSwitch)
+		}
+	}
+
 	@ViewBuilder
 	private func _listContent() -> some View {
 		// Filtered and sorted once here: rows read the count, so doing it per row made big libraries crawl.
@@ -383,7 +394,7 @@ extension LibraryView {
 		NBListAdaptable {
 			if JITAvailability.isSupported {
 				Section {
-					LibrarySectionPicker(selection: _sectionSwitch)
+					_sectionPicker
 						// The same side margins as the search field.
 						.listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
 						.listRowBackground(Color.clear)
@@ -436,7 +447,7 @@ extension LibraryView {
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
 				if JITAvailability.isSupported {
-					LibrarySectionPicker(selection: _sectionSwitch)
+					_sectionPicker
 				}
 				if _showsCertificateWarnings {
 					CertificateWarnings { CertificateWarningCard(problem: $0) }
