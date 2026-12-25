@@ -7,6 +7,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## Unreleased
 
 ### Fixed
+- The Library / My iPhone switch fades away as you scroll down, where it used to stop behind the search field and show through it
 - The bottom of the screen no longer shows a hard line while switching tabs
 
 ### New
