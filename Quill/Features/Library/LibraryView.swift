@@ -118,15 +118,24 @@ struct LibraryView: View {
 
 	var body: some View {
 		NBNavigationView(.localized("Library")) {
-			Group {
+			ZStack {
 				if _section == .phone {
 					_phoneContent()
-				} else if _layout == .grid {
-					_gridContent()
+						.transition(.opacity.combined(with: .offset(x: 40)))
 				} else {
-					_listContent()
+					Group {
+						if _layout == .grid {
+							_gridContent()
+						} else {
+							_listContent()
+						}
+					}
+					.transition(.opacity.combined(with: .offset(x: -40)))
 				}
 			}
+			.animation(.easeInOut(duration: 0.3), value: _section)
+			// Outside the content that changes, so the switch stays put and its pill can glide.
+			.modifier(LibrarySectionBar(selection: $_section))
 			.searchable(text: $_searchText, placement: .platform())
 			.refreshable {
 				if _section == .phone {
@@ -362,23 +371,11 @@ extension LibraryView {
 		.compatMatchedTransitionSource(id: app.uuid ?? "", ns: _namespace)
 	}
 
-	@ViewBuilder
-	private func _sectionPickerRow() -> some View {
-		if JITAvailability.isSupported {
-			Section {
-				LibrarySectionPicker(selection: $_section)
-					.listRowInsets(EdgeInsets())
-					.listRowBackground(Color.clear)
-					.listRowSeparator(.hidden)
-			}
-		}
-	}
-
 	private func _phoneContent() -> some View {
 		NBListAdaptable {
-			_sectionPickerRow()
 			MyPhoneSections(model: _phone, search: _searchText)
 		}
+		.animation(.easeInOut(duration: 0.3), value: _phone.hasLoaded)
 		.modifier(MyPhoneDialogs(model: _phone))
 	}
 
@@ -388,7 +385,6 @@ extension LibraryView {
 		let signed = _filteredSignedApps
 		let imported = _filteredImportedApps
 		NBListAdaptable {
-			_sectionPickerRow()
 			if _showsCertificateWarnings {
 				CertificateWarnings { problem in
 					Section {
@@ -425,9 +421,6 @@ extension LibraryView {
 		let imported = _filteredImportedApps
 		ScrollView {
 			VStack(alignment: .leading, spacing: 24) {
-				if JITAvailability.isSupported {
-					LibrarySectionPicker(selection: $_section)
-				}
 				if _showsCertificateWarnings {
 					CertificateWarnings { CertificateWarningCard(problem: $0) }
 				}
