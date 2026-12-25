@@ -29,7 +29,7 @@ struct AutoRefreshView: View {
 				}
 			} footer: {
 				Text(_installationMethod == 1
-					? .localized("Quill re-signs and reinstalls apps before they expire, without a tap while LocalDevVPN is connected. iOS decides when Quill can run in the background, so you also get a reminder a day before.")
+					? .localized("Quill re-signs and reinstalls apps before they expire, without a tap while your VPN (WireGuard or LocalDevVPN) is connected. iOS decides when Quill can run in the background, so you also get a reminder a day before.")
 					: .localized("iOS asks before every install with the Server method, so Quill reminds you and refreshes apps when you open it. To refresh without a tap, switch Installation Method to idevice."))
 			}
 

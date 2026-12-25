@@ -62,6 +62,7 @@ struct QuillApp: App {
 					AutoRefresher.schedule()
 				}
 				if phase == .active {
+					LoopbackVPN.shared.startIfEnabled()
 					Task { await GitHubReleases.shared.check(); GitHubReleases.schedule() }
 					Task { await SourceUpdateChecker.check() }
 					Task { await CertificateSync.sync() }
@@ -351,6 +352,8 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 		_ application: UIApplication,
 		didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
 	) -> Bool {
+		// Here so it also runs for background refreshes, and before the first heartbeat.
+		LoopbackVPN.shared.startIfEnabled()
 		DevLog.shared.start()
 		_configureNavigationBar()
 		GitHubReleases.register()

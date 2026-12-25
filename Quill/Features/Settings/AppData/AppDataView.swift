@@ -41,7 +41,7 @@ struct AppDataView: View {
 					}
 				}
 			} footer: {
-				Text(.localized("Keep game saves and files when you delete an app or switch phones. Apps signed with an Apple ID or a development certificate back up their documents and settings. Other apps only work if they were signed with iTunes File Sharing on, and then only their documents. Sign-ins stored in the keychain aren't included. Needs a pairing file and LocalDevVPN, and Quill has to stay open while it works."))
+				Text(.localized("Keep game saves and files when you delete an app or switch phones. Apps signed with an Apple ID or a development certificate back up their documents and settings. Other apps only work if they were signed with iTunes File Sharing on, and then only their documents. Sign-ins stored in the keychain aren't included. Needs a pairing file and a VPN (WireGuard or LocalDevVPN), and Quill has to stay open while it works."))
 			}
 
 			if !_model.backups.isEmpty {

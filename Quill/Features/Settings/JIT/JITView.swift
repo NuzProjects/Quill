@@ -74,13 +74,9 @@ struct JITView: View {
 					Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
 						_isImportingPairing = true
 					}
-					Button(.localized("Connect to LocalDevVPN"), systemImage: "link") {
-						UIApplication.open(VPNConnector.isLocalDevVPNInstalled
-							? "localdevvpn://enable?scheme=feather"
-							: "https://apps.apple.com/us/app/localdevvpn/id6755608044")
-					}
+					DeviceVPNButton()
 				} footer: {
-					Text(.localized("Built-in JIT needs a pairing file and LocalDevVPN, the same as idevice installs, with Developer Mode on. The first use after a restart downloads and mounts Apple's developer disk image."))
+					Text(.localized("Built-in JIT needs a pairing file and a VPN (WireGuard or LocalDevVPN), the same as idevice installs, with Developer Mode on. The first use after a restart downloads and mounts Apple's developer disk image."))
 				}
 			}
 		}
