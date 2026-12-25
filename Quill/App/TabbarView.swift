@@ -452,15 +452,20 @@ private extension UIView {
 }
 
 enum TabTransition {
+	/// Fades the page you are leaving out over the new one.
 	@MainActor static func crossfade() {
 		guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow),
 			  let bar = window.firstTabBar else { return }
-		let barFrame = bar.convert(bar.bounds, to: window)
-		let barAtBottom = !bar.isHidden && barFrame.minY > window.bounds.midY
-		let frame = barAtBottom ? CGRect(x: 0, y: 0, width: window.bounds.width, height: barFrame.minY) : window.bounds
-		guard frame.height > 0, let snapshot = window.resizableSnapshotView(from: frame, afterScreenUpdates: false, withCapInsets: .zero) else { return }
+		// The old page's picture covers the whole screen and sits under the tab bar, so the part behind
+		// the bar fades along with the rest. Cutting it off at the bar's top edge showed a hard line.
+		var responder: UIResponder? = bar
+		while let current = responder, !(current is UITabBarController) { responder = current.next }
+		guard let page = (responder as? UITabBarController)?.selectedViewController?.view,
+			  let container = bar.superview,
+			  let snapshot = page.snapshotView(afterScreenUpdates: false) else { return }
+		snapshot.frame = page.convert(page.bounds, to: container)
 		snapshot.isUserInteractionEnabled = false
-		window.addSubview(snapshot)
+		container.insertSubview(snapshot, belowSubview: bar)
 		UIView.animate(withDuration: 0.28, delay: 0.04, options: [.curveEaseInOut, .allowUserInteraction]) {
 			snapshot.alpha = 0
 		} completion: { _ in
