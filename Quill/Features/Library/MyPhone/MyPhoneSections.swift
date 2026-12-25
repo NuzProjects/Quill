@@ -23,17 +23,29 @@ struct LibrarySectionBar: ViewModifier {
 	@Binding var selection: LibrarySection
 	/// How far the list is pulled down past its top.
 	@State private var _pull: CGFloat = 0
+	@State private var _bars = BarHeight()
+
+	/// The height of the bars with the large title showing. Kept outside SwiftUI state so
+	/// noting it redraws nothing.
+	private final class BarHeight {
+		var expanded = CGFloat.infinity
+		var measured: CGFloat = 0
+	}
 
 	func body(content: Content) -> some View {
 		if !JITAvailability.isSupported {
 			content
 		} else if #available(iOS 26.0, *) {
 			_following(content).safeAreaBar(edge: .top, spacing: 0) {
-				_picker.offset(y: _pull)
+				_picker
+					.glassEffect(.regular, in: .capsule)
+					.modifier(_Placement(pull: _pull))
 			}
 		} else {
 			_following(content).safeAreaInset(edge: .top, spacing: 0) {
-				_picker.background(.bar).offset(y: _pull)
+				_picker
+					.modifier(_Placement(pull: _pull))
+					.background(.bar)
 			}
 		}
 	}
@@ -42,13 +54,40 @@ struct LibrarySectionBar: ViewModifier {
 	@ViewBuilder
 	private func _following(_ content: Content) -> some View {
 		if #available(iOS 18.0, *) {
-			content.onScrollGeometryChange(for: CGFloat.self) { geometry in
-				max(-(geometry.contentOffset.y + geometry.contentInsets.top), 0)
-			} action: { _, pull in
-				_pull = pull
-			}
+			content
+				.onScrollGeometryChange(for: CGFloat.self) { geometry in
+					// Measured against the tallest the bars get, not their height right now. While
+					// the large title folds away that height and the scroll position change a frame
+					// apart, and comparing the two made the switch jump on every frame.
+					max(-geometry.contentOffset.y - _bars.expanded, 0)
+				} action: { _, pull in
+					_pull = pull
+				}
+				.onScrollPhaseChange { _, phase, context in
+					// A finger coming down, before any pull or refresh has changed the height.
+					guard phase == .tracking || phase == .interacting else { return }
+					let height = context.geometry.contentInsets.top
+					let isAtRest = context.geometry.contentOffset.y >= -height - 1
+					if isAtRest, height > _bars.measured {
+						_bars.measured = height
+						_bars.expanded = height
+					}
+				}
 		} else {
 			content
+		}
+	}
+
+	/// The same side margins as the search field, with room below for the blur to reach.
+	private struct _Placement: ViewModifier {
+		let pull: CGFloat
+
+		func body(content: Content) -> some View {
+			content
+				.padding(.horizontal, 16)
+				.padding(.top, 8)
+				.padding(.bottom, 18)
+				.offset(y: pull)
 		}
 	}
 
@@ -60,9 +99,6 @@ struct LibrarySectionBar: ViewModifier {
 		}
 		.pickerStyle(.segmented)
 		.labelsHidden()
-		// The same side margins as the search field.
-		.padding(.horizontal, 16)
-		.padding(.vertical, 8)
 	}
 }
 
