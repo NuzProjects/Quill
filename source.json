@@ -19,6 +19,12 @@
       ],
       "versions": [
         {
+          "version": "1.4.3",
+          "date": "2026-12-26T15:21:47Z",
+          "size": 15515626,
+          "downloadURL": "https://github.com/NuzProjects/Quill/releases/download/v1.4.3/Quill.ipa"
+        },
+        {
           "version": "1.4.2",
           "date": "2026-12-24T01:11:12Z",
           "size": 14655502,
