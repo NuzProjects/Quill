@@ -12,13 +12,14 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "network", title: "WireGuard", detail: "Use it in place of LocalDevVPN."),
-		Item(icon: "star", title: "GitHub Star", detail: "An occasional popup if you like Quill.")
+		Item(icon: "square.stack", title: "Opens on Library", detail: "Quill now starts there."),
+		Item(icon: "drop", title: "Glass Switch", detail: "Liquid Glass behind the Library switch.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "rectangle.split.2x1", title: "Library Switch", detail: "Stays under the search field as you scroll."),
-		Item(icon: "square.on.square", title: "Tab Switching", detail: "No more hard line at the bottom.")
+		Item(icon: "arrow.up.arrow.down", title: "Scrolling", detail: "Library and My iPhone no longer shake."),
+		Item(icon: "pencil", title: "Edit Button", detail: "A fix for it appearing oversized."),
+		Item(icon: "chevron.down", title: "Dropdowns", detail: "The page no longer jumps when opening one.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
