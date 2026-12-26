@@ -4,20 +4,14 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
-<<<<<<< HEAD
 ## 1.4.3 Beta 7 (pre-release) - 2026-12-26
 
 ### Changed
-- The Library / My iPhone switch keeps its blur, without the extra glass behind it
+- The blur behind the Library / My iPhone switch now runs on from the top bar, and the extra glass behind the switch is gone
+- Tabs now change at once, without the fade
 
 ### Fixed
 - The Edit button no longer turns huge when you switch tabs
-=======
-## Unreleased
-
-### Fixed
-- The blur behind the Library / My iPhone switch now runs smoothly from the top of the screen, and the switch is back to its usual look
->>>>>>> origin/main
 
 ## 1.4.3 Beta 6 (pre-release) - 2026-12-25
 

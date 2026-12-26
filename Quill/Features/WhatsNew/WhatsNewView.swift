@@ -12,7 +12,8 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "drop", title: "Cleaner Switch", detail: "Blur only behind the Library switch.")
+		Item(icon: "drop", title: "Cleaner Switch", detail: "The blur runs on from the top bar."),
+		Item(icon: "square.on.square", title: "Instant Tabs", detail: "Tabs change without a fade.")
 	]
 
 	static let fixes: [Item] = [
