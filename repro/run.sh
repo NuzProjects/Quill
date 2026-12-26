@@ -1,7 +1,7 @@
 set -euo pipefail
 x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$x/Contents/Developer"
 mkdir -p out/Repro.app
-xcrun -sdk iphonesimulator swiftc -parse-as-library -target $(uname -m)-apple-ios17.0-simulator repro/App.swift -o out/Repro.app/Repro
+xcrun -sdk iphonesimulator swiftc -parse-as-library -target $(uname -m)-apple-ios17.0-simulator repro/App.swift Quill/Shared/Extensions/QuillDisclosureStyle.swift -o out/Repro.app/Repro
 cat > out/Repro.app/Info.plist <<P
 <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>x.repro</string><key>CFBundleExecutable</key><string>Repro</string><key>CFBundlePackageType</key><string>APPL</string><key>UILaunchScreen</key><dict/></dict></plist>
 P
@@ -11,12 +11,18 @@ DEV=$(xcrun simctl create r com.apple.CoreSimulator.SimDeviceType.iPhone-16 "$RT
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV"
 xcrun simctl install "$DEV" out/Repro.app
 echo "runtime $RT"
-for v in current rowstyle rowsview native; do
-  SIMCTL_CHILD_VARIANT=$v xcrun simctl launch "$DEV" x.repro
-  sleep 3
-  xcrun simctl io "$DEV" recordVideo --codec=h264 --force out/$v.mov & P=$!
-  sleep 9; kill -INT $P; wait $P || true
-  xcrun simctl terminate "$DEV" x.repro
-  out/sheet out/$v.mov out/$v.jpg
-  echo "===BEGIN $v==="; base64 -i out/$v.jpg | fold -w 4000; echo "===END $v==="
+# warm up so the first recording is not eaten by a slow first launch
+xcrun simctl launch "$DEV" x.repro; sleep 20; xcrun simctl terminate "$DEV" x.repro
+for look in light dark; do
+  xcrun simctl ui "$DEV" appearance $look
+  for v in current fixed; do
+    n=${v}_$look
+    xcrun simctl io "$DEV" recordVideo --codec=h264 --force out/$n.mov & P=$!
+    sleep 2
+    SIMCTL_CHILD_VARIANT=$v xcrun simctl launch "$DEV" x.repro
+    sleep 16; kill -INT $P; wait $P || true
+    xcrun simctl terminate "$DEV" x.repro
+    out/sheet out/$n.mov out/$n.jpg
+    echo "===BEGIN $n==="; base64 -i out/$n.jpg | fold -w 4000; echo "===END $n==="
+  done
 done

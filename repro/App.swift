@@ -17,14 +17,6 @@ struct CurrentStyle: DisclosureGroupStyle {
 		.background(Color(uiColor: .secondarySystemGroupedBackground))
 	}
 }
-struct RowStyle: DisclosureGroupStyle {
-	func makeBody(configuration: Configuration) -> some View {
-		Header(configuration: configuration)
-		if configuration.isExpanded {
-			configuration.content.padding(.leading, 12)
-		}
-	}
-}
 struct Header: View {
 	let configuration: DisclosureGroupStyleConfiguration
 	var body: some View {
@@ -37,26 +29,19 @@ struct Header: View {
 		}.buttonStyle(.plain)
 	}
 }
-struct RowsView<Content: View>: View {
-	@Binding var open: Bool
-	@ViewBuilder var content: () -> Content
-	var body: some View {
-		Button { withAnimation(.snappy) { open.toggle() } } label: {
-			HStack { Label("3 devices", systemImage: "iphone"); Spacer(); Image(systemName: "chevron.right").rotationEffect(.degrees(open ? 90 : 0)) }.contentShape(Rectangle())
-		}.buttonStyle(.plain)
-		if open { content().padding(.leading, 12) }
-	}
-}
-
 struct Root: View {
 	@State private var open = false
 	var rows: some View { ForEach(1..<4, id: \.self) { Text("00008101-00AB\($0)C0D1E2F").font(.system(.footnote, design: .monospaced)) } }
+	@State private var inner = false
+	@ViewBuilder var nested: some View {
+		rows
+		DisclosureGroup("Nested group", isExpanded: $inner) { Text("nested child one"); Text("nested child two") }
+	}
 	@ViewBuilder var group: some View {
 		let label = Label("3 devices", systemImage: "iphone")
 		switch variant {
 		case "current": DisclosureGroup(isExpanded: $open) { rows } label: { label }.disclosureGroupStyle(CurrentStyle())
-		case "rowstyle": DisclosureGroup(isExpanded: $open) { rows } label: { label }.disclosureGroupStyle(RowStyle())
-		case "rowsview": RowsView(open: $open) { rows }
+		case "fixed": DisclosureGroup(isExpanded: $open) { nested } label: { label }.disclosureGroupStyle(QuillDisclosureStyle())
 		default: DisclosureGroup(isExpanded: $open) { rows } label: { label }
 		}
 	}
@@ -69,6 +54,8 @@ struct Root: View {
 		.task {
 			try? await Task.sleep(for: .seconds(6))
 			withAnimation(.snappy) { open = true }
+			try? await Task.sleep(for: .seconds(2))
+			withAnimation(.snappy) { inner = true }
 			try? await Task.sleep(for: .seconds(2))
 			withAnimation(.snappy) { open = false }
 		}

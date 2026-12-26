@@ -11,7 +11,7 @@ Task {
 	let ci = CIContext()
 	var frames: [(Double, CGImage, [UInt8])] = []
 	while let s = out.copyNextSampleBuffer() {
-		guard let pb = CMSampleBufferGetImageBuffer(s) else { continue }
+		guard let pb = CMSampleBufferGetImageBuffer(s), CMSampleBufferGetPresentationTimeStamp(s).seconds > 6 else { continue }
 		let img = CIImage(cvPixelBuffer: pb)
 		let e = img.extent
 		let crop = CGRect(x: 0, y: e.height * 0.38, width: e.width, height: e.height * 0.52)
@@ -25,7 +25,7 @@ Task {
 	}
 	// Spread at most 32 of the changed frames over the recording
 	let n = frames.count
-	let pick = n <= 32 ? Array(0..<n) : (0..<32).map { $0 * (n - 1) / 31 }
+	let pick = n <= 40 ? Array(0..<n) : (0..<40).map { $0 * (n - 1) / 39 }
 	let w = 220, h = Int(220.0 * Double(frames[0].1.height) / Double(frames[0].1.width))
 	let cols = 8, rows = (pick.count + cols - 1) / cols
 	let c = CGContext(data: nil, width: w * cols, height: h * rows, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
