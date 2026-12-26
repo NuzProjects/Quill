@@ -45,7 +45,6 @@ struct TabbarView: View {
 		Binding(
 			get: { _sidebarExtra ?? .tab(selected) },
 			set: { new in
-				if new != (_sidebarExtra ?? .tab(selected)) { TabTransition.crossfade() }
 				if case .tab(let tab) = new {
 					_sidebarExtra = nil
 					selected = tab
@@ -60,7 +59,7 @@ struct TabbarView: View {
 		Binding(
 			get: { selected },
 			set: { new in
-				if new != selected { TabTransition.crossfade() }
+				if new != selected { TabReset.shownPage() }
 				selected = new
 			}
 		)
@@ -132,28 +131,28 @@ struct TabbarView: View {
 			router.openLibrary = false
 			_sidebarExtra = nil
 			if navigator.tabs.contains(.library), selected != .library {
-				TabTransition.crossfade()
+				TabReset.shownPage()
 				selected = .library
 			}
 		}
 		.onChange(of: router.openApp?.id) { id in
 			if id != nil { _sidebarExtra = nil }
 			guard id != nil, navigator.tabs.contains(.library), selected != .library else { return }
-			TabTransition.crossfade()
+			TabReset.shownPage()
 			selected = .library
 		}
 		.onChange(of: router.importIPA) { importing in
 			guard importing else { return }
 			_sidebarExtra = nil
 			if navigator.tabs.contains(.library), selected != .library {
-				TabTransition.crossfade()
+				TabReset.shownPage()
 				selected = .library
 			}
 		}
 		.onChange(of: router.signApp?.id) { id in
 			if id != nil { _sidebarExtra = nil }
 			guard id != nil, navigator.tabs.contains(.library), selected != .library else { return }
-			TabTransition.crossfade()
+			TabReset.shownPage()
 			selected = .library
 		}
 		.sheet(item: $router.certificate) { certificate in
@@ -228,7 +227,7 @@ private extension TabbarView {
 	func _installPromptedUpdate() {
 		_sidebarExtra = nil
 		if navigator.tabs.contains(.settings) {
-			if selected != .settings { TabTransition.crossfade() }
+			if selected != .settings { TabReset.shownPage() }
 			selected = .settings
 			updater.openUpdatesPage = true
 		} else {
@@ -455,37 +454,23 @@ private extension UIView {
 	}
 }
 
-enum TabTransition {
-	/// Fades the page you are leaving out over the new one, and puts that page back at its top.
-	@MainActor static func crossfade() {
-		guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow),
-			  let bar = window.firstTabBar else { return }
-		// The old page's picture covers the whole screen and sits under the tab bar, so the part behind
-		// the bar fades along with the rest. Cutting it off at the bar's top edge showed a hard line.
-		var responder: UIResponder? = bar
-		while let current = responder, !(current is UITabBarController) { responder = current.next }
-		guard let leaving = (responder as? UITabBarController)?.selectedViewController else { return }
-		// After the picture is taken, so the reset never shows.
-		defer { TabReset.toTop(leaving) }
-		guard let page = leaving.view,
-			  let container = bar.superview,
-			  let snapshot = page.snapshotView(afterScreenUpdates: false) else { return }
-		snapshot.frame = page.convert(page.bounds, to: container)
-		snapshot.isUserInteractionEnabled = false
-		container.insertSubview(snapshot, belowSubview: bar)
-		UIView.animate(withDuration: 0.28, delay: 0.04, options: [.curveEaseInOut, .allowUserInteraction]) {
-			snapshot.alpha = 0
-		} completion: { _ in
-			snapshot.removeFromSuperview()
-		}
-	}
-}
-
-/// Puts a tab you are leaving back at the top of its first page, without rebuilding it. A rebuilt tab
-/// built its top bar again as you came back, and iOS 26 animated the buttons in several times their size.
+/// Puts a tab back at the top of its first page as you switch tabs, without rebuilding it.
+///
+/// Tabs change at once, with no fade of our own. A tap has already put the new tab up by the time
+/// SwiftUI hears of it, so a fade pictured the half-drawn new page and showed a huge "Edit" over it.
 enum TabReset {
 	/// Posted with the left tab's raw value, for what only the page itself can clear.
 	static let didLeave = Notification.Name("Quill.didLeaveTab")
+
+	/// Resets the page the tab bar has up right now: after a tap that's the one you're arriving at,
+	/// not yet drawn; before a switch made in code it's the one you're leaving.
+	@MainActor static func shownPage() {
+		guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow),
+			  let bar = window.firstTabBar else { return }
+		var responder: UIResponder? = bar
+		while let current = responder, !(current is UITabBarController) { responder = current.next }
+		if let page = (responder as? UITabBarController)?.selectedViewController { toTop(page) }
+	}
 
 	/// Call while the page is still on screen, so UIKit lays its bars out again.
 	@MainActor static func toTop(_ controller: UIViewController) {

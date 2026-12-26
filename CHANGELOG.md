@@ -4,6 +4,11 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## Unreleased
+
+### Fixed
+- The huge "Edit" button when switching tabs is gone. Tabs now change at once, without a fade
+
 ## 1.4.3 Beta 6 (pre-release) - 2026-12-25
 
 ### Changed
