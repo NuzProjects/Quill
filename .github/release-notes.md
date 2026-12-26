@@ -6,4 +6,3 @@
 
 **Fixes:**
 * Library and My iPhone no longer glitch when you scroll up (not yet tested on a device)
-* The Edit button no longer grows when you switch tabs quickly (not yet tested on a device)

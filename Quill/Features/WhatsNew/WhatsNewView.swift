@@ -17,8 +17,7 @@ enum WhatsNew {
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "arrow.up", title: "Scrolling Up", detail: "Library and My iPhone no longer glitch."),
-		Item(icon: "pencil", title: "Edit Button", detail: "No longer grows on quick tab switches.")
+		Item(icon: "arrow.up", title: "Scrolling Up", detail: "Library and My iPhone no longer glitch.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
