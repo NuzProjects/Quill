@@ -241,6 +241,14 @@ struct LibraryView: View {
 				}
 			}
 			.environment(\.editMode, $_editMode)
+			.onLeavingTab(.library) {
+				_searchText = ""
+				_selectedScope = .all
+				_editMode = .inactive
+				// Both, so there's no fade to the Library on the way back.
+				_section = .library
+				_shown = .library
+			}
 			.task(id: _sizeTaskID) { await _measureSizes() }
 			.onDisappear {
 				_editMode = .inactive
