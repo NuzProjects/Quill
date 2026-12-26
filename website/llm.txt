@@ -4,7 +4,7 @@
 
 - Website: https://quill.madebynuz.dev
 - Source code: https://github.com/NuzProjects/Quill
-- Latest release: Quill 1.4.2 (stable, released 2026-12-23): https://github.com/NuzProjects/Quill/releases/latest
+- Latest release: Quill 1.4.3 (stable, released 2026-12-26): https://github.com/NuzProjects/Quill/releases/latest
 - Direct IPA download: https://github.com/NuzProjects/Quill/releases/latest/download/Quill.ipa
 - AltStore source: https://raw.githubusercontent.com/NuzProjects/Quill/refs/heads/main/source.json
 - Price: free. License: GPL-3.0. Data collection: none (no tracking, no analytics, crash logs stay on the device unless you share them).
