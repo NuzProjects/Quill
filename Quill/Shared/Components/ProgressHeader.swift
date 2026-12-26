@@ -75,3 +75,21 @@ struct ProgressHeaderView: View {
 		.sheet(item: $failure) { SigningFailureView(failure: $0) }
 	}
 }
+
+/// Animates the whole screen when the header comes or goes, so the tabs below slide with it
+/// instead of jumping. The header's own animation only reaches the header.
+struct ProgressHeaderAnimation: ViewModifier {
+	@ObservedObject private var signing = SigningProgress.shared
+	@ObservedObject private var imports = ImportProgress.shared
+	@ObservedObject private var downloads = DownloadManager.shared
+
+	private var isShowing: Bool {
+		!downloads.downloads.isEmpty
+		|| signing.visibleJobs.contains { !$0.isUpdate }
+		|| imports.jobs.contains { !$0.isUpdate }
+	}
+
+	func body(content: Content) -> some View {
+		content.animation(.easeInOut(duration: 0.3), value: isShowing)
+	}
+}

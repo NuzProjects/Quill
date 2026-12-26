@@ -36,6 +36,7 @@ struct QuillApp: App {
 					}
 					.transition(.move(edge: .top).combined(with: .opacity))
 			}
+			.modifier(ProgressHeaderAnimation())
 			.onReceive(NotificationCenter.default.publisher(for: .heartbeatInvalidHost)) { _ in
 				DispatchQueue.main.async {
 					UIAlertController.showAlertWithOk(
