@@ -18,6 +18,7 @@ struct SigningView: View {
 	@State private var _tweakFindings: [URL: [TweakInspector.Finding]] = [:]
 	@State private var _editingField: EditableField?
 	@State private var _editText = ""
+	@State private var _isIdentifierPresenting = false
 	@State private var _extensionCount: Int?
 	@State private var _modifyExpanded = false
 	@State private var _tweaksLoaded = false
@@ -93,13 +94,15 @@ struct SigningView: View {
 					Button(.localized("Reset"), role: .destructive) { _saveEdit(field, "") }
 					Button(.localized("Save")) { _saveEdit(field, _editText) }
 				}
-				if _editingField == .identifier, let match = _certificateIdentifier {
-					Button(.localized("Use Certificate's Identifier")) { _saveEdit(.identifier, match) }
-				}
-			} message: {
-				if _editingField == .identifier {
-					Text(_identifierMessage)
-				}
+			}
+			.sheet(isPresented: $_isIdentifierPresenting) {
+				SigningIdentifierView(
+					current: _value(of: .identifier) ?? "",
+					original: _original(of: .identifier),
+					certificate: _certificateIdentifier,
+					acceptsAny: _certificateAcceptsAny,
+					onSave: { _saveEdit(.identifier, $0) }
+				)
 			}
 			.overlay {
 				VStack(spacing: 0) {
@@ -436,8 +439,12 @@ extension SigningView {
 	@ViewBuilder
 	private func _editCell(_ field: EditableField) -> some View {
 		Button {
-			_editText = _value(of: field) ?? ""
-			_editingField = field
+			if field == .identifier {
+				_isIdentifierPresenting = true
+			} else {
+				_editText = _value(of: field) ?? ""
+				_editingField = field
+			}
 		} label: {
 			LabeledContent(field.title) {
 				Text(_value(of: field) ?? .localized("Unknown"))
@@ -473,18 +480,13 @@ extension SigningView {
 
 	private var _certificateIdentifier: String? {
 		guard let applicationID = _certificateApplicationID, let original = app.identifier else { return nil }
-		let match = CertificateRules.bundleIdentifier(matching: applicationID, original: original)
-		return match == _value(of: .identifier) ? nil : match
+		return CertificateRules.bundleIdentifier(matching: applicationID, original: original)
 	}
 
-	private var _identifierMessage: String {
-		var message = String.localized("Changing the identifier installs this as a separate app.")
-		if let match = _certificateIdentifier {
-			message += "\n\n" + String(format: .localized("Your certificate's identifier: %@"), match)
-		} else if _certificateApplicationID?.hasSuffix(".*") == true, _certificateApplicationID?.split(separator: ".").count == 2 {
-			message += "\n\n" + String.localized("Your certificate works with any identifier.")
-		}
-		return message
+	/// A bare `TEAMID.*` profile, which has no identifier of its own to offer.
+	private var _certificateAcceptsAny: Bool {
+		let parts = _certificateApplicationID?.split(separator: ".")
+		return parts?.count == 2 && parts?.last == "*"
 	}
 
 	private func _saveEdit(_ field: EditableField, _ value: String) {
