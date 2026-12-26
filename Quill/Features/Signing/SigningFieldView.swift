@@ -1,22 +1,46 @@
 import SwiftUI
 import NimbleViews
 
-/// Editing an app's identifier: the field, with the identifiers it can be set to in one tap.
-struct SigningIdentifierView: View {
+/// Editing one of an app's values: the field, with what it can be set to in one tap.
+struct SigningFieldView: View {
+	struct Choice: Identifiable {
+		let title: String
+		let value: String
+		var id: String { title }
+	}
+
 	@Environment(\.dismiss) private var dismiss
 	@State private var _text: String
 
-	let original: String
-	/// What the selected certificate's profile calls for, when it names one.
-	let certificate: String?
-	let acceptsAny: Bool
+	let title: String
+	/// Shown in the empty field.
+	let placeholder: String
+	let choices: [Choice]
+	var fieldFooter: String? = nil
+	var choicesFooter: String? = nil
+	var keyboard: UIKeyboardType = .default
+	var capitalization: TextInputAutocapitalization = .never
 	let onSave: (String) -> Void
 
-	init(current: String, original: String, certificate: String?, acceptsAny: Bool, onSave: @escaping (String) -> Void) {
+	init(
+		title: String,
+		current: String,
+		placeholder: String,
+		choices: [Choice],
+		fieldFooter: String? = nil,
+		choicesFooter: String? = nil,
+		keyboard: UIKeyboardType = .default,
+		capitalization: TextInputAutocapitalization = .never,
+		onSave: @escaping (String) -> Void
+	) {
 		__text = State(initialValue: current)
-		self.original = original
-		self.certificate = certificate
-		self.acceptsAny = acceptsAny
+		self.title = title
+		self.placeholder = placeholder
+		self.choices = choices.filter { !$0.value.isEmpty }
+		self.fieldFooter = fieldFooter
+		self.choicesFooter = choicesFooter
+		self.keyboard = keyboard
+		self.capitalization = capitalization
 		self.onSave = onSave
 	}
 
@@ -25,10 +49,10 @@ struct SigningIdentifierView: View {
 			Form {
 				Section {
 					HStack {
-						TextField(original, text: $_text)
-							.textInputAutocapitalization(.never)
+						TextField(placeholder, text: $_text)
+							.textInputAutocapitalization(capitalization)
 							.autocorrectionDisabled()
-							.keyboardType(.URL)
+							.keyboardType(keyboard)
 						if !_text.isEmpty {
 							Button {
 								_text = ""
@@ -41,23 +65,22 @@ struct SigningIdentifierView: View {
 						}
 					}
 				} footer: {
-					Text(.localized("Changing the identifier installs this as a separate app."))
+					if let fieldFooter {
+						Text(fieldFooter)
+					}
 				}
 
 				Section {
-					if let certificate {
-						_choice(.localized("From Certificate"), certificate)
-					}
-					if !original.isEmpty {
-						_choice(.localized("Original"), original)
+					ForEach(choices) { choice in
+						_choice(choice.title, choice.value)
 					}
 				} footer: {
-					if acceptsAny {
-						Text(.localized("Your certificate works with any identifier."))
+					if let choicesFooter {
+						Text(choicesFooter)
 					}
 				}
 			}
-			.navigationTitle(.localized("Identifier"))
+			.navigationTitle(title)
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
