@@ -1,0 +1,54 @@
+name: tmp identifier screenshot
+on:
+  push:
+    branches: [claude/project-thread-tphuub]
+    paths: ['.github/workflows/tmp-identifier-shot.yml']
+jobs:
+  shot:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Screenshot the sheet
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/h/H.app && cd /tmp/h
+          sed '/^import NimbleViews/d' "$GITHUB_WORKSPACE/Quill/Features/Signing/SigningIdentifierView.swift" > View.swift
+          cat > Main.swift <<'SWIFT'
+          import SwiftUI
+          extension String { static func localized(_ s: String) -> String { s } }
+          @main struct H: App {
+            @State var shown = false
+            var any: Bool { ProcessInfo.processInfo.arguments.contains("any") }
+            var body: some Scene {
+              WindowGroup {
+                Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
+                  .onAppear { shown = true }
+                  .sheet(isPresented: $shown) {
+                    SigningIdentifierView(current: "com.google.ios.youtube", original: "com.google.ios.youtube",
+                      certificate: any ? nil : "com.kravasign.app7f3a", acceptsAny: any, onSave: { _ in })
+                  }
+              }
+            }
+          }
+          SWIFT
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -target x86_64-apple-ios16.0-simulator View.swift Main.swift -o H.app/H
+          cat > H.app/Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>test.h</string>
+          <key>CFBundleExecutable</key><string>H</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>UILaunchScreen</key><dict/>
+          </dict></plist>
+          PLIST
+          ID=$(xcrun simctl list devices available | grep -m1 'iPhone 1' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl ui "$ID" appearance dark
+          xcrun simctl install "$ID" H.app
+          for c in cert any; do
+            xcrun simctl launch --terminate-running-process "$ID" test.h $c; sleep 12
+            xcrun simctl io "$ID" screenshot $c.png
+            sips -Z 1300 -s format jpeg -s formatOptions 70 $c.png --out $c.jpg >/dev/null
+            echo "BEGIN_$c"; base64 -i $c.jpg | fold -w 4000; echo "END_$c"
+          done
