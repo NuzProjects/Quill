@@ -16,13 +16,20 @@ xcrun simctl launch "$DEV" x.repro; sleep 20; xcrun simctl terminate "$DEV" x.re
 for look in light dark; do
   xcrun simctl ui "$DEV" appearance $look
   for v in current fixed; do
+    [ $v = current ] && [ $look = dark ] && continue
     n=${v}_$look
     xcrun simctl io "$DEV" recordVideo --codec=h264 --force out/$n.mov & P=$!
     sleep 2
     SIMCTL_CHILD_VARIANT=$v xcrun simctl launch "$DEV" x.repro
-    sleep 16; kill -INT $P; wait $P || true
+    sleep 30; kill -INT $P; wait $P || true
     xcrun simctl terminate "$DEV" x.repro
     out/sheet out/$n.mov out/$n.jpg
     echo "===BEGIN $n==="; base64 -i out/$n.jpg | fold -w 4000; echo "===END $n==="
   done
 done
+# still picture with the nested group open
+xcrun simctl ui "$DEV" appearance light
+SIMCTL_CHILD_VARIANT=fixed SIMCTL_CHILD_HOLD=1 xcrun simctl launch "$DEV" x.repro; sleep 25
+xcrun simctl io "$DEV" screenshot out/still.png
+sips -Z 900 -s format jpeg -s formatOptions 50 out/still.png --out out/still.jpg >/dev/null
+echo "===BEGIN still==="; base64 -i out/still.jpg | fold -w 4000; echo "===END still==="

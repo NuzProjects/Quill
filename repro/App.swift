@@ -54,9 +54,10 @@ struct Root: View {
 		.task {
 			try? await Task.sleep(for: .seconds(6))
 			withAnimation(.snappy) { open = true }
-			try? await Task.sleep(for: .seconds(2))
+			try? await Task.sleep(for: .seconds(3))
 			withAnimation(.snappy) { inner = true }
-			try? await Task.sleep(for: .seconds(2))
+			try? await Task.sleep(for: .seconds(3))
+			if ProcessInfo.processInfo.environment["HOLD"] != nil { return }
 			withAnimation(.snappy) { open = false }
 		}
 	}

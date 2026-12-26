@@ -27,6 +27,8 @@ struct QuillDisclosureStyle: DisclosureGroupStyle {
 
 		if configuration.isExpanded {
 			configuration.content
+				// Nested groups don't reliably inherit the style from the app root.
+				.disclosureGroupStyle(QuillDisclosureStyle())
 				.padding(.leading, 12)
 		}
 	}
