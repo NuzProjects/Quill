@@ -7,11 +7,15 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## 1.4.3 Beta 6 (pre-release) - 2026-12-25
 
 ### Changed
-- Quill always opens on Library
-- The Library / My iPhone switch has Liquid Glass behind it on iOS 26, and the blur at the top reaches further down
+- Quill opens on Library instead of Sources
+- The Library / My iPhone switch has Liquid Glass behind it on iOS 26, with a blur at the top once you scroll
+- The "Liking it?" popup's button just says Star
+- The loading indicator on Add from GitHub is centered
 
 ### Fixed
-- Library and My iPhone no longer glitch over and over when you scroll up
+- Library and My iPhone no longer shake while you scroll: the switch is now a standard pinned header
+- A fix for the oversized Edit button that could flash when you come back to a tab
+- Dropdowns such as Older Versions and a certificate's devices no longer push the page down and spring back
 
 ## 1.4.3 Beta 5 (pre-release) - 2026-12-25
 

@@ -15,90 +15,96 @@ enum LibrarySection: CaseIterable {
 	}
 }
 
-/// The switch at the top of the Library, pinned under the search field. It's the system's
-/// segmented control, which slides its selection (in Liquid Glass on iOS 26) and can be dragged.
-/// It stays in view while the list scrolls up, and comes down with the title and search field
-/// when the list is pulled down. Hidden where Quill can't read the device.
-struct LibrarySectionBar: ViewModifier {
+/// The switch at the top of the Library, as the list's pinned section header. The system
+/// keeps it under the search field while the list scrolls, and it comes down with the title
+/// when the list is pulled. Nothing here reads or moves with the scroll position, which is
+/// what made earlier versions shake.
+struct LibrarySectionHeader: View {
 	@Binding var selection: LibrarySection
-	/// How far the list is pulled down past its top.
-	@State private var _pull: CGFloat = 0
-	@State private var _bars = BarHeight()
+	@Environment(\.libraryIsScrolled) private var _isScrolled
 
-	/// The height of the bars with the large title showing. Kept outside SwiftUI state so
-	/// noting it redraws nothing.
-	private final class BarHeight {
-		var expanded = CGFloat.infinity
-		var measured: CGFloat = 0
+	var body: some View {
+		_picker
+			.padding(.horizontal, 16)
+			.padding(.top, 6)
+			.padding(.bottom, 12)
+			.frame(maxWidth: .infinity)
+			.background { _blur }
+			.textCase(nil)
+			.listRowInsets(EdgeInsets())
 	}
 
-	func body(content: Content) -> some View {
-		if !JITAvailability.isSupported {
-			content
-		} else if #available(iOS 26.0, *) {
-			_following(content).safeAreaBar(edge: .top, spacing: 0) {
-				_picker
-					.glassEffect(.regular, in: .capsule)
-					.modifier(_Placement(pull: _pull))
-			}
-		} else {
-			_following(content).safeAreaInset(edge: .top, spacing: 0) {
-				_picker
-					.modifier(_Placement(pull: _pull))
-					.background(.bar)
-			}
-		}
-	}
-
-	/// Older than iOS 18 there's no way to read the pull, so the switch holds still.
+	/// The system's segmented control, which slides its selection (in Liquid Glass on iOS 26)
+	/// and can be dragged.
 	@ViewBuilder
-	private func _following(_ content: Content) -> some View {
-		if #available(iOS 18.0, *) {
-			content
-				.onScrollGeometryChange(for: CGFloat.self) { geometry in
-					// Measured against the tallest the bars get, not their height right now. While
-					// the large title folds away that height and the scroll position change a frame
-					// apart, and comparing the two made the switch jump on every frame.
-					max(-geometry.contentOffset.y - _bars.expanded, 0)
-				} action: { _, pull in
-					_pull = pull
-				}
-				.onScrollPhaseChange { _, phase, context in
-					// A finger coming down, before any pull or refresh has changed the height.
-					guard phase == .tracking || phase == .interacting else { return }
-					let height = context.geometry.contentInsets.top
-					let isAtRest = context.geometry.contentOffset.y >= -height - 1
-					if isAtRest, height > _bars.measured {
-						_bars.measured = height
-						_bars.expanded = height
-					}
-				}
-		} else {
-			content
-		}
-	}
-
-	/// The same side margins as the search field, with room below for the blur to reach.
-	private struct _Placement: ViewModifier {
-		let pull: CGFloat
-
-		func body(content: Content) -> some View {
-			content
-				.padding(.horizontal, 16)
-				.padding(.top, 8)
-				.padding(.bottom, 18)
-				.offset(y: pull)
-		}
-	}
-
 	private var _picker: some View {
-		Picker(String.localized("Show"), selection: $selection) {
+		let picker = Picker(String.localized("Show"), selection: $selection) {
 			ForEach(LibrarySection.allCases, id: \.self) { section in
 				Text(section.displayName).tag(section)
 			}
 		}
 		.pickerStyle(.segmented)
 		.labelsHidden()
+
+		if #available(iOS 26.0, *) {
+			picker.glassEffect(.regular, in: .capsule)
+		} else {
+			picker
+		}
+	}
+
+	/// iOS 26 gives a pinned header no background, so rows would show straight through.
+	/// This blurs them, fading out a little below the switch, and only once scrolled.
+	@ViewBuilder
+	private var _blur: some View {
+		if #available(iOS 26.0, *) {
+			Rectangle()
+				.fill(.ultraThinMaterial)
+				.mask {
+					LinearGradient(
+						stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
+						startPoint: .top,
+						endPoint: .bottom
+					)
+				}
+				.padding(.bottom, -14)
+				.opacity(_isScrolled ? 1 : 0)
+				.animation(.easeOut(duration: 0.15), value: _isScrolled)
+				.allowsHitTesting(false)
+		} else {
+			Color(uiColor: .systemBackground)
+		}
+	}
+}
+
+/// Notes whether the list has moved from its top, for the header's blur. It only changes
+/// what the blur looks like, never the layout.
+struct LibraryScrollWatcher: ViewModifier {
+	@State private var _isScrolled = false
+
+	func body(content: Content) -> some View {
+		if #available(iOS 18.0, *) {
+			content
+				.onScrollGeometryChange(for: Bool.self) { geometry in
+					geometry.contentOffset.y + geometry.contentInsets.top > 4
+				} action: { _, isScrolled in
+					_isScrolled = isScrolled
+				}
+				.environment(\.libraryIsScrolled, _isScrolled)
+		} else {
+			content
+		}
+	}
+}
+
+private struct LibraryIsScrolledKey: EnvironmentKey {
+	static let defaultValue = false
+}
+
+private extension EnvironmentValues {
+	var libraryIsScrolled: Bool {
+		get { self[LibraryIsScrolledKey.self] }
+		set { self[LibraryIsScrolledKey.self] = newValue }
 	}
 }
 
@@ -132,19 +138,17 @@ struct MyPhoneSections: View {
 	var body: some View {
 		Group {
 			if let error = model.loadError {
-				Section {
-					Text(error)
-						.foregroundStyle(.secondary)
-					Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
-						Task { await model.load() }
-					}
-					Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
-						model.isImportingPairing = true
-					}
-					DeviceVPNButton()
-				} footer: {
-					Text(.localized("My iPhone needs a pairing file and a VPN (WireGuard or LocalDevVPN), the same as idevice installs."))
+				Text(error)
+					.foregroundStyle(.secondary)
+				Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
+					Task { await model.load() }
 				}
+				Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
+					model.isImportingPairing = true
+				}
+				DeviceVPNButton()
+					.environment(\.nbFlatSections, false)
+				_footnote(.localized("My iPhone needs a pairing file and a VPN (WireGuard or LocalDevVPN), the same as idevice installs."))
 			}
 
 			if model.hasLoaded {
@@ -161,25 +165,29 @@ struct MyPhoneSections: View {
 				}
 
 				if search.isEmpty, !model.unused.isEmpty {
-					Section {
-						Button(role: .destructive) {
-							model.isConfirmingProfiles = true
-						} label: {
-							Label(String(format: .localized("Remove Unused Profiles (%lld)"), model.unused.count), systemImage: "doc.badge.gearshape")
-						}
-						.disabled(model.isWorking)
-					} footer: {
-						Text(.localized("Provisioning profiles that have expired or don't match any installed app. Your apps and their data aren't touched."))
+					Button(role: .destructive) {
+						model.isConfirmingProfiles = true
+					} label: {
+						Label(String(format: .localized("Remove Unused Profiles (%lld)"), model.unused.count), systemImage: "doc.badge.gearshape")
 					}
+					.disabled(model.isWorking)
+					_footnote(.localized("Provisioning profiles that have expired or don't match any installed app. Your apps and their data aren't touched."))
 				}
 			} else if model.isLoading {
-				Section {
-					ProgressView()
-						.frame(maxWidth: .infinity)
-				}
-				.listRowBackground(Color.clear)
+				ProgressView()
+					.frame(maxWidth: .infinity)
+					.listRowBackground(Color.clear)
+					.listRowSeparator(.hidden)
 			}
 		}
+	}
+
+	private func _footnote(_ text: String) -> some View {
+		Text(text)
+			.font(.caption)
+			.foregroundStyle(.secondary)
+			.listRowSeparator(.hidden)
+			.listRowBackground(Color.clear)
 	}
 
 	private func _row(_ app: DeviceAppRules.App) -> some View {

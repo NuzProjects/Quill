@@ -64,7 +64,7 @@ enum StarPrompt {
 			message: .localized("Give a star on GitHub."),
 			actions: [
 				UIAlertAction(title: .localized("Not Now"), style: .cancel),
-				UIAlertAction(title: .localized("Star on GitHub"), style: .default) { _ in
+				UIAlertAction(title: .localized("Star"), style: .default) { _ in
 					UserDefaults.standard.set(true, forKey: starredKey)
 					UIApplication.shared.open(repository)
 				}
