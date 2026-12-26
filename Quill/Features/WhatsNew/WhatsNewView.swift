@@ -14,7 +14,8 @@ enum WhatsNew {
 	static let features: [Item] = [
 		Item(icon: "bell.badge", title: "Source Updates", detail: "Get notified about new apps and versions."),
 		Item(icon: "signature", title: "Identifiers", detail: "Use your certificate's identifier in a tap."),
-		Item(icon: "iphone", title: "Pairing File", detail: "The import button now uses your accent color.")
+		Item(icon: "iphone", title: "Pairing File", detail: "The import button now uses your accent color."),
+		Item(icon: "qrcode", title: "QR Screen", detail: "The code now fades under the top bar.")
 	]
 
 	static let fixes: [Item] = []
