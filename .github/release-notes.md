@@ -1,8 +1,8 @@
-## Update 1.4.4 Beta 2
+## Update 1.4.4 Beta 3
 
 **Changed:**
-* Name and Version on the signing screen open in the same sheet as Identifier, with a one-tap Original row
-* The pairing file setup on My iPhone is one simple screen: what you need, one main button, and the VPN button under it
-* From Your Seller opens as a half-height sheet with a cleaner seller list, a loading bar on the seller's page and a back button to the list
+* The Get button keeps its size while it turns into a spinner, a progress ring and a checkmark
+* GitHub files spin inside their own Get button, so the list no longer jumps during a download
+* Release lists and source app lists fade in, and the progress bar at the top slides the tabs down smoothly
 
 This beta hasn't been tested on a device.

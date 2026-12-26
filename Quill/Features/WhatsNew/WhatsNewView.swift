@@ -12,9 +12,9 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "pencil", title: "Name and Version", detail: "Edit them in the same sheet as the identifier."),
-		Item(icon: "iphone", title: "My iPhone", detail: "A simpler pairing file setup."),
-		Item(icon: "person.text.rectangle", title: "From Your Seller", detail: "A cleaner certificate import sheet.")
+		Item(icon: "arrow.down.circle", title: "Get Button", detail: "A smoother spinner, progress ring and checkmark."),
+		Item(icon: "shippingbox", title: "GitHub Downloads", detail: "Progress stays on the file's own button."),
+		Item(icon: "sparkles", title: "Smoother Lists", detail: "App and release lists fade in.")
 	]
 
 	static let fixes: [Item] = []
