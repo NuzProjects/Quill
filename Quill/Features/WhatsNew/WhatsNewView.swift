@@ -12,13 +12,21 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "drop", title: "Cleaner Switch", detail: "The blur runs on from the top bar."),
-		Item(icon: "square.on.square", title: "Instant Tabs", detail: "Tabs change without a fade.")
+		Item(icon: "wrench.and.screwdriver", title: "Tweak Store", detail: "Save tweaks from your sources and inject them in a tap."),
+		Item(icon: "sparkles", title: "Discover", detail: "Every app from all your sources on one page."),
+		Item(icon: "iphone", title: "My iPhone", detail: "See what's installed and when it really expires."),
+		Item(icon: "network", title: "WireGuard", detail: "A replacement for LocalDevVPN."),
+		Item(icon: "bolt", title: "Built-in JIT", detail: "Turn on JIT without StikDebug."),
+		Item(icon: "arrow.triangle.2.circlepath", title: "Auto-Refresh", detail: "Re-signs apps before they expire."),
+		Item(icon: "externaldrive", title: "App Data", detail: "Back up and restore your apps' saves."),
+		Item(icon: "qrcode", title: "Install on Another Device", detail: "Share a signed app over Wi-Fi with a QR code.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "pencil", title: "Edit Button", detail: "No longer turns huge when switching tabs."),
-		Item(icon: "arrow.uturn.backward", title: "Reopening Pages", detail: "Pages open again after switching tabs.")
+		Item(icon: "person.crop.circle", title: "Apple ID", detail: "Sign-in and signing errors are handled better."),
+		Item(icon: "square.and.arrow.down", title: "Importing", detail: "Open in and Share to Quill work again on iOS 27."),
+		Item(icon: "textformat.size", title: "Large Titles", detail: "No longer vanish or show twice on iOS 27."),
+		Item(icon: "lock.shield", title: "Security", detail: "Hardened links, install pages and backups.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
