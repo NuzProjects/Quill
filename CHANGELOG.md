@@ -8,6 +8,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### Changed
 - Quill opens on Library instead of Sources
+- The "Liking it?" popup's button just says Star
 
 ### Fixed
 - Scrolling in Library and My iPhone no longer makes the switch jump over and over
