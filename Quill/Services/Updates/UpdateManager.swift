@@ -40,11 +40,13 @@ final class UpdateManager: ObservableObject {
 		WeeklySummary.markHandled(uuid)
 	}
 
+	/// Returns the sources it could download, so they can be read without fetching them twice.
+	@discardableResult
 	func checkForUpdates(
 		sources: [AltSource],
 		localApps: [AppInfoPresentable]
-	) async {
-		guard !isChecking else { return }
+	) async -> [(AltSource, ASRepository)] {
+		guard !isChecking else { return [] }
 
 		isChecking = true
 		defer {
@@ -55,6 +57,7 @@ final class UpdateManager: ObservableObject {
 		let repositories = await _fetchRepositories(from: sources)
 		updates = _findUpdates(repositories: repositories, localApps: localApps)
 		WeeklySummary.recordSourceUpdates(updates.mapValues(\.appName))
+		return repositories
 	}
 
 	/// Downloads every source at once, keeping their order (the first one that has an app wins).

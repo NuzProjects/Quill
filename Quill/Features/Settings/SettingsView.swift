@@ -15,6 +15,7 @@ struct SettingsView: View {
 	@AppStorage("Quill.signAfterOpening") private var _signAfterOpening: Bool = true
 	@AppStorage(AutoClean.enabledKey) private var _deleteOriginal = false
 	@AppStorage(WeeklySummary.enabledKey) private var _weeklySummary = false
+	@AppStorage(SourceNews.enabledKey) private var _sourceNews = false
 	@AppStorage(RefreshStore.enabledKey) private var _autoRefresh = false
 	@State private var _currentIcon: String? = UIApplication.shared.alternateIconName
 	@ObservedObject private var _updater = QuillUpdater.shared
@@ -82,9 +83,10 @@ struct SettingsView: View {
 				}
 
 				NBSection(.localized("Notifications")) {
+					Toggle(.localized("Source Updates"), systemImage: "globe.desk", isOn: $_sourceNews)
 					Toggle(.localized("Weekly Summary"), systemImage: "bell", isOn: $_weeklySummary)
 				} footer: {
-					Text(.localized("One notification on Sunday mornings with what's expiring, which apps have updates and how your certificates are doing."))
+					Text(.localized("Source Updates tells you when your sources add apps or new versions. iOS decides how often Quill can check in the background. Weekly Summary is one notification on Sunday mornings with what's expiring, which apps have updates and how your certificates are doing."))
 				}
 
 				NBSection(.localized("Appearance")) {
@@ -184,6 +186,15 @@ struct SettingsView: View {
 				_widgetsNeedReinstall = ExtensionHealth.state == .needsReinstall
 			}
 			.onChange(of: _certificates.count) { _ in _repairSelectedCertificate() }
+			.onChange(of: _sourceNews) { isOn in
+				Task {
+					guard isOn else { return SourceNews.forget() }
+					if await !SourceNews.enable() {
+						_sourceNews = false
+						UIAlertController.showAlertWithOk(title: .localized("Notifications Are Off"), message: .localized("Allow notifications for Quill in the Settings app, then turn this on again."))
+					}
+				}
+			}
 			.onChange(of: _weeklySummary) { isOn in
 				Task {
 					guard isOn else { return WeeklySummary.schedule() }
