@@ -36,38 +36,36 @@ struct LibrarySectionHeader: View {
 
 	/// The system's segmented control, which slides its selection (in Liquid Glass on iOS 26)
 	/// and can be dragged.
-	@ViewBuilder
 	private var _picker: some View {
-		let picker = Picker(String.localized("Show"), selection: $selection) {
+		Picker(String.localized("Show"), selection: $selection) {
 			ForEach(LibrarySection.allCases, id: \.self) { section in
 				Text(section.displayName).tag(section)
 			}
 		}
 		.pickerStyle(.segmented)
 		.labelsHidden()
-
-		if #available(iOS 26.0, *) {
-			picker.glassEffect(.regular, in: .capsule)
-		} else {
-			picker
-		}
 	}
 
 	/// iOS 26 gives a pinned header no background, so rows would show straight through.
-	/// This blurs them, fading out a little below the switch, and only once scrolled.
+	/// This is one blur that starts above the top of the screen, so it runs on behind the bar
+	/// and search field without an edge, and fades out just below the switch. The bar and
+	/// search field draw on top of it. Only shown once scrolled.
 	@ViewBuilder
 	private var _blur: some View {
 		if #available(iOS 26.0, *) {
 			Rectangle()
 				.fill(.ultraThinMaterial)
+				// Dimmed like the system's own edge blur, so icon colors don't smear across.
+				.overlay(Color(uiColor: .systemBackground).opacity(0.65))
 				.mask {
-					LinearGradient(
-						stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
-						startPoint: .top,
-						endPoint: .bottom
-					)
+					VStack(spacing: 0) {
+						Color.black
+						LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+							.frame(height: 34)
+					}
 				}
-				.padding(.bottom, -14)
+				.padding(.top, -240)
+				.padding(.bottom, -18)
 				.opacity(_isScrolled ? 1 : 0)
 				.animation(.easeOut(duration: 0.15), value: _isScrolled)
 				.allowsHitTesting(false)
