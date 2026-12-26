@@ -4,6 +4,11 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## Unreleased
+
+### Changed
+- From Your Seller opens as a half-height sheet like the identifier one, with a cleaner seller list, a loading bar on their page and a back button to the list
+
 ## [1.4.4 Beta 1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.4-beta1) - 2026-12-26
 
 ### New
@@ -78,9 +83,6 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - Dropdowns such as Older Versions and a certificate's devices no longer push the page down and spring back
 
 ## 1.4.3 Beta 5 (pre-release) - 2026-12-25
-
-### Changed
-- From Your Seller opens as a half-height sheet like the identifier one, with a cleaner seller list, a loading bar on their page and a back button to the list
 
 ### New
 - WireGuard support for idevice installs, JIT and My iPhone, now that LocalDevVPN is off the App Store (Settings → Installation Method → WireGuard)
