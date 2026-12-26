@@ -37,8 +37,24 @@ public struct NBSection<Content, Footer>: View
 
 	@Environment(\.nbInlineSectionHeaders) private var _inlineHeaders
 
+	@Environment(\.nbFlatSections) private var _isFlat
+
 	public var body: some View {
-		if _inlineHeaders {
+		if _isFlat {
+			_header
+				.listRowSeparator(.hidden)
+				.listRowBackground(Color.clear)
+			// Off again inside, so sheets and pages opened from a row lay out as usual.
+			_content
+				.environment(\.nbFlatSections, false)
+			if Footer.self != EmptyView.self {
+				_footer
+					.font(.caption)
+					.foregroundColor(Color(uiColor: .secondaryLabel))
+					.listRowSeparator(.hidden)
+					.listRowBackground(Color.clear)
+			}
+		} else if _inlineHeaders {
 			Section {
 				_header
 					.listRowSeparator(.hidden)
@@ -105,7 +121,18 @@ private struct NBInlineSectionHeadersKey: EnvironmentKey {
 	static let defaultValue = false
 }
 
+private struct NBFlatSectionsKey: EnvironmentKey {
+	static let defaultValue = false
+}
+
 public extension EnvironmentValues {
+	/// For a list that is one section with a pinned header: `NBSection`s inside it become
+	/// a header row and their rows, since sections can't nest.
+	var nbFlatSections: Bool {
+		get { self[NBFlatSectionsKey.self] }
+		set { self[NBFlatSectionsKey.self] = newValue }
+	}
+
 	var nbInlineSectionHeaders: Bool {
 		get { self[NBInlineSectionHeadersKey.self] }
 		set { self[NBInlineSectionHeadersKey.self] = newValue }

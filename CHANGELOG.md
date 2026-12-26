@@ -11,7 +11,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - The "Liking it?" popup's button just says Star
 
 ### Fixed
-- Scrolling in Library and My iPhone no longer makes the switch jump over and over
+- Scrolling in Library and My iPhone no longer shakes: the switch is now a standard pinned header
 - The switch has Liquid Glass behind it, and the blur at the top of the Library reaches a bit further down
 
 ## 1.4.3 Beta 5 (pre-release) - 2026-12-25
