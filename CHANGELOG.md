@@ -4,6 +4,11 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## Unreleased
+
+### Changed
+- The Import Pairing File button on My iPhone is now a filled button in your accent color
+
 ## [1.4.3](https://github.com/NuzProjects/Quill/releases/tag/v1.4.3) - 2026-12-26
 
 ### New

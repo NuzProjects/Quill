@@ -141,9 +141,16 @@ struct MyPhoneSections: View {
 				Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
 					Task { await model.load() }
 				}
-				Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
+				Button {
 					model.isImportingPairing = true
+				} label: {
+					Label(.localized("Import Pairing File"), systemImage: "square.and.arrow.down")
+						.fontWeight(.semibold)
+						.frame(maxWidth: .infinity)
 				}
+				.buttonStyle(.borderedProminent)
+				.controlSize(.large)
+				.listRowSeparator(.hidden)
 				DeviceVPNButton()
 					.environment(\.nbFlatSections, false)
 				_footnote(.localized("My iPhone needs a pairing file and a VPN (WireGuard or LocalDevVPN), the same as idevice installs."))
