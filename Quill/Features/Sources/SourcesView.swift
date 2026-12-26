@@ -268,11 +268,6 @@ struct SourcesView: View {
 					_isEditing = false
 				}
 			}
-			.onLeavingTab(.sources) {
-				_searchText = ""
-				_isEditing = false
-				_selected.removeAll()
-			}
 			.refreshable {
 				await viewModel.fetchSources(_sources, refresh: true)
 				await githubSources.refreshDates(force: true)

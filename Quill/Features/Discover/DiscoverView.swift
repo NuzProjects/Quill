@@ -99,7 +99,6 @@ struct DiscoverView: View {
 			}
 		}
 		.navigationTitle(.localized("Discover"))
-		.onLeavingTab(.discover) { _searchText = "" }
 		.searchable(text: $_searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.localized("Apps, developers and more")))
 		.overlay { _overlay }
 		.refreshable {
