@@ -24,11 +24,15 @@ final class MyPhoneModel: ObservableObject {
 	@Published var appToDelete: DeviceAppRules.App?
 	@Published var isConfirmingProfiles = false
 	@Published var isImportingPairing = false
+	@Published var isSettingUpVPN = false
+	/// No pairing file has been imported yet, so there's nothing to retry.
+	@Published private(set) var needsPairing = false
 
 	func load() async {
 		guard !isLoading else { return }
 		isLoading = true
 		defer { isLoading = false }
+		needsPairing = !FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile())
 		do {
 			try await _prepare()
 			#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)

@@ -4,6 +4,11 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
+## Unreleased
+
+### Changed
+- The pairing file setup on My iPhone is one simple screen: what you need, one main button, and the VPN button under it
+
 ## [1.4.4 Beta 1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.4-beta1) - 2026-12-26
 
 ### New
