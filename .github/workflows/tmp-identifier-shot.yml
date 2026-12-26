@@ -5,7 +5,7 @@ on:
     paths: ['.github/workflows/tmp-identifier-shot.yml']
 jobs:
   shot:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +32,7 @@ jobs:
             }
           }
           SWIFT
-          xcrun -sdk iphonesimulator swiftc -parse-as-library -target x86_64-apple-ios16.0-simulator View.swift Main.swift -o H.app/H
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -target $(uname -m)-apple-ios16.0-simulator View.swift Main.swift -o H.app/H
           cat > H.app/Info.plist <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <plist version="1.0"><dict>
