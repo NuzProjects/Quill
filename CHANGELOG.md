@@ -12,6 +12,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### Changed
 - The Import Pairing File button on My iPhone is now a filled button in your accent color
+- The QR code on Install on Another Device now fades under the top bar
 
 ## [1.4.3](https://github.com/NuzProjects/Quill/releases/tag/v1.4.3) - 2026-12-26
 

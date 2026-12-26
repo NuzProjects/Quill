@@ -6,5 +6,6 @@
 
 **Changed:**
 * The Import Pairing File button on My iPhone is now a filled button in your accent color
+* The QR code on Install on Another Device now fades under the top bar
 
 This beta hasn't been tested on a device.
