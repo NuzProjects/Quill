@@ -17,8 +17,6 @@ struct SigningView: View {
 	@State private var _entitlements: EntitlementsReport?
 	@State private var _tweakFindings: [URL: [TweakInspector.Finding]] = [:]
 	@State private var _editingField: EditableField?
-	@State private var _editText = ""
-	@State private var _isIdentifierPresenting = false
 	@State private var _extensionCount: Int?
 	@State private var _modifyExpanded = false
 	@State private var _tweaksLoaded = false
@@ -82,27 +80,8 @@ struct SigningView: View {
 					.listRowBackground(EmptyView())
 			}
 			.disabled(_isSigning)
-			.alert(
-				_editingField?.title ?? "",
-				isPresented: Binding(get: { _editingField != nil }, set: { if !$0 { _editingField = nil } })
-			) {
-				TextField(_editingField.map { _original(of: $0) } ?? "", text: $_editText)
-					.textInputAutocapitalization(.never)
-					.autocorrectionDisabled()
-				Button(.localized("Cancel"), role: .cancel) {}
-				if let field = _editingField {
-					Button(.localized("Reset"), role: .destructive) { _saveEdit(field, "") }
-					Button(.localized("Save")) { _saveEdit(field, _editText) }
-				}
-			}
-			.sheet(isPresented: $_isIdentifierPresenting) {
-				SigningIdentifierView(
-					current: _value(of: .identifier) ?? "",
-					original: _original(of: .identifier),
-					certificate: _certificateIdentifier,
-					acceptsAny: _certificateAcceptsAny,
-					onSave: { _saveEdit(.identifier, $0) }
-				)
+			.sheet(item: $_editingField) { field in
+				_editor(for: field)
 			}
 			.overlay {
 				VStack(spacing: 0) {
@@ -439,12 +418,7 @@ extension SigningView {
 	@ViewBuilder
 	private func _editCell(_ field: EditableField) -> some View {
 		Button {
-			if field == .identifier {
-				_isIdentifierPresenting = true
-			} else {
-				_editText = _value(of: field) ?? ""
-				_editingField = field
-			}
+			_editingField = field
 		} label: {
 			LabeledContent(field.title) {
 				Text(_value(of: field) ?? .localized("Unknown"))
@@ -454,6 +428,25 @@ extension SigningView {
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
+	}
+
+	private func _editor(for field: EditableField) -> SigningFieldView {
+		var choices: [SigningFieldView.Choice] = []
+		if field == .identifier, let match = _certificateIdentifier {
+			choices.append(.init(title: .localized("From Certificate"), value: match))
+		}
+		choices.append(.init(title: .localized("Original"), value: _original(of: field)))
+		return SigningFieldView(
+			title: field.title,
+			current: _value(of: field) ?? "",
+			placeholder: _original(of: field),
+			choices: choices,
+			fieldFooter: field == .identifier ? .localized("Changing the identifier installs this as a separate app.") : nil,
+			choicesFooter: field == .identifier && _certificateAcceptsAny ? .localized("Your certificate works with any identifier.") : nil,
+			keyboard: field == .identifier ? .URL : field == .version ? .numbersAndPunctuation : .default,
+			capitalization: field == .name ? .words : .never,
+			onSave: { _saveEdit(field, $0) }
+		)
 	}
 
 	private func _value(of field: EditableField) -> String? {
