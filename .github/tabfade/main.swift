@@ -1,52 +1,45 @@
 import SwiftUI
 import UIKit
 
-// Temporary repro: switch tabs quickly and record what the top bar does.
-let mode = ProcessInfo.processInfo.environment["MODE"] ?? "current"
-
+// Temporary: does resetting a tab in place put it back at the top of its first page?
 extension UIView {
 	var firstTabBar: UITabBar? {
 		if let bar = self as? UITabBar { return bar }
 		for sub in subviews { if let bar = sub.firstTabBar { return bar } }
 		return nil
 	}
+	var scrolls: [UIScrollView] { (self as? UIScrollView).map { [$0] } ?? subviews.flatMap(\.scrolls) }
 }
 
-@MainActor func crossfade() {
-	guard mode != "nofade",
-		  let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow),
-		  let bar = window.firstTabBar else { return }
-	var responder: UIResponder? = bar
+@MainActor func tabController() -> UITabBarController? {
+	let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow)
+	var responder: UIResponder? = window?.firstTabBar
 	while let current = responder, !(current is UITabBarController) { responder = current.next }
-	guard let page = (responder as? UITabBarController)?.selectedViewController?.view,
-		  let container = bar.superview,
-		  let snapshot = page.snapshotView(afterScreenUpdates: false) else { return }
-	snapshot.frame = page.convert(page.bounds, to: container)
-	snapshot.isUserInteractionEnabled = false
-	container.insertSubview(snapshot, belowSubview: bar)
-	UIView.animate(withDuration: 0.28, delay: 0.04, options: [.curveEaseInOut, .allowUserInteraction]) {
-		snapshot.alpha = 0
-	} completion: { _ in snapshot.removeFromSuperview() }
+	return responder as? UITabBarController
+}
+
+final class Flags: ObservableObject {
+	static let shared = Flags()
+	@Published var updates = false
 }
 
 struct Page: View {
 	let title: String
+	@ObservedObject var flags = Flags.shared
 	var body: some View {
 		NavigationStack {
-			List(0..<20) { Text("\(title) row \($0)") }
-				.listStyle(.plain)
-				.searchable(text: .constant(""), placement: .navigationBarDrawer(displayMode: .always))
-				.toolbar {
-					if title != "Settings" {
-					ToolbarItem(placement: .topBarLeading) { Button("Edit") {} }
-					ToolbarItemGroup(placement: .topBarTrailing) {
-						Button {} label: { Image(systemName: "line.3.horizontal.decrease") }
-						Button {} label: { Image(systemName: "plus") }
-					}
-					}
+			List(0..<40) { Text("\(title) row \($0)") }
+				.navigationDestination(isPresented: title == "Settings" ? $flags.updates : .constant(false)) {
+					Text("Pushed page").navigationTitle("Updates")
 				}
+				.searchable(text: .constant(""), placement: title == "Sources" ? .navigationBarDrawer(displayMode: .always) : .automatic)
 				.navigationTitle(title)
 				.navigationBarTitleDisplayMode(title == "Library" ? .inline : .large)
+				.toolbar {
+					if title != "Settings" {
+						ToolbarItem(placement: .topBarLeading) { Button("Edit") {} }
+					}
+				}
 				.scrollEdgeEffectStyle(.soft, for: .top)
 				.toolbarBackgroundVisibility(.hidden, for: .navigationBar)
 		}
@@ -54,36 +47,43 @@ struct Page: View {
 }
 
 struct Root: View {
-	@State private var selected = 1
-	@State private var previous = 1
-	@State private var resets: [Int: Int] = [:]
+	@State private var selected = 2
 	func go(_ tab: Int) {
-		crossfade()
-		if mode == "noanim" {
-			UIView.setAnimationsEnabled(false)
-			DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { UIView.setAnimationsEnabled(true) }
-		}
+		if let controller = tabController()?.selectedViewController { TabReset.toTop(controller) }
 		selected = tab
 	}
+	func log(_ step: String) {
+		let page = tabController()?.selectedViewController
+		let offsets = page?.view.scrolls.map { "\(Int($0.contentOffset.y))/\(Int(-$0.adjustedContentInset.top))" } ?? []
+		print("STEP", step, "updates=\(Flags.shared.updates)", offsets)
+		fflush(stdout)
+	}
+	func scrollDown() {
+		for scroll in tabController()?.selectedViewController?.view.scrolls ?? [] {
+			scroll.setContentOffset(CGPoint(x: 0, y: 500), animated: false)
+		}
+	}
 	var body: some View {
-		TabView(selection: Binding(get: { selected }, set: { go($0) })) {
+		TabView(selection: $selected) {
 			ForEach([0, 1, 2], id: \.self) { tab in
 				Page(title: ["Sources", "Library", "Settings"][tab])
-					.id(resets[tab] ?? 0)
-					.transaction { if mode == "txn" { $0.animation = nil; $0.disablesAnimations = true } }
 					.tabItem { Label(["Sources", "Library", "Settings"][tab], systemImage: ["globe.desk", "square.grid.2x2", "gearshape.2"][tab]) }
 					.tag(tab)
 			}
 		}
-		.onChange(of: selected) { new in
-			if mode != "noreset", previous != new { resets[previous, default: 0] += 1 }
-			previous = new
-		}
 		.preferredColorScheme(.dark)
 		.task {
 			func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
-			await wait(16)
-			for _ in 0..<3 { go(2); await wait(1.5); go(1); await wait(1.5) }
+			// Each step holds for 8 seconds, so the script can take its picture.
+			await wait(8); log("a-settings-fresh")
+			await wait(8); scrollDown(); await wait(2); log("b-settings-scrolled")
+			await wait(8); go(1); await wait(1); go(2); await wait(2); log("c-settings-back")
+			await wait(8); Flags.shared.updates = true; await wait(2); log("d-pushed")
+			await wait(8); go(1); await wait(1); go(2); await wait(2); log("e-back-at-root")
+			await wait(8); Flags.shared.updates = true; await wait(2); log("f-push-again")
+			await wait(8); go(0); await wait(2); scrollDown(); await wait(2); log("g-sources-scrolled")
+			await wait(8); go(1); await wait(1); go(0); await wait(2); log("h-sources-back")
+			await wait(8); go(1); await wait(2); scrollDown(); await wait(1); go(0); await wait(1); go(1); await wait(2); log("i-library-back")
 		}
 	}
 }

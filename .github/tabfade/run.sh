@@ -1,9 +1,7 @@
 set -eux
-set -m
 cd "$(dirname "$0")"
 mkdir -p Repro.app out
-swiftc -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target "$(uname -m)-apple-ios26.0-simulator" main.swift -o Repro.app/Repro
-swiftc -sdk "$(xcrun --sdk macosx --show-sdk-path)" sheet.swift -o sheet
+swiftc -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target "$(uname -m)-apple-ios26.0-simulator" main.swift reset.swift -o Repro.app/Repro
 plutil -create xml1 Repro.app/Info.plist
 plutil -insert CFBundleIdentifier -string dev.repro.tabfade Repro.app/Info.plist
 plutil -insert CFBundleExecutable -string Repro Repro.app/Info.plist
@@ -13,14 +11,18 @@ DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d
 xcrun simctl boot "$DEVICE"
 xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl install "$DEVICE" Repro.app
-for MODE in current noreset noanim txn; do
-  SIMCTL_CHILD_MODE=$MODE xcrun simctl launch "$DEVICE" dev.repro.tabfade
-  sleep 5
-  xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force out/$MODE.mov &
-  REC=$!
-  sleep 25
-  kill -INT $REC
-  wait $REC || true
-  ./sheet out/$MODE.mov out/$MODE.jpg
-  xcrun simctl terminate "$DEVICE" dev.repro.tabfade
+xcrun simctl launch --stdout="$PWD/out/app.log" "$DEVICE" dev.repro.tabfade
+# Take a picture each time the app says a step is ready.
+taken=0
+for i in $(seq 1 300); do
+  n=$(grep -c '^STEP' out/app.log || true)
+  if [ "$n" -gt "$taken" ]; then
+    name=$(grep '^STEP' out/app.log | sed -n "${n}p" | awk '{print $2}')
+    xcrun simctl io "$DEVICE" screenshot "out/$name.png"
+    sips -Z 800 -s format jpeg -s formatOptions 60 "out/$name.png" --out "out/$name.jpg" >/dev/null
+    taken=$n
+  fi
+  [ "$taken" -ge 9 ] && break
+  sleep 1
 done
+cat out/app.log
