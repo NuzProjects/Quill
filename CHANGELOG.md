@@ -6,9 +6,12 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.4 Beta 2](https://github.com/NuzProjects/Quill/releases/tag/v1.4.4-beta2) - 2026-12-26
+
 ### Changed
-- From Your Seller opens as a half-height sheet like the identifier one, with a cleaner seller list, a loading bar on their page and a back button to the list
+- Name and Version on the signing screen open in the same sheet as Identifier, with a one-tap Original row
 - The pairing file setup on My iPhone is one simple screen: what you need, one main button, and the VPN button under it
+- From Your Seller opens as a half-height sheet with a cleaner seller list, a loading bar on the seller's page and a back button to the list
 
 ## [1.4.4 Beta 1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.4-beta1) - 2026-12-26
 
