@@ -13,7 +13,7 @@ DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d
 xcrun simctl boot "$DEVICE"
 xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl install "$DEVICE" Repro.app
-for MODE in current nofade noreset; do
+for MODE in current noreset noanim txn; do
   SIMCTL_CHILD_MODE=$MODE xcrun simctl launch "$DEVICE" dev.repro.tabfade
   sleep 5
   xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force out/$MODE.mov &

@@ -17,15 +17,15 @@ func thumb(_ image: CGImage) -> [UInt8] {
 	return pixels
 }
 var t = 0.0
-while t < length, frames.count < 60 {
+while t < length, frames.count < 90 {
 	if let full = try? generator.copyCGImage(at: CMTime(seconds: t, preferredTimescale: 600), actualTime: nil),
-	   let top = full.cropping(to: CGRect(x: 0, y: 0, width: full.width, height: full.height / 4)) {
+	   let top = full.cropping(to: CGRect(x: 0, y: 0, width: full.width, height: full.height / 5)) {
 		let small = thumb(top)
 		if frames.last.map({ zip($0.2, small).contains { abs(Int($0) - Int($1)) > 6 } }) ?? true { frames.append((t, top, small)) }
 	}
-	t += 0.066
+	t += 0.05
 }
-let cols = 5, w = 300, h = w * frames[0].1.height / frames[0].1.width
+let cols = 6, w = 240, h = w * frames[0].1.height / frames[0].1.width
 let rows = (frames.count + cols - 1) / cols
 let sheet = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: cols * (w + 6), pixelsHigh: rows * (h + 6), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: sheet)

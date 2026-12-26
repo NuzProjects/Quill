@@ -37,13 +37,16 @@ struct Page: View {
 				.listStyle(.plain)
 				.searchable(text: .constant(""), placement: .navigationBarDrawer(displayMode: .always))
 				.toolbar {
+					if title != "Settings" {
 					ToolbarItem(placement: .topBarLeading) { Button("Edit") {} }
 					ToolbarItemGroup(placement: .topBarTrailing) {
 						Button {} label: { Image(systemName: "line.3.horizontal.decrease") }
 						Button {} label: { Image(systemName: "plus") }
 					}
+					}
 				}
 				.navigationTitle(title)
+				.navigationBarTitleDisplayMode(title == "Library" ? .inline : .large)
 				.scrollEdgeEffectStyle(.soft, for: .top)
 				.toolbarBackgroundVisibility(.hidden, for: .navigationBar)
 		}
@@ -56,6 +59,10 @@ struct Root: View {
 	@State private var resets: [Int: Int] = [:]
 	func go(_ tab: Int) {
 		crossfade()
+		if mode == "noanim" {
+			UIView.setAnimationsEnabled(false)
+			DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { UIView.setAnimationsEnabled(true) }
+		}
 		selected = tab
 	}
 	var body: some View {
@@ -63,6 +70,7 @@ struct Root: View {
 			ForEach([0, 1, 2], id: \.self) { tab in
 				Page(title: ["Sources", "Library", "Settings"][tab])
 					.id(resets[tab] ?? 0)
+					.transaction { if mode == "txn" { $0.animation = nil; $0.disablesAnimations = true } }
 					.tabItem { Label(["Sources", "Library", "Settings"][tab], systemImage: ["globe.desk", "square.grid.2x2", "gearshape.2"][tab]) }
 					.tag(tab)
 			}
@@ -74,10 +82,8 @@ struct Root: View {
 		.preferredColorScheme(.dark)
 		.task {
 			func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
-			await wait(8)
-			// One unhurried switch, then quick ones.
-			go(0); await wait(1.5); go(1); await wait(1.5)
-			for tab in [0, 1, 2, 1, 0, 1] { go(tab); await wait(0.2) }
+			await wait(16)
+			for _ in 0..<3 { go(2); await wait(1.5); go(1); await wait(1.5) }
 		}
 	}
 }
