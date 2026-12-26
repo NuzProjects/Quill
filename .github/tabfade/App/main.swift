@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// Temporary: Quill's own TabReset, taken from TabbarView.swift, driven by real taps.
+// Temporary: Quill's reset of a left tab (a new .id), driven by real taps.
 extension UIView {
 	var firstTabBar: UITabBar? {
 		if let bar = self as? UITabBar { return bar }
@@ -31,16 +31,20 @@ struct Page: View {
 
 struct Root: View {
 	@State private var selected = 1
+	@State private var previous = 1
+	@State private var resets: [Int: Int] = [:]
 	var body: some View {
-		TabView(selection: Binding(get: { selected }, set: { new in
-			if new != selected { TabReset.shownPage() }
-			selected = new
-		})) {
+		TabView(selection: $selected) {
 			ForEach([0, 1, 2], id: \.self) { tab in
 				Page(title: ["Sources", "Library", "Settings"][tab])
+					.id(resets[tab] ?? 0)
 					.tabItem { Label(["Sources", "Library", "Settings"][tab], systemImage: ["globe.desk", "square.grid.2x2", "gearshape.2"][tab]) }
 					.tag(tab)
 			}
+		}
+		.onChange(of: selected) { new in
+			if previous != new { resets[previous, default: 0] += 1 }
+			previous = new
 		}
 		.preferredColorScheme(.dark)
 	}

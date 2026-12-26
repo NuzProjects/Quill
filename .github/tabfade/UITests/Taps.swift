@@ -15,6 +15,7 @@ final class Taps: XCTestCase {
 		for (number, page) in ["Library", "Settings", "Sources"].enumerated() {
 			tab(page)
 			let rest = row(page, 0).frame.minY
+			shot("\(number)0-\(page)-rest")
 			app.swipeUp(); app.swipeUp(); sleep(2)
 			shot("\(number)1-\(page)-scrolled")
 			tab(page == "Library" ? "Settings" : "Library")
@@ -31,6 +32,7 @@ final class Taps: XCTestCase {
 			XCTAssertFalse(app.staticTexts["Pushed page"].exists, "\(page) kept the pushed page")
 			XCTAssertEqual(row(page, 0).frame.minY, rest, accuracy: 2, "\(page) top moved after a pop")
 			row(page, 2).tap(); sleep(2)
+			shot("\(number)4-\(page)-repush")
 			XCTAssertTrue(app.staticTexts["Pushed page"].exists, "\(page) cannot push again")
 			tab(page == "Library" ? "Settings" : "Library")
 			tab(page)

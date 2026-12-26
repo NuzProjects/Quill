@@ -1,9 +1,6 @@
 set -eux
 cd "$(dirname "$0")"
 mkdir -p out /tmp/shots
-# The code under test comes straight from the app.
-sed -n '/^\/\/\/ Puts a tab back at the top/,/^}/p' ../../Quill/App/TabbarView.swift > App/reset.swift
-sed -i '' '1s/^/import SwiftUI\nimport UIKit\n/' App/reset.swift
 printf '\n@main struct Start { static func main() { ReproApp.main() } }\n' >> App/main.swift
 mv App/main.swift App/App.swift
 brew install xcodegen >/dev/null

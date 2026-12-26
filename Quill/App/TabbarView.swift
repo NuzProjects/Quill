@@ -22,8 +22,7 @@ struct TabbarView: View {
 	@State private var _isAddingSource = false
 	@State private var _splitVisibility: NavigationSplitViewVisibility = .all
 	@State private var _visitedTabs: Set<TabEnum> = []
-	/// Bumped for a tab when you leave it, so the iPad sidebar rebuilds it at the top of its first page.
-	/// The tab bar doesn't rebuild: see `TabReset`.
+	/// Bumped for a tab when you leave it, so it is rebuilt at the top of its first page when you come back.
 	@State private var _tabResets: [TabEnum: Int] = [:]
 	@State private var _previousTab: TabEnum?
 	@FetchRequest(
@@ -58,10 +57,7 @@ struct TabbarView: View {
 	private var _selection: Binding<TabEnum> {
 		Binding(
 			get: { selected },
-			set: { new in
-				if new != selected { TabReset.shownPage() }
-				selected = new
-			}
+			set: { selected = $0 }
 		)
 	}
 
@@ -79,6 +75,7 @@ struct TabbarView: View {
 		TabView(selection: _selection) {
 			ForEach(navigator.tabs, id: \.self) { tab in
 				TabEnum.view(for: tab)
+					.id(_tabResets[tab] ?? 0)
 					.environment(\.managedObjectContext, Storage.shared.context)
 					.tabItem { Label(tab.title, systemImage: tab.icon) }
 					.badge(tab == .library ? _libraryUpdateCount : 0)
@@ -131,28 +128,24 @@ struct TabbarView: View {
 			router.openLibrary = false
 			_sidebarExtra = nil
 			if navigator.tabs.contains(.library), selected != .library {
-				TabReset.shownPage()
 				selected = .library
 			}
 		}
 		.onChange(of: router.openApp?.id) { id in
 			if id != nil { _sidebarExtra = nil }
 			guard id != nil, navigator.tabs.contains(.library), selected != .library else { return }
-			TabReset.shownPage()
 			selected = .library
 		}
 		.onChange(of: router.importIPA) { importing in
 			guard importing else { return }
 			_sidebarExtra = nil
 			if navigator.tabs.contains(.library), selected != .library {
-				TabReset.shownPage()
 				selected = .library
 			}
 		}
 		.onChange(of: router.signApp?.id) { id in
 			if id != nil { _sidebarExtra = nil }
 			guard id != nil, navigator.tabs.contains(.library), selected != .library else { return }
-			TabReset.shownPage()
 			selected = .library
 		}
 		.sheet(item: $router.certificate) { certificate in
@@ -227,7 +220,6 @@ private extension TabbarView {
 	func _installPromptedUpdate() {
 		_sidebarExtra = nil
 		if navigator.tabs.contains(.settings) {
-			if selected != .settings { TabReset.shownPage() }
 			selected = .settings
 			updater.openUpdatesPage = true
 		} else {
@@ -338,11 +330,7 @@ private extension TabbarView {
 	}
 
 	private func _resetLeftTab(to new: TabEnum) {
-		if let previous = _previousTab, previous != new {
-			if _tabBarAtTop { _tabResets[previous, default: 0] += 1 }
-			// The page is kept, so it clears its own search, editing and switch.
-			NotificationCenter.default.post(name: TabReset.didLeave, object: previous.rawValue)
-		}
+		if let previous = _previousTab, previous != new { _tabResets[previous, default: 0] += 1 }
 		_previousTab = new
 	}
 
@@ -451,64 +439,5 @@ private extension UIView {
 		if let bar = self as? UITabBar { return bar }
 		for sub in subviews { if let bar = sub.firstTabBar { return bar } }
 		return nil
-	}
-}
-
-/// Puts a tab back at the top of its first page as you switch tabs, without rebuilding it.
-///
-/// Tabs change at once, with no fade of our own. A tap has already put the new tab up by the time
-/// SwiftUI hears of it, so a fade pictured the half-drawn new page and showed a huge "Edit" over it.
-enum TabReset {
-	/// Posted with the left tab's raw value, for what only the page itself can clear.
-	static let didLeave = Notification.Name("Quill.didLeaveTab")
-
-	/// Resets the page the tab bar has up right now: after a tap that's the one you're arriving at,
-	/// not yet drawn; before a switch made in code it's the one you're leaving.
-	@MainActor static func shownPage() {
-		guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow),
-			  let bar = window.firstTabBar else { return }
-		var responder: UIResponder? = bar
-		while let current = responder, !(current is UITabBarController) { responder = current.next }
-		if let page = (responder as? UITabBarController)?.selectedViewController { toTop(page) }
-	}
-
-	/// Call while the page is still on screen, so UIKit lays its bars out again.
-	@MainActor static func toTop(_ controller: UIViewController) {
-		guard let navigation = _navigation(in: controller) else { return }
-		if navigation.viewControllers.count > 1 {
-			navigation.popToRootViewController(animated: false)
-			navigation.view.layoutIfNeeded()
-		}
-		guard let root = navigation.viewControllers.first else { return }
-		root.navigationItem.searchController?.isActive = false
-		_scrollToTop(root.view)
-		navigation.navigationBar.sizeToFit()
-		navigation.view.layoutIfNeeded()
-		// The bar grows back to its large title above, which moves the top.
-		_scrollToTop(root.view)
-	}
-
-	@MainActor private static func _navigation(in controller: UIViewController) -> UINavigationController? {
-		if let navigation = controller as? UINavigationController { return navigation }
-		return controller.children.lazy.compactMap { _navigation(in: $0) }.first
-	}
-
-	@MainActor private static func _scrollToTop(_ view: UIView) {
-		if let scroll = view as? UIScrollView {
-			let top = -scroll.adjustedContentInset.top
-			if scroll.contentOffset.y > top {
-				scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top), animated: false)
-			}
-		}
-		view.subviews.forEach(_scrollToTop)
-	}
-}
-
-extension View {
-	/// Runs `action` when the given tab is switched away from.
-	func onLeavingTab(_ tab: TabEnum, perform action: @escaping () -> Void) -> some View {
-		onReceive(NotificationCenter.default.publisher(for: TabReset.didLeave)) { notification in
-			if notification.object as? String == tab.rawValue { action() }
-		}
 	}
 }
