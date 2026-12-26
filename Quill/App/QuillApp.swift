@@ -56,6 +56,7 @@ struct QuillApp: App {
 			}
 			.onChange(of: scenePhase) { phase in
 				if phase == .background {
+					StarPrompt.cancel()
 					WidgetDataWriter.shared.refresh()
 					WeeklySummary.schedule()
 					AutoRefresher.shared.scheduleReminders()
@@ -71,6 +72,7 @@ struct QuillApp: App {
 					if let link = ShareInbox.take() { RemoteIPAInstaller.confirmAndStart(link) }
 					Task { await RemoteConfig.shared.refresh() }
 					ClipboardImport.check()
+					StarPrompt.schedule()
 					Task { await AutoRefresher.shared.refresh(.opened) }
 				}
 			}
@@ -110,6 +112,8 @@ struct QuillApp: App {
 				ExtensionHealth.check()
 				TemporaryFiles.removeLeftovers()
 				DeletedApps.shared.removeLeftovers()
+				// A cold launch can already be active, so onChange never fires.
+				StarPrompt.schedule()
 			}
 		}
 	}

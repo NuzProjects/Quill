@@ -45,4 +45,12 @@ final class CertificateRulesTests: XCTestCase {
 		XCTAssertNil(replacement(cert("old", days: 3), others))
 		XCTAssertEqual(replacement(cert("old", days: 3), others, selected: "apple"), "apple")
 	}
+
+	func testIdentifierMatchingTheProfile() {
+		let match = { CertificateRules.bundleIdentifier(matching: $0, original: "com.other.game") }
+		XCTAssertEqual(match("ABCDE12345.com.seller.app"), "com.seller.app")
+		XCTAssertEqual(match("ABCDE12345.com.seller.*"), "com.seller.game")
+		XCTAssertNil(match("ABCDE12345.*"))
+		XCTAssertEqual(CertificateRules.bundleIdentifier(matching: "ABCDE12345.com.other.*", original: "com.other.game"), "com.other.game")
+	}
 }

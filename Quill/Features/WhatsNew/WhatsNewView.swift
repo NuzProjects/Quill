@@ -12,12 +12,13 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "rectangle.split.2x1", title: "Library Switch", detail: "Switching now fades out, then in."),
-		Item(icon: "list.bullet.rectangle", title: "Signing Rules", detail: "Display Names and Identifiers match the rest of Settings.")
+		Item(icon: "bell.badge", title: "Source Updates", detail: "Get notified about new apps and versions."),
+		Item(icon: "signature", title: "Identifiers", detail: "Use your certificate's identifier in a tap."),
+		Item(icon: "iphone", title: "Pairing File", detail: "The import button now uses your accent color."),
+		Item(icon: "qrcode", title: "QR Screen", detail: "The code now fades under the top bar.")
 	]
 
-	static let fixes: [Item] = [
-	]
+	static let fixes: [Item] = []
 
 	private static let seenKey = "WhatsNew.seenVersion"
 

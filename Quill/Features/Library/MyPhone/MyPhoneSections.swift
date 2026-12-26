@@ -15,12 +15,28 @@ enum LibrarySection: CaseIterable {
 	}
 }
 
-/// The switch at the top of the Library. It's the system's segmented control, which slides its
-/// selection (in Liquid Glass on iOS 26) and can be dragged.
-struct LibrarySectionPicker: View {
+/// The switch at the top of the Library, as the list's pinned section header. The system
+/// keeps it under the search field while the list scrolls, and it comes down with the title
+/// when the list is pulled. Nothing here reads or moves with the scroll position, which is
+/// what made earlier versions shake.
+struct LibrarySectionHeader: View {
 	@Binding var selection: LibrarySection
+	@Environment(\.libraryIsScrolled) private var _isScrolled
 
 	var body: some View {
+		_picker
+			.padding(.horizontal, 16)
+			.padding(.top, 6)
+			.padding(.bottom, 12)
+			.frame(maxWidth: .infinity)
+			.background { _blur }
+			.textCase(nil)
+			.listRowInsets(EdgeInsets())
+	}
+
+	/// The system's segmented control, which slides its selection (in Liquid Glass on iOS 26)
+	/// and can be dragged.
+	private var _picker: some View {
 		Picker(String.localized("Show"), selection: $selection) {
 			ForEach(LibrarySection.allCases, id: \.self) { section in
 				Text(section.displayName).tag(section)
@@ -28,6 +44,65 @@ struct LibrarySectionPicker: View {
 		}
 		.pickerStyle(.segmented)
 		.labelsHidden()
+	}
+
+	/// iOS 26 gives a pinned header no background, so rows would show straight through.
+	/// This is one blur that starts above the top of the screen, so it runs on behind the bar
+	/// and search field without an edge, and fades out just below the switch. The bar and
+	/// search field draw on top of it. Only shown once scrolled.
+	@ViewBuilder
+	private var _blur: some View {
+		if #available(iOS 26.0, *) {
+			Rectangle()
+				.fill(.ultraThinMaterial)
+				// Dimmed like the system's own edge blur, so icon colors don't smear across.
+				.overlay(Color(uiColor: .systemBackground).opacity(0.65))
+				.mask {
+					VStack(spacing: 0) {
+						Color.black
+						LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+							.frame(height: 34)
+					}
+				}
+				.padding(.top, -240)
+				.padding(.bottom, -18)
+				.opacity(_isScrolled ? 1 : 0)
+				.animation(.easeOut(duration: 0.15), value: _isScrolled)
+				.allowsHitTesting(false)
+		} else {
+			Color(uiColor: .systemBackground)
+		}
+	}
+}
+
+/// Notes whether the list has moved from its top, for the header's blur. It only changes
+/// what the blur looks like, never the layout.
+struct LibraryScrollWatcher: ViewModifier {
+	@State private var _isScrolled = false
+
+	func body(content: Content) -> some View {
+		if #available(iOS 18.0, *) {
+			content
+				.onScrollGeometryChange(for: Bool.self) { geometry in
+					geometry.contentOffset.y + geometry.contentInsets.top > 4
+				} action: { _, isScrolled in
+					_isScrolled = isScrolled
+				}
+				.environment(\.libraryIsScrolled, _isScrolled)
+		} else {
+			content
+		}
+	}
+}
+
+private struct LibraryIsScrolledKey: EnvironmentKey {
+	static let defaultValue = false
+}
+
+private extension EnvironmentValues {
+	var libraryIsScrolled: Bool {
+		get { self[LibraryIsScrolledKey.self] }
+		set { self[LibraryIsScrolledKey.self] = newValue }
 	}
 }
 
@@ -61,19 +136,24 @@ struct MyPhoneSections: View {
 	var body: some View {
 		Group {
 			if let error = model.loadError {
-				Section {
-					Text(error)
-						.foregroundStyle(.secondary)
-					Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
-						Task { await model.load() }
-					}
-					Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
-						model.isImportingPairing = true
-					}
-					DeviceVPNButton()
-				} footer: {
-					Text(.localized("My iPhone needs a pairing file and a VPN (WireGuard or LocalDevVPN), the same as idevice installs."))
+				Text(error)
+					.foregroundStyle(.secondary)
+				Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
+					Task { await model.load() }
 				}
+				Button {
+					model.isImportingPairing = true
+				} label: {
+					Label(.localized("Import Pairing File"), systemImage: "square.and.arrow.down")
+						.fontWeight(.semibold)
+						.frame(maxWidth: .infinity)
+				}
+				.buttonStyle(.borderedProminent)
+				.controlSize(.large)
+				.listRowSeparator(.hidden)
+				DeviceVPNButton()
+					.environment(\.nbFlatSections, false)
+				_footnote(.localized("My iPhone needs a pairing file and a VPN (WireGuard or LocalDevVPN), the same as idevice installs."))
 			}
 
 			if model.hasLoaded {
@@ -90,25 +170,29 @@ struct MyPhoneSections: View {
 				}
 
 				if search.isEmpty, !model.unused.isEmpty {
-					Section {
-						Button(role: .destructive) {
-							model.isConfirmingProfiles = true
-						} label: {
-							Label(String(format: .localized("Remove Unused Profiles (%lld)"), model.unused.count), systemImage: "doc.badge.gearshape")
-						}
-						.disabled(model.isWorking)
-					} footer: {
-						Text(.localized("Provisioning profiles that have expired or don't match any installed app. Your apps and their data aren't touched."))
+					Button(role: .destructive) {
+						model.isConfirmingProfiles = true
+					} label: {
+						Label(String(format: .localized("Remove Unused Profiles (%lld)"), model.unused.count), systemImage: "doc.badge.gearshape")
 					}
+					.disabled(model.isWorking)
+					_footnote(.localized("Provisioning profiles that have expired or don't match any installed app. Your apps and their data aren't touched."))
 				}
 			} else if model.isLoading {
-				Section {
-					ProgressView()
-						.frame(maxWidth: .infinity)
-				}
-				.listRowBackground(Color.clear)
+				ProgressView()
+					.frame(maxWidth: .infinity)
+					.listRowBackground(Color.clear)
+					.listRowSeparator(.hidden)
 			}
 		}
+	}
+
+	private func _footnote(_ text: String) -> some View {
+		Text(text)
+			.font(.caption)
+			.foregroundStyle(.secondary)
+			.listRowSeparator(.hidden)
+			.listRowBackground(Color.clear)
 	}
 
 	private func _row(_ app: DeviceAppRules.App) -> some View {

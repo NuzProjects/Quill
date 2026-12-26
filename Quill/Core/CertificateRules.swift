@@ -14,6 +14,21 @@ enum CertificateHealth: Equatable {
 }
 
 enum CertificateRules {
+	/// The bundle identifier to give an app so it matches a profile's `application-identifier`
+	/// (`TEAMID.com.example.app`, which may end in `*`).
+	/// Nil when the profile accepts any identifier, so there is nothing to change to.
+	static func bundleIdentifier(matching applicationID: String, original: String) -> String? {
+		guard let dot = applicationID.firstIndex(of: ".") else { return nil }
+		let pattern = String(applicationID[applicationID.index(after: dot)...])
+		guard pattern.hasSuffix("*") else { return pattern.isEmpty ? nil : pattern }
+		let prefix = String(pattern.dropLast())
+		guard !prefix.isEmpty else { return nil }
+		// `com.example.*` covers a family: keep the app's last part so apps don't replace each other.
+		if original.hasPrefix(prefix) { return original }
+		guard let last = original.split(separator: ".").last else { return nil }
+		return prefix + last
+	}
+
 	/// Imported certificates warn two weeks ahead.
 	static let soonDays = 14.0
 	/// Apple ID profiles only last 7 days, so warning two weeks ahead would never stop.

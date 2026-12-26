@@ -5,7 +5,8 @@ import NukeUI
 struct TabbarView: View {
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	@ObservedObject private var navigator = NavigatorPreferences.shared
-	@State private var selected: TabEnum = NavigatorPreferences.shared.tabs.first ?? .settings
+	/// Quill opens on Library, or on the first tab when Library is hidden.
+	@State private var selected: TabEnum = NavigatorPreferences.shared.tabs.contains(.library) ? .library : (NavigatorPreferences.shared.tabs.first ?? .settings)
 	@ObservedObject private var updater = QuillUpdater.shared
 	@ObservedObject private var router = NotificationRouter.shared
 	@ObservedObject private var sourceUpdates = UpdateManager.shared
@@ -43,7 +44,6 @@ struct TabbarView: View {
 		Binding(
 			get: { _sidebarExtra ?? .tab(selected) },
 			set: { new in
-				if new != (_sidebarExtra ?? .tab(selected)) { TabTransition.crossfade() }
 				if case .tab(let tab) = new {
 					_sidebarExtra = nil
 					selected = tab
@@ -57,10 +57,7 @@ struct TabbarView: View {
 	private var _selection: Binding<TabEnum> {
 		Binding(
 			get: { selected },
-			set: { new in
-				if new != selected { TabTransition.crossfade() }
-				selected = new
-			}
+			set: { selected = $0 }
 		)
 	}
 
@@ -99,6 +96,8 @@ struct TabbarView: View {
 	var body: some View {
 		_tabView
 		.progressPopup()
+		// Load the sources at launch, so they are ready before Sources is first opened.
+		.task(id: Array(_sources)) { await sourcesViewModel.fetchSources(_sources) }
 		.onAppear { if _previousTab == nil { _previousTab = selected } }
 		.onChange(of: selected) { _resetLeftTab(to: $0) }
 		.background(TabLabelApplier(tabs: navigator.tabs, showLabels: navigator.showLabels))
@@ -129,28 +128,32 @@ struct TabbarView: View {
 			router.openLibrary = false
 			_sidebarExtra = nil
 			if navigator.tabs.contains(.library), selected != .library {
-				TabTransition.crossfade()
 				selected = .library
+			}
+		}
+		.onChange(of: router.openSources) { open in
+			guard open else { return }
+			router.openSources = false
+			_sidebarExtra = nil
+			if navigator.tabs.contains(.sources) {
+				selected = .sources
 			}
 		}
 		.onChange(of: router.openApp?.id) { id in
 			if id != nil { _sidebarExtra = nil }
 			guard id != nil, navigator.tabs.contains(.library), selected != .library else { return }
-			TabTransition.crossfade()
 			selected = .library
 		}
 		.onChange(of: router.importIPA) { importing in
 			guard importing else { return }
 			_sidebarExtra = nil
 			if navigator.tabs.contains(.library), selected != .library {
-				TabTransition.crossfade()
 				selected = .library
 			}
 		}
 		.onChange(of: router.signApp?.id) { id in
 			if id != nil { _sidebarExtra = nil }
 			guard id != nil, navigator.tabs.contains(.library), selected != .library else { return }
-			TabTransition.crossfade()
 			selected = .library
 		}
 		.sheet(item: $router.certificate) { certificate in
@@ -225,7 +228,6 @@ private extension TabbarView {
 	func _installPromptedUpdate() {
 		_sidebarExtra = nil
 		if navigator.tabs.contains(.settings) {
-			if selected != .settings { TabTransition.crossfade() }
 			selected = .settings
 			updater.openUpdatesPage = true
 		} else {
@@ -303,9 +305,6 @@ private extension TabbarView {
 		.navigationSplitViewStyle(.balanced)
 		.onChange(of: _splitVisibility) { visibility in
 			if visibility != .all { _splitVisibility = .all }
-		}
-		.task(id: Array(_sources)) {
-			await sourcesViewModel.fetchSources(_sources)
 		}
 		.task {
 			await githubSources.refreshDates()
@@ -448,23 +447,5 @@ private extension UIView {
 		if let bar = self as? UITabBar { return bar }
 		for sub in subviews { if let bar = sub.firstTabBar { return bar } }
 		return nil
-	}
-}
-
-enum TabTransition {
-	@MainActor static func crossfade() {
-		guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow),
-			  let bar = window.firstTabBar else { return }
-		let barFrame = bar.convert(bar.bounds, to: window)
-		let barAtBottom = !bar.isHidden && barFrame.minY > window.bounds.midY
-		let frame = barAtBottom ? CGRect(x: 0, y: 0, width: window.bounds.width, height: barFrame.minY) : window.bounds
-		guard frame.height > 0, let snapshot = window.resizableSnapshotView(from: frame, afterScreenUpdates: false, withCapInsets: .zero) else { return }
-		snapshot.isUserInteractionEnabled = false
-		window.addSubview(snapshot)
-		UIView.animate(withDuration: 0.28, delay: 0.04, options: [.curveEaseInOut, .allowUserInteraction]) {
-			snapshot.alpha = 0
-		} completion: { _ in
-			snapshot.removeFromSuperview()
-		}
 	}
 }

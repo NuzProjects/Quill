@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import CoreImage.CIFilterBuiltins
 import NimbleExtensions
+import NimbleViews
 import IDeviceSwift
 
 /// Shows a QR code that installs a signed app on a second device over Wi-Fi. Nothing is uploaded.
@@ -47,6 +48,7 @@ struct OtherDeviceInstallView: View {
 				}
 				.padding(24)
 			}
+			.nbSoftTopEdge()
 			.navigationTitle(app.name ?? .localized("Unknown"))
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {

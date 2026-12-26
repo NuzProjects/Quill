@@ -123,14 +123,15 @@ struct LibraryView: View {
 	var body: some View {
 		NBNavigationView(.localized("Library")) {
 			ZStack {
-				// My iPhone and the list share one List, so the switch and the title above it stay
-				// where they are when you change over, and the switch scrolls away with the rest.
+				// My iPhone and the list share one List, so the title stays where it is when you
+				// change over.
 				if _shown == .library, _layout == .grid {
 					_gridContent()
 				} else {
 					_listContent()
 				}
 			}
+			.modifier(LibraryScrollWatcher())
 			.task(id: _section) { await _showSection() }
 			.searchable(text: $_searchText, placement: .platform())
 			.refreshable {
@@ -388,51 +389,57 @@ extension LibraryView {
 		let signed = _filteredSignedApps
 		let imported = _filteredImportedApps
 		NBListAdaptable {
+			// Everything is one section, so the switch can be its header and stay pinned.
 			if JITAvailability.isSupported {
 				Section {
-					LibrarySectionPicker(selection: $_section)
-						// The same side margins as the search field.
-						.listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+					_rows(signed: signed, imported: imported)
+				} header: {
+					LibrarySectionHeader(selection: $_section)
+				}
+			} else {
+				_rows(signed: signed, imported: imported)
+			}
+		}
+		.environment(\.nbFlatSections, true)
+		.modifier(MyPhoneDialogs(model: _phone, isShowing: _shown == .phone))
+	}
+
+	@ViewBuilder
+	private func _rows(signed: [Signed], imported: [Imported]) -> some View {
+		if _shown == .phone {
+			MyPhoneSections(model: _phone, search: _searchText)
+				.modifier(_fade)
+		} else {
+			if _showsCertificateWarnings {
+				CertificateWarnings { problem in
+					CertificateWarningCard(problem: problem)
+						// Its sheet has sections of its own.
+						.environment(\.nbFlatSections, false)
+						.listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
 						.listRowBackground(Color.clear)
 						.listRowSeparator(.hidden)
 				}
+				.modifier(_fade)
 			}
-			if _shown == .phone {
-				MyPhoneSections(model: _phone, search: _searchText)
-					.modifier(_fade)
-			} else {
-				if _showsCertificateWarnings {
-					CertificateWarnings { problem in
-						Section {
-							CertificateWarningCard(problem: problem)
-								.listRowInsets(EdgeInsets())
-								.listRowBackground(Color.clear)
-								.listRowSeparator(.hidden)
-						}
+			if _showsSigned(signed) {
+				NBSection(.localized("Signed"), secondary: signed.count.description) {
+					ForEach(Array(signed.enumerated()), id: \.element.uuid) { index, app in
+						_cell(app, grid: false)
+							.nbRowSeparators(index: index, count: signed.count)
 					}
-					.modifier(_fade)
 				}
-				if _showsSigned(signed) {
-					NBSection(.localized("Signed"), secondary: signed.count.description) {
-						ForEach(Array(signed.enumerated()), id: \.element.uuid) { index, app in
-							_cell(app, grid: false)
-								.nbRowSeparators(index: index, count: signed.count)
-						}
+				.modifier(_fade)
+			}
+			if _showsImported(imported) {
+				NBSection(.localized("Imported"), secondary: imported.count.description) {
+					ForEach(Array(imported.enumerated()), id: \.element.uuid) { index, app in
+						_cell(app, grid: false)
+							.nbRowSeparators(index: index, count: imported.count)
 					}
-					.modifier(_fade)
 				}
-				if _showsImported(imported) {
-					NBSection(.localized("Imported"), secondary: imported.count.description) {
-						ForEach(Array(imported.enumerated()), id: \.element.uuid) { index, app in
-							_cell(app, grid: false)
-								.nbRowSeparators(index: index, count: imported.count)
-						}
-					}
-					.modifier(_fade)
-				}
+				.modifier(_fade)
 			}
 		}
-		.modifier(MyPhoneDialogs(model: _phone, isShowing: _shown == .phone))
 	}
 
 	@ViewBuilder
@@ -441,30 +448,33 @@ extension LibraryView {
 		let signed = _filteredSignedApps
 		let imported = _filteredImportedApps
 		ScrollView {
-			VStack(alignment: .leading, spacing: 24) {
-				if JITAvailability.isSupported {
-					LibrarySectionPicker(selection: $_section)
-				}
-				VStack(alignment: .leading, spacing: 24) {
-					if _showsCertificateWarnings {
-						CertificateWarnings { CertificateWarningCard(problem: $0) }
-					}
-					if _showsSigned(signed) {
-						_gridHeader(.localized("Signed"), count: signed.count)
-						LazyVGrid(columns: columns, spacing: 20) {
-							ForEach(signed, id: \.uuid) { _cell($0, grid: true) }
+			LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+				Section {
+					VStack(alignment: .leading, spacing: 24) {
+						if _showsCertificateWarnings {
+							CertificateWarnings { CertificateWarningCard(problem: $0) }
+						}
+						if _showsSigned(signed) {
+							_gridHeader(.localized("Signed"), count: signed.count)
+							LazyVGrid(columns: columns, spacing: 20) {
+								ForEach(signed, id: \.uuid) { _cell($0, grid: true) }
+							}
+						}
+						if _showsImported(imported) {
+							_gridHeader(.localized("Imported"), count: imported.count)
+							LazyVGrid(columns: columns, spacing: 20) {
+								ForEach(imported, id: \.uuid) { _cell($0, grid: true) }
+							}
 						}
 					}
-					if _showsImported(imported) {
-						_gridHeader(.localized("Imported"), count: imported.count)
-						LazyVGrid(columns: columns, spacing: 20) {
-							ForEach(imported, id: \.uuid) { _cell($0, grid: true) }
-						}
+					.modifier(_fade)
+					.padding(.horizontal)
+				} header: {
+					if JITAvailability.isSupported {
+						LibrarySectionHeader(selection: $_section)
 					}
 				}
-				.modifier(_fade)
 			}
-			.padding(.horizontal)
 			.padding(.bottom, 24)
 		}
 	}

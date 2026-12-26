@@ -45,7 +45,15 @@ struct GitHubImportView: View {
 			Section {
 				Toggle("Notify About Updates", isOn: $notify)
 			} footer: { Text("Checks run when you open the app and when iOS allows background refresh. Updates install only when you choose Update.") }
-			if busy { ProgressView("Working…") }
+			if busy {
+				Section {
+					HStack {
+						Spacer()
+						ProgressView("Working…")
+						Spacer()
+					}
+				}
+			}
 			if let error { Section { Text(error).foregroundStyle(.red).textSelection(.enabled) } }
 			if let latest = _sortedReleases.first {
 				Section("Latest Release") {
