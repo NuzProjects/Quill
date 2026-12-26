@@ -131,6 +131,14 @@ struct TabbarView: View {
 				selected = .library
 			}
 		}
+		.onChange(of: router.openSources) { open in
+			guard open else { return }
+			router.openSources = false
+			_sidebarExtra = nil
+			if navigator.tabs.contains(.sources) {
+				selected = .sources
+			}
+		}
 		.onChange(of: router.openApp?.id) { id in
 			if id != nil { _sidebarExtra = nil }
 			guard id != nil, navigator.tabs.contains(.library), selected != .library else { return }

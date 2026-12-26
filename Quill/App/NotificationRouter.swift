@@ -10,6 +10,8 @@ final class NotificationRouter: ObservableObject {
 	@Published var certificate: CertificatePair?
 	/// Set when a notification wants the Library tab opened.
 	@Published var openLibrary = false
+	/// Set when a source update notification wants the Sources tab opened.
+	@Published var openSources = false
 	/// An app a Shortcut asked to sign; the Library opens its signing screen and clears this.
 	@Published var signApp: AnyApp?
 	/// An app picked from Spotlight; the Library shows its details and clears this.
@@ -26,6 +28,8 @@ final class NotificationRouter: ObservableObject {
 		} else if let uuid = userInfo["certificateUUID"] as? String,
 		   let match = Storage.shared.getAllCertificates().first(where: { $0.uuid == uuid }) {
 			certificate = match
+		} else if userInfo["sourceNews"] != nil {
+			openSources = true
 		} else if userInfo["appUUID"] != nil || userInfo["sourceUpdate"] != nil || userInfo["weeklySummary"] != nil {
 			openLibrary = true
 		}
@@ -50,10 +54,13 @@ enum SourceUpdateChecker {
 		let signed = (try? context.fetch(Signed.fetchRequest())) ?? []
 		let imported = (try? context.fetch(Imported.fetchRequest())) ?? []
 		let apps = signed.map { $0 as AppInfoPresentable } + imported.map { $0 as AppInfoPresentable }
-		guard !apps.isEmpty else { return true }
-		await UpdateManager.shared.checkForUpdates(sources: sources, localApps: apps)
+		guard !apps.isEmpty || SourceNews.isEnabled else { return true }
+		let repositories = await UpdateManager.shared.checkForUpdates(sources: sources, localApps: apps)
 		defaults.set(Date(), forKey: lastCheckKey)
-		await _notify(UpdateManager.shared.updates.values.sorted { $0.appName < $1.appName })
+		let updates = UpdateManager.shared.updates.values.sorted { $0.appName < $1.appName }
+		await _notify(updates)
+		// Library apps have their own notification above, so they aren't named twice.
+		await SourceNews.report(repositories, sources: sources, skipping: Set(updates.map(\.appName)))
 		return true
 	}
 
