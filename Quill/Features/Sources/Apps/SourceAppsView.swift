@@ -107,6 +107,8 @@ struct SourceAppsView: View {
 				ProgressView()
 			}
 		}
+		// Fades from the spinner to the list instead of swapping in one frame.
+		.animation(.easeInOut(duration: 0.25), value: _entries == nil)
 		.navigationTitle(_navigationTitle)
 		.searchable(text: $_searchText, placement: .platform())
 		.toolbarTitleMenu {
