@@ -22,8 +22,7 @@ struct TabbarView: View {
 	@State private var _isAddingSource = false
 	@State private var _splitVisibility: NavigationSplitViewVisibility = .all
 	@State private var _visitedTabs: Set<TabEnum> = []
-	/// Bumped for a tab when you leave it, so the iPad sidebar rebuilds it at the top of its first page.
-	/// The tab bar doesn't rebuild: see `TabReset`.
+	/// Bumped for a tab when you leave it, so it is rebuilt at the top of its first page when you come back.
 	@State private var _tabResets: [TabEnum: Int] = [:]
 	@State private var _previousTab: TabEnum?
 	@FetchRequest(
@@ -45,7 +44,6 @@ struct TabbarView: View {
 		Binding(
 			get: { _sidebarExtra ?? .tab(selected) },
 			set: { new in
-				if new != (_sidebarExtra ?? .tab(selected)) { TabTransition.crossfade() }
 				if case .tab(let tab) = new {
 					_sidebarExtra = nil
 					selected = tab
@@ -59,10 +57,7 @@ struct TabbarView: View {
 	private var _selection: Binding<TabEnum> {
 		Binding(
 			get: { selected },
-			set: { new in
-				if new != selected { TabTransition.crossfade() }
-				selected = new
-			}
+			set: { selected = $0 }
 		)
 	}
 
@@ -80,6 +75,7 @@ struct TabbarView: View {
 		TabView(selection: _selection) {
 			ForEach(navigator.tabs, id: \.self) { tab in
 				TabEnum.view(for: tab)
+					.id(_tabResets[tab] ?? 0)
 					.environment(\.managedObjectContext, Storage.shared.context)
 					.tabItem { Label(tab.title, systemImage: tab.icon) }
 					.badge(tab == .library ? _libraryUpdateCount : 0)
@@ -132,28 +128,24 @@ struct TabbarView: View {
 			router.openLibrary = false
 			_sidebarExtra = nil
 			if navigator.tabs.contains(.library), selected != .library {
-				TabTransition.crossfade()
 				selected = .library
 			}
 		}
 		.onChange(of: router.openApp?.id) { id in
 			if id != nil { _sidebarExtra = nil }
 			guard id != nil, navigator.tabs.contains(.library), selected != .library else { return }
-			TabTransition.crossfade()
 			selected = .library
 		}
 		.onChange(of: router.importIPA) { importing in
 			guard importing else { return }
 			_sidebarExtra = nil
 			if navigator.tabs.contains(.library), selected != .library {
-				TabTransition.crossfade()
 				selected = .library
 			}
 		}
 		.onChange(of: router.signApp?.id) { id in
 			if id != nil { _sidebarExtra = nil }
 			guard id != nil, navigator.tabs.contains(.library), selected != .library else { return }
-			TabTransition.crossfade()
 			selected = .library
 		}
 		.sheet(item: $router.certificate) { certificate in
@@ -228,7 +220,6 @@ private extension TabbarView {
 	func _installPromptedUpdate() {
 		_sidebarExtra = nil
 		if navigator.tabs.contains(.settings) {
-			if selected != .settings { TabTransition.crossfade() }
 			selected = .settings
 			updater.openUpdatesPage = true
 		} else {
@@ -339,11 +330,7 @@ private extension TabbarView {
 	}
 
 	private func _resetLeftTab(to new: TabEnum) {
-		if let previous = _previousTab, previous != new {
-			if _tabBarAtTop { _tabResets[previous, default: 0] += 1 }
-			// The page is kept, so it clears its own search, editing and switch.
-			NotificationCenter.default.post(name: TabReset.didLeave, object: previous.rawValue)
-		}
+		if let previous = _previousTab, previous != new { _tabResets[previous, default: 0] += 1 }
 		_previousTab = new
 	}
 
@@ -452,78 +439,5 @@ private extension UIView {
 		if let bar = self as? UITabBar { return bar }
 		for sub in subviews { if let bar = sub.firstTabBar { return bar } }
 		return nil
-	}
-}
-
-enum TabTransition {
-	/// Fades the page you are leaving out over the new one, and puts that page back at its top.
-	@MainActor static func crossfade() {
-		guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow),
-			  let bar = window.firstTabBar else { return }
-		// The old page's picture covers the whole screen and sits under the tab bar, so the part behind
-		// the bar fades along with the rest. Cutting it off at the bar's top edge showed a hard line.
-		var responder: UIResponder? = bar
-		while let current = responder, !(current is UITabBarController) { responder = current.next }
-		guard let leaving = (responder as? UITabBarController)?.selectedViewController else { return }
-		// After the picture is taken, so the reset never shows.
-		defer { TabReset.toTop(leaving) }
-		guard let page = leaving.view,
-			  let container = bar.superview,
-			  let snapshot = page.snapshotView(afterScreenUpdates: false) else { return }
-		snapshot.frame = page.convert(page.bounds, to: container)
-		snapshot.isUserInteractionEnabled = false
-		container.insertSubview(snapshot, belowSubview: bar)
-		UIView.animate(withDuration: 0.28, delay: 0.04, options: [.curveEaseInOut, .allowUserInteraction]) {
-			snapshot.alpha = 0
-		} completion: { _ in
-			snapshot.removeFromSuperview()
-		}
-	}
-}
-
-/// Puts a tab you are leaving back at the top of its first page, without rebuilding it. A rebuilt tab
-/// built its top bar again as you came back, and iOS 26 animated the buttons in several times their size.
-enum TabReset {
-	/// Posted with the left tab's raw value, for what only the page itself can clear.
-	static let didLeave = Notification.Name("Quill.didLeaveTab")
-
-	/// Call while the page is still on screen, so UIKit lays its bars out again.
-	@MainActor static func toTop(_ controller: UIViewController) {
-		guard let navigation = _navigation(in: controller) else { return }
-		if navigation.viewControllers.count > 1 {
-			navigation.popToRootViewController(animated: false)
-			navigation.view.layoutIfNeeded()
-		}
-		guard let root = navigation.viewControllers.first else { return }
-		root.navigationItem.searchController?.isActive = false
-		_scrollToTop(root.view)
-		navigation.navigationBar.sizeToFit()
-		navigation.view.layoutIfNeeded()
-		// The bar grows back to its large title above, which moves the top.
-		_scrollToTop(root.view)
-	}
-
-	@MainActor private static func _navigation(in controller: UIViewController) -> UINavigationController? {
-		if let navigation = controller as? UINavigationController { return navigation }
-		return controller.children.lazy.compactMap { _navigation(in: $0) }.first
-	}
-
-	@MainActor private static func _scrollToTop(_ view: UIView) {
-		if let scroll = view as? UIScrollView {
-			let top = -scroll.adjustedContentInset.top
-			if scroll.contentOffset.y > top {
-				scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top), animated: false)
-			}
-		}
-		view.subviews.forEach(_scrollToTop)
-	}
-}
-
-extension View {
-	/// Runs `action` when the given tab is switched away from.
-	func onLeavingTab(_ tab: TabEnum, perform action: @escaping () -> Void) -> some View {
-		onReceive(NotificationCenter.default.publisher(for: TabReset.didLeave)) { notification in
-			if notification.object as? String == tab.rawValue { action() }
-		}
 	}
 }

@@ -6,3 +6,4 @@
 
 **Fixes:**
 * The Edit button no longer turns huge when you switch tabs (not yet tested on a device)
+* A page you left can be opened again after switching tabs, which could fail on Beta 6

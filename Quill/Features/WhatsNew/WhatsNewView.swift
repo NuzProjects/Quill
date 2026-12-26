@@ -17,7 +17,8 @@ enum WhatsNew {
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "pencil", title: "Edit Button", detail: "No longer turns huge when switching tabs.")
+		Item(icon: "pencil", title: "Edit Button", detail: "No longer turns huge when switching tabs."),
+		Item(icon: "arrow.uturn.backward", title: "Reopening Pages", detail: "Pages open again after switching tabs.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"

@@ -12,6 +12,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### Fixed
 - The Edit button no longer turns huge when you switch tabs
+- A page you left could fail to open again after switching tabs (a bug in 1.4.3 Beta 6)
 
 ## 1.4.3 Beta 6 (pre-release) - 2026-12-25
 
