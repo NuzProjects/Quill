@@ -18,6 +18,7 @@ struct SigningView: View {
 	@State private var _tweakFindings: [URL: [TweakInspector.Finding]] = [:]
 	@State private var _editingField: EditableField?
 	@State private var _editText = ""
+	@State private var _isIdentifierPresenting = false
 	@State private var _extensionCount: Int?
 	@State private var _modifyExpanded = false
 	@State private var _tweaksLoaded = false
@@ -93,10 +94,15 @@ struct SigningView: View {
 					Button(.localized("Reset"), role: .destructive) { _saveEdit(field, "") }
 					Button(.localized("Save")) { _saveEdit(field, _editText) }
 				}
-			} message: {
-				if _editingField == .identifier {
-					Text(.localized("Changing the identifier installs this as a separate app."))
-				}
+			}
+			.sheet(isPresented: $_isIdentifierPresenting) {
+				SigningIdentifierView(
+					current: _value(of: .identifier) ?? "",
+					original: _original(of: .identifier),
+					certificate: _certificateIdentifier,
+					acceptsAny: _certificateAcceptsAny,
+					onSave: { _saveEdit(.identifier, $0) }
+				)
 			}
 			.overlay {
 				VStack(spacing: 0) {
@@ -433,8 +439,12 @@ extension SigningView {
 	@ViewBuilder
 	private func _editCell(_ field: EditableField) -> some View {
 		Button {
-			_editText = _value(of: field) ?? ""
-			_editingField = field
+			if field == .identifier {
+				_isIdentifierPresenting = true
+			} else {
+				_editText = _value(of: field) ?? ""
+				_editingField = field
+			}
 		} label: {
 			LabeledContent(field.title) {
 				Text(_value(of: field) ?? .localized("Unknown"))
@@ -460,6 +470,23 @@ extension SigningView {
 		case .identifier: app.identifier ?? ""
 		case .version: app.version ?? ""
 		}
+	}
+
+	/// The selected certificate's `application-identifier`. Apple ID certificates register their own while signing.
+	private var _certificateApplicationID: String? {
+		guard _temporaryOptions.signingOption == .default, let cert = _selectedCert(), !AppleIDAccount.isAppleID(cert) else { return nil }
+		return Storage.shared.getProvisionFileDecoded(for: cert)?.Entitlements?["application-identifier"]?.value as? String
+	}
+
+	private var _certificateIdentifier: String? {
+		guard let applicationID = _certificateApplicationID, let original = app.identifier else { return nil }
+		return CertificateRules.bundleIdentifier(matching: applicationID, original: original)
+	}
+
+	/// A bare `TEAMID.*` profile, which has no identifier of its own to offer.
+	private var _certificateAcceptsAny: Bool {
+		let parts = _certificateApplicationID?.split(separator: ".")
+		return parts?.count == 2 && parts?.last == "*"
 	}
 
 	private func _saveEdit(_ field: EditableField, _ value: String) {
