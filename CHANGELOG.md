@@ -4,7 +4,11 @@ All notable changes to Quill. Each version links to its release, where you can d
 
 Versions 1.3.5 and earlier were released under the Feather name.
 
-## Unreleased
+## [1.4.4 Beta 1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.4-beta1) - 2026-12-26
+
+### New
+- Source Updates (Settings → Notifications, off by default) notifies you when any added source lists a new app or version
+- Tapping Identifier while signing opens a sheet where you can use the certificate's identifier or the app's original one in a tap
 
 ### Changed
 - The Import Pairing File button on My iPhone is now a filled button in your accent color
