@@ -5,20 +5,20 @@ import NimbleViews
 struct SellerImportView: View {
 	private struct Seller: Identifiable {
 		let name: String
-		let detail: String
 		let url: URL
 		var id: URL { url }
 	}
 
 	private static let sellers: [Seller] = [
-		Seller(name: "KravaSign", detail: "Look up your order with your UDID or Transaction ID.", url: URL(string: "https://www.kravasign.com/check-order")!),
-		Seller(name: "DxSign", detail: "Open your certificate page.", url: URL(string: "https://dxsign.cc/manage")!)
+		Seller(name: "KravaSign", url: URL(string: "https://www.kravasign.com/check-order")!),
+		Seller(name: "DxSign", url: URL(string: "https://dxsign.cc/manage")!)
 	]
 
 	@Environment(\.dismiss) private var dismiss
 	@StateObject private var _model = SellerImportModel()
 	@State private var _page: URL?
 	@State private var _address = ""
+	@State private var _detent: PresentationDetent = .medium
 
 	var onImport: () -> Void
 
@@ -29,6 +29,7 @@ struct SellerImportView: View {
 					_picker
 				} else {
 					SellerWebView(webView: _model.webView)
+						.overlay(alignment: .top) { _loading }
 						.safeAreaInset(edge: .bottom, spacing: 0) { _status }
 				}
 			}
@@ -38,11 +39,10 @@ struct SellerImportView: View {
 				if _page != nil {
 					ToolbarItemGroup(placement: .navigationBarTrailing) {
 						Button {
-							_model.webView.goBack()
+							_goBack()
 						} label: {
 							Image(systemName: "chevron.left")
 						}
-						.disabled(!_model.canGoBack)
 						.accessibilityLabel(Text(.localized("Back")))
 
 						Button {
@@ -55,6 +55,8 @@ struct SellerImportView: View {
 				}
 			}
 		}
+		// Half height to pick a seller, like the identifier sheet; full height for their page.
+		.presentationDetents(_page == nil ? [.medium, .large] : [.large], selection: $_detent)
 		.interactiveDismissDisabled(_page != nil)
 		.onReceive(_model.$imported) { done in
 			guard done else { return }
@@ -71,29 +73,57 @@ struct SellerImportView: View {
 					Button {
 						_open(seller.url)
 					} label: {
-						VStack(alignment: .leading, spacing: 2) {
-							Text(seller.name)
-								.foregroundStyle(.primary)
-							Text(seller.detail)
-								.font(.footnote)
-								.foregroundStyle(Color(uiColor: .secondaryLabel))
+						HStack {
+							VStack(alignment: .leading, spacing: 2) {
+								Text(seller.name)
+									.foregroundStyle(.primary)
+								Text(seller.url.host?.replacingOccurrences(of: "www.", with: "") ?? "")
+									.font(.caption)
+									.foregroundStyle(.secondary)
+							}
+							Spacer()
+							Image(systemName: "chevron.right")
+								.font(.footnote.weight(.semibold))
+								.foregroundStyle(.tertiary)
 						}
+						.contentShape(Rectangle())
+					}
+					.buttonStyle(.plain)
+				}
+			} footer: {
+				Text(.localized("Open your order and download your certificate. Quill imports it for you."))
+			}
+
+			Section {
+				HStack {
+					TextField(.localized("Another seller's website"), text: $_address)
+						.keyboardType(.URL)
+						.textContentType(.URL)
+						.textInputAutocapitalization(.never)
+						.autocorrectionDisabled()
+						.submitLabel(.go)
+						.onSubmit(_openAddress)
+					if SellerFiles.address(_address) != nil {
+						Button(action: _openAddress) {
+							Image(systemName: "arrow.right.circle.fill")
+								.font(.title3)
+						}
+						.buttonStyle(.plain)
+						.foregroundStyle(.tint)
+						.accessibilityLabel(Text(.localized("Open")))
 					}
 				}
 			} footer: {
-				Text("Find your order, then download your certificate. Quill imports it for you. These sellers are independent and not part of Quill.")
+				Text(.localized("Sellers are independent and not part of Quill."))
 			}
+		}
+	}
 
-			NBSection(.localized("Another Seller")) {
-				TextField(.localized("Website of your order page"), text: $_address)
-					.keyboardType(.URL)
-					.textContentType(.URL)
-					.textInputAutocapitalization(.never)
-					.autocorrectionDisabled()
-					.onSubmit(_openAddress)
-				Button(.localized("Open"), action: _openAddress)
-					.disabled(SellerFiles.address(_address) == nil)
-			}
+	@ViewBuilder
+	private var _loading: some View {
+		if _model.isLoading {
+			ProgressView(value: _model.progress)
+				.progressViewStyle(.linear)
 		}
 	}
 
@@ -134,9 +164,21 @@ struct SellerImportView: View {
 		_open(url)
 	}
 
+	/// Back through the seller's pages, then to the list of sellers.
+	private func _goBack() {
+		if _model.canGoBack {
+			_model.webView.goBack()
+		} else {
+			_model.webView.stopLoading()
+			_page = nil
+			_detent = .medium
+		}
+	}
+
 	private func _open(_ url: URL) {
 		_model.load(url)
 		_page = url
+		_detent = .large
 	}
 }
 

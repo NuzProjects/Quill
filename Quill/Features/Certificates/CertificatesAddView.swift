@@ -88,7 +88,7 @@ struct CertificatesAddView: View {
 					_saveCertificate()
 				}
 			}
-			.fullScreenCover(isPresented: $_isSellerPresenting, onDismiss: {
+			.sheet(isPresented: $_isSellerPresenting, onDismiss: {
 				if _didImportFromSeller { dismiss() }
 			}) {
 				SellerImportView { _didImportFromSeller = true }
