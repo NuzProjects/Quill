@@ -136,24 +136,15 @@ struct MyPhoneSections: View {
 	var body: some View {
 		Group {
 			if let error = model.loadError {
-				Text(error)
-					.foregroundStyle(.secondary)
-				Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
-					Task { await model.load() }
+				if model.hasLoaded {
+					// A reload failed; the list from before stays below.
+					_footnote(error)
+					Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
+						Task { await model.load() }
+					}
+				} else {
+					_setup(error)
 				}
-				Button {
-					model.isImportingPairing = true
-				} label: {
-					Label(.localized("Import Pairing File"), systemImage: "square.and.arrow.down")
-						.fontWeight(.semibold)
-						.frame(maxWidth: .infinity)
-				}
-				.buttonStyle(.borderedProminent)
-				.controlSize(.large)
-				.listRowSeparator(.hidden)
-				DeviceVPNButton()
-					.environment(\.nbFlatSections, false)
-				_footnote(.localized("My iPhone needs a pairing file and a VPN (WireGuard or LocalDevVPN), the same as idevice installs."))
 			}
 
 			if model.hasLoaded {
@@ -178,13 +169,75 @@ struct MyPhoneSections: View {
 					.disabled(model.isWorking)
 					_footnote(.localized("Provisioning profiles that have expired or don't match any installed app. Your apps and their data aren't touched."))
 				}
-			} else if model.isLoading {
+			} else if model.isLoading, model.loadError == nil {
 				ProgressView()
 					.frame(maxWidth: .infinity)
 					.listRowBackground(Color.clear)
 					.listRowSeparator(.hidden)
 			}
 		}
+	}
+
+	/// Shown until the phone has been read once: what's needed, and one main thing to do.
+	private func _setup(_ error: String) -> some View {
+		QuillEmptyState(
+			title: model.needsPairing ? .localized("Set Up My iPhone") : .localized("Can't Read Your iPhone"),
+			systemImage: model.needsPairing ? "iphone" : "exclamationmark.triangle",
+			message: model.needsPairing
+				? .localized("See the apps on this iPhone and when they expire. You need a pairing file and a VPN.")
+				: error
+		) {
+			VStack(spacing: 10) {
+				Button {
+					if model.needsPairing {
+						model.isImportingPairing = true
+					} else {
+						Task { await model.load() }
+					}
+				} label: {
+					// Text alone: a list tints a label's icon, which vanishes on the fill.
+					Text(model.needsPairing ? .localized("Import Pairing File") : .localized("Try Again"))
+						.fontWeight(.semibold)
+						.frame(maxWidth: .infinity)
+				}
+				.buttonStyle(.borderedProminent)
+
+				if VPNConnector.isLocalDevVPNInstalled {
+					_secondaryButton(.localized("Connect to LocalDevVPN")) {
+						UIApplication.open("localdevvpn://enable?scheme=feather")
+					}
+				}
+				if !VPNConnector.isLocalDevVPNInstalled || LoopbackVPN.isEnabled {
+					_secondaryButton(.localized("Set Up WireGuard")) {
+						model.isSettingUpVPN = true
+					}
+				}
+
+				if !model.needsPairing {
+					Button(.localized("Import New Pairing File")) {
+						model.isImportingPairing = true
+					}
+					.buttonStyle(.borderless)
+					.font(.callout)
+					.padding(.top, 4)
+				}
+			}
+			.controlSize(.large)
+			.frame(maxWidth: 320)
+			.disabled(model.isLoading)
+		}
+		.padding(.top, 24)
+		.listRowInsets(EdgeInsets())
+		.listRowSeparator(.hidden)
+		.listRowBackground(Color.clear)
+	}
+
+	private func _secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+		Button(action: action) {
+			Text(title)
+				.frame(maxWidth: .infinity)
+		}
+		.buttonStyle(.bordered)
 	}
 
 	private func _footnote(_ text: String) -> some View {
@@ -284,6 +337,15 @@ struct MyPhoneDialogs: ViewModifier {
 			Button(.localized("OK"), role: .cancel) {}
 		} message: {
 			Text(model.failure ?? "")
+		}
+		.sheet(isPresented: $model.isSettingUpVPN, onDismiss: { Task { await model.load() } }) {
+			NavigationView {
+				WireGuardSetupView()
+					.toolbar {
+						NBToolbarButton(role: .close)
+					}
+			}
+			.navigationViewStyle(.stack)
 		}
 		.sheet(isPresented: $model.isImportingPairing) {
 			FileImporterRepresentableView(
