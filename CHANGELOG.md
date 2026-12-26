@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- From Your Seller opens as a half-height sheet like the identifier one, with a cleaner seller list, a loading bar on their page and a back button to the list
+
 ### New
 - WireGuard support for idevice installs, JIT and My iPhone, now that LocalDevVPN is off the App Store (Settings → Installation Method → WireGuard)
 

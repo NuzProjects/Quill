@@ -11,6 +11,8 @@ final class SellerImportModel: NSObject, ObservableObject {
 	@Published private(set) var message: String?
 	@Published private(set) var canGoBack = false
 	@Published private(set) var imported = false
+	@Published private(set) var isLoading = false
+	@Published private(set) var progress = 0.0
 
 	let webView: WKWebView
 
@@ -20,7 +22,7 @@ final class SellerImportModel: NSObject, ObservableObject {
 	@Published private(set) var lockedZip: URL?
 	private var _downloads: [ObjectIdentifier: URL] = [:]
 	private var _isImporting = false
-	private var _backObservation: NSKeyValueObservation?
+	private var _observations: [NSKeyValueObservation] = []
 
 	override init() {
 		webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
@@ -28,9 +30,17 @@ final class SellerImportModel: NSObject, ObservableObject {
 		webView.navigationDelegate = self
 		webView.uiDelegate = self
 		webView.allowsBackForwardNavigationGestures = true
-		_backObservation = webView.observe(\.canGoBack) { [weak self] view, _ in
-			Task { @MainActor in self?.canGoBack = view.canGoBack }
-		}
+		_observations = [
+			webView.observe(\.canGoBack) { [weak self] view, _ in
+				Task { @MainActor in self?.canGoBack = view.canGoBack }
+			},
+			webView.observe(\.isLoading) { [weak self] view, _ in
+				Task { @MainActor in self?.isLoading = view.isLoading }
+			},
+			webView.observe(\.estimatedProgress) { [weak self] view, _ in
+				Task { @MainActor in self?.progress = view.estimatedProgress }
+			}
+		]
 	}
 
 	func load(_ url: URL) {
