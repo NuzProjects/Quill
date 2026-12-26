@@ -93,9 +93,12 @@ struct SigningView: View {
 					Button(.localized("Reset"), role: .destructive) { _saveEdit(field, "") }
 					Button(.localized("Save")) { _saveEdit(field, _editText) }
 				}
+				if _editingField == .identifier, let match = _certificateIdentifier {
+					Button(.localized("Use Certificate's Identifier")) { _saveEdit(.identifier, match) }
+				}
 			} message: {
 				if _editingField == .identifier {
-					Text(.localized("Changing the identifier installs this as a separate app."))
+					Text(_identifierMessage)
 				}
 			}
 			.overlay {
@@ -460,6 +463,28 @@ extension SigningView {
 		case .identifier: app.identifier ?? ""
 		case .version: app.version ?? ""
 		}
+	}
+
+	/// The selected certificate's `application-identifier`. Apple ID certificates register their own while signing.
+	private var _certificateApplicationID: String? {
+		guard _temporaryOptions.signingOption == .default, let cert = _selectedCert(), !AppleIDAccount.isAppleID(cert) else { return nil }
+		return Storage.shared.getProvisionFileDecoded(for: cert)?.Entitlements?["application-identifier"]?.value as? String
+	}
+
+	private var _certificateIdentifier: String? {
+		guard let applicationID = _certificateApplicationID, let original = app.identifier else { return nil }
+		let match = CertificateRules.bundleIdentifier(matching: applicationID, original: original)
+		return match == _value(of: .identifier) ? nil : match
+	}
+
+	private var _identifierMessage: String {
+		var message = String.localized("Changing the identifier installs this as a separate app.")
+		if let match = _certificateIdentifier {
+			message += "\n\n" + String(format: .localized("Your certificate's identifier: %@"), match)
+		} else if _certificateApplicationID?.hasSuffix(".*") == true, _certificateApplicationID?.split(separator: ".").count == 2 {
+			message += "\n\n" + String.localized("Your certificate works with any identifier.")
+		}
+		return message
 	}
 
 	private func _saveEdit(_ field: EditableField, _ value: String) {
