@@ -219,9 +219,10 @@ struct MyPhoneSections: View {
 					}
 				}
 
-				if !model.needsPairing || OnDevicePairing.isSupported {
+				// Only once reading fails: the first setup has one way in.
+				if !model.needsPairing {
 					Button(_otherTitle) {
-						if !model.needsPairing, OnDevicePairing.isSupported {
+						if OnDevicePairing.isSupported {
 							model.isPairing = true
 						} else {
 							model.isImportingPairing = true
@@ -248,7 +249,6 @@ struct MyPhoneSections: View {
 	}
 
 	private var _otherTitle: String {
-		if model.needsPairing { return .localized("Import Pairing File") }
 		return OnDevicePairing.isSupported ? .localized("Pair Again") : .localized("Import New Pairing File")
 	}
 

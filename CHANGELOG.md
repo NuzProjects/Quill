@@ -9,6 +9,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ### Removed
 - Weekly Summary, the Sunday notification (Settings → Notifications)
 
+### Changed
+- On iOS 27 and later, the My iPhone setup no longer shows an Import Pairing File link under Pair This iPhone. Importing a file is still in Settings → Installation Method
+
 ## [1.4.5 Beta 1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta1) - 2026-12-27
 
 ### New
