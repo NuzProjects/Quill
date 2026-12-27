@@ -22,15 +22,15 @@ final class PairingRulesTests: XCTestCase {
 		XCTAssertFalse(PairingRules.isOwnAddress("fe80::9", own: own))
 	}
 
-	func testFindsANetworkSettingsCanUse() {
-		XCTAssertTrue(PairingRules.hasLocalNetwork([("lo0", "127.0.0.1"), ("en0", "192.168.1.127")]))
-		XCTAssertTrue(PairingRules.hasLocalNetwork([("pdp_ip0", "10.20.1.4"), ("bridge100", "172.20.10.1")]))
+	func testWiFiNeedsARealAddress() {
+		XCTAssertTrue(PairingRules.isOnWiFi([("lo0", "127.0.0.1"), ("pdp_ip0", "10.20.1.4"), ("en0", "192.168.1.127")]))
+		XCTAssertFalse(PairingRules.isOnWiFi([("en0", "fe80::1%en0"), ("en0", "169.254.3.4")]))
+		XCTAssertFalse(PairingRules.isOnWiFi([]))
 	}
 
-	func testCellularAndVPNAreNotALocalNetwork() {
-		XCTAssertFalse(PairingRules.hasLocalNetwork([("lo0", "127.0.0.1"), ("pdp_ip0", "10.20.1.4"), ("utun3", "10.7.0.1")]))
-		XCTAssertFalse(PairingRules.hasLocalNetwork([("en0", "fe80::1%en0"), ("en2", "169.254.3.4")]))
-		XCTAssertFalse(PairingRules.hasLocalNetwork([]))
+	func testCellularVPNAndHotspotAreNotWiFi() {
+		XCTAssertFalse(PairingRules.isOnWiFi([("lo0", "127.0.0.1"), ("pdp_ip0", "10.20.1.4"), ("utun3", "10.7.0.1")]))
+		XCTAssertFalse(PairingRules.isOnWiFi([("pdp_ip0", "10.20.1.4"), ("bridge100", "172.20.10.1"), ("en2", "192.168.2.1")]))
 	}
 
 	func testSpacesTheCode() {

@@ -4,7 +4,6 @@ import UserNotifications
 import IDeviceSwift
 #if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 import IDevice
-import dnssd
 #endif
 
 /// Makes the pairing file on the device itself, with no computer.
@@ -37,15 +36,14 @@ final class OnDevicePairing: ObservableObject {
 		#endif
 	}
 
-	/// Off Wi-Fi, Quill can only announce itself inside this device. Whether Settings accepts that
-	/// is up to iOS, so the screen says it may not work.
-	@Published private(set) var isOffNetwork = false
+	/// Off Wi-Fi there's nothing Settings looks at. Announcing inside the device only, pointing at
+	/// 127.0.0.1, was tried on an iPhone in 1.4.5 Beta 3 and Settings didn't list Quill.
+	@Published private(set) var isOffWiFi = false
 
 	func checkNetwork() {
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
-		// The announcement doesn't change once it's out, so neither does this.
-		guard !isRunning else { return }
-		isOffNetwork = !PairingHost.hasLocalNetwork
+		let isOff = !PairingHost.isOnWiFi
+		if isOff != isOffWiFi { isOffWiFi = isOff }
 		#endif
 	}
 
@@ -68,7 +66,11 @@ final class OnDevicePairing: ObservableObject {
 	func start() async {
 		guard Self.isSupported, !isRunning else { return }
 		checkNetwork()
-		let host = PairingHost(isOffNetwork: isOffNetwork)
+		guard !isOffWiFi else {
+			phase = .idle
+			return
+		}
+		let host = PairingHost()
 		_host = host
 		phase = .waiting
 		// The code comes up while Settings is on screen, so a notification is the easy way to see it.
@@ -84,10 +86,7 @@ final class OnDevicePairing: ObservableObject {
 		_timer = Task { [weak self] in
 			try? await Task.sleep(nanoseconds: Self._timeout * 1_000_000_000)
 			guard !Task.isCancelled else { return }
-			guard let self else { return }
-			self._finish(.failed(self.isOffNetwork
-				? .localized("iOS didn't pair without Wi-Fi. Join any Wi-Fi network, even one without internet, then try again.")
-				: .localized("Pairing took too long, so Quill stopped waiting. Try again when you're ready.")))
+			self?._finish(.failed(.localized("Pairing took too long, so Quill stopped waiting. If Settings didn't show Quill, stay on Wi-Fi and check that Developer Mode is on, then try again.")))
 		}
 
 		host.run { [weak self, weak host] code in
@@ -185,14 +184,6 @@ private final class PairingHost: NSObject, NetServiceDelegate, @unchecked Sendab
 	private var _client: Int32 = -1
 	/// Only touched on the main thread.
 	private var _service: NetService?
-	/// The announcement inside this device, and the connection its address record lives on.
-	private var _localService: DNSServiceRef?
-	private var _localRecords: DNSServiceRef?
-	private let _isOffNetwork: Bool
-
-	init(isOffNetwork: Bool) {
-		_isOffNetwork = isOffNetwork
-	}
 
 	func run(code: @escaping (String) -> Void, completion: @escaping (Result<Paired, Error>) -> Void) {
 		let thread = Thread { [self] in
@@ -371,8 +362,8 @@ private final class PairingHost: NSObject, NetServiceDelegate, @unchecked Sendab
 		Failure(errorDescription: String.localized("Couldn't start pairing.") + "\n\n" + String(cString: strerror(errno)))
 	}
 
-	static var hasLocalNetwork: Bool {
-		PairingRules.hasLocalNetwork(_addresses().map { (name: $0.interface, address: $0.address) })
+	static var isOnWiFi: Bool {
+		PairingRules.isOnWiFi(_addresses().map { (name: $0.interface, address: $0.address) })
 	}
 
 	private static func _addresses() -> [(interface: String, address: String)] {
@@ -398,10 +389,6 @@ private final class PairingHost: NSObject, NetServiceDelegate, @unchecked Sendab
 	/// announce by itself too, but that takes an entitlement Apple hands out on request.
 	private func _announce(name: String, port: UInt16, record: [String: Data]) {
 		guard !_cancelled else { return }
-		if _isOffNetwork {
-			_announceOnDevice(name: name, port: port, record: record)
-			return
-		}
 		let service = NetService(domain: "local.", type: PairingRules.serviceType, name: name, port: Int32(port))
 		service.delegate = self
 		service.setTXTRecord(NetService.data(fromTXTRecord: record))
@@ -409,68 +396,21 @@ private final class PairingHost: NSObject, NetServiceDelegate, @unchecked Sendab
 		_service = service
 	}
 
-	/// With no network to announce on, tells only this device's own apps, and points them at
-	/// 127.0.0.1. Bonjour doesn't make an address for that by itself, so Quill adds one.
-	private func _announceOnDevice(name: String, port: UInt16, record: [String: Data]) {
-		let localOnly = UInt32.max // kDNSServiceInterfaceIndexLocalOnly, a macro Swift may not import
-		let host = "quill-\(UUID().uuidString.prefix(8).lowercased()).local."
-		let txt = NetService.data(fromTXTRecord: record)
-		// Everything runs on the main queue, and `_withdraw` ends both there before self can go.
-		let context = Unmanaged.passUnretained(self).toOpaque()
-
-		var error = DNSServiceCreateConnection(&_localRecords)
-		if error == DNSServiceErrorType(kDNSServiceErr_NoError), let records = _localRecords {
-			DNSServiceSetDispatchQueue(records, .main)
-			var address = inet_addr("127.0.0.1")
-			var recordRef: DNSRecordRef?
-			error = DNSServiceRegisterRecord(
-				records, &recordRef, DNSServiceFlags(kDNSServiceFlagsUnique), localOnly, host,
-				UInt16(kDNSServiceType_A), UInt16(kDNSServiceClass_IN), 4, &address, 0,
-				{ _, _, _, error, context in
-					guard error != DNSServiceErrorType(kDNSServiceErr_NoError), let context else { return }
-					Unmanaged<PairingHost>.fromOpaque(context).takeUnretainedValue()._announceFailed("address \(error)")
-				}, context
-			)
-		}
-		if error == DNSServiceErrorType(kDNSServiceErr_NoError) {
-			error = txt.withUnsafeBytes { bytes in
-				DNSServiceRegister(
-					&_localService, 0, localOnly, name, PairingRules.serviceType, "local.", host,
-					port.bigEndian, UInt16(bytes.count), bytes.baseAddress,
-					{ _, _, error, _, _, _, context in
-						guard error != DNSServiceErrorType(kDNSServiceErr_NoError), let context else { return }
-						Unmanaged<PairingHost>.fromOpaque(context).takeUnretainedValue()._announceFailed("service \(error)")
-					}, context
-				)
-			}
-		}
-		if error == DNSServiceErrorType(kDNSServiceErr_NoError), let service = _localService {
-			DNSServiceSetDispatchQueue(service, .main)
-		} else {
-			_announceFailed("local \(error)")
-		}
-	}
-
 	private func _withdraw() {
-		if let service = _localService { DNSServiceRefDeallocate(service) }
-		if let records = _localRecords { DNSServiceRefDeallocate(records) }
-		_localService = nil
-		_localRecords = nil
 		_service?.delegate = nil
 		_service?.stop()
 		_service = nil
 	}
 
-	func netService(_ sender: NetService, didNotPublish errorDict: [String: NSNumber]) {
-		_announceFailed("\(errorDict)")
+	func netServiceDidPublish(_ sender: NetService) {
+		let interfaces = Set(Self._addresses().map(\.interface)).sorted().joined(separator: ", ")
+		DevLog.shared.log(.info, "Announced pairing on port \(sender.port), interfaces: \(interfaces)", category: "Device")
 	}
 
-	private func _announceFailed(_ detail: String) {
-		DevLog.shared.log(.error, "Couldn't announce pairing: \(detail)", category: "Device")
+	func netService(_ sender: NetService, didNotPublish errorDict: [String: NSNumber]) {
+		DevLog.shared.log(.error, "Couldn't announce pairing: \(errorDict)", category: "Device")
 		_lock.lock()
-		_announceFailure = _isOffNetwork
-			? .localized("iOS didn't pair without Wi-Fi. Join any Wi-Fi network, even one without internet, then try again.")
-			: .localized("Quill couldn't show itself to Settings. Allow Local Network for Quill in the Settings app, stay on Wi-Fi, then try again.")
+		_announceFailure = .localized("Quill couldn't show itself to Settings. Allow Local Network for Quill in the Settings app, stay on Wi-Fi, then try again.")
 		_lock.unlock()
 	}
 }

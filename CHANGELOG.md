@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- Pairing without a computer asks for Wi-Fi again. Trying it without Wi-Fi in Beta 3 didn't work: Settings didn't show Quill
+
 ## [1.4.5 Beta 3](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta3) - 2026-12-27
 
 ### New

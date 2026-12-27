@@ -6,7 +6,6 @@ struct OnDevicePairingView: View {
 	let close: () -> Void
 
 	@ObservedObject private var _pairing = OnDevicePairing.shared
-	@Environment(\.scenePhase) private var _scenePhase
 	@State private var _needsVPN = false
 
 	var body: some View {
@@ -23,10 +22,12 @@ struct OnDevicePairingView: View {
 					.accessibilityLabel(Text(.localized("Close")))
 			}
 		}
-		.onAppear { _pairing.checkNetwork() }
-		.onChange(of: _scenePhase) { phase in
-			// Wi-Fi is usually switched on outside Quill.
-			if phase == .active { _pairing.checkNetwork() }
+		.task {
+			// Joining Wi-Fi takes a moment and usually happens outside Quill, so keep looking.
+			while !Task.isCancelled {
+				_pairing.checkNetwork()
+				try? await Task.sleep(nanoseconds: 1_500_000_000)
+			}
 		}
 		.task(id: _pairing.phase) {
 			guard _pairing.phase == .done else { return }
@@ -38,22 +39,28 @@ struct OnDevicePairingView: View {
 	private var _content: some View {
 		switch _pairing.phase {
 		case .idle:
-			QuillEmptyState(
-				title: .localized("Pair Without a Computer"),
-				systemImage: "iphone",
-				message: _pairing.isOffNetwork
-					? .localized("You're not on Wi-Fi. You can still try, but iOS may not pair without it.")
-					: .localized("Quill makes the pairing file right here. Tap Allow if iOS asks.")
-			) {
-				_mainButton(.localized("Start Pairing")) { Task { await _pairing.start() } }
+			if _pairing.isOffWiFi {
+				QuillEmptyState(
+					title: .localized("Join Wi-Fi to Pair"),
+					systemImage: "wifi",
+					message: .localized("iOS only finds Quill over Wi-Fi. Any network works, even one with no internet, and you can leave it once you're paired.")
+				) {
+					_mainButton(.localized("Open Settings")) { _open("App-prefs:WIFI") }
+				}
+			} else {
+				QuillEmptyState(
+					title: .localized("Pair Without a Computer"),
+					systemImage: "iphone",
+					message: .localized("Quill makes the pairing file right here. Tap Allow if iOS asks.")
+				) {
+					_mainButton(.localized("Start Pairing")) { Task { await _pairing.start() } }
+				}
 			}
 		case .waiting:
 			QuillEmptyState(
 				title: .localized("Pick Quill in Settings"),
 				systemImage: "gearshape",
-				message: _pairing.isOffNetwork
-					? .localized("Leave Quill open in the background. If Settings doesn't show Quill, join Wi-Fi and start again.")
-					: .localized("Leave Quill open in the background while you do this.")
+				message: .localized("Leave Quill open in the background and stay on Wi-Fi while you do this.")
 			) {
 				VStack(alignment: .leading, spacing: 14) {
 					_step(1, .localized("Open Settings → Privacy & Security → Developer Mode"))
@@ -61,7 +68,7 @@ struct OnDevicePairingView: View {
 					_step(3, .localized("Type the code from Quill's notification"))
 				}
 				.padding(.bottom, 16)
-				_mainButton(.localized("Open Settings"), action: _openSettings)
+				_mainButton(.localized("Open Settings")) { _open("App-prefs:Privacy&path=DEVELOPER_MODE") }
 			}
 		case .code(let code):
 			QuillEmptyState(
@@ -124,10 +131,10 @@ struct OnDevicePairingView: View {
 			.frame(maxWidth: .infinity)
 	}
 
-	/// Tries for the Developer Mode page. iOS may only open Settings itself, which is why the
+	/// Tries for the right page. iOS may only open Settings itself, which is why the
 	/// steps spell out the way there.
-	private func _openSettings() {
-		guard let page = URL(string: "App-prefs:Privacy&path=DEVELOPER_MODE") else { return }
+	private func _open(_ address: String) {
+		guard let page = URL(string: address) else { return }
 		UIApplication.shared.open(page) { opened in
 			guard !opened, let own = URL(string: UIApplication.openSettingsURLString) else { return }
 			UIApplication.shared.open(own)
