@@ -420,6 +420,13 @@ extension LibraryView {
 						.listRowSeparator(.hidden)
 				}
 				.modifier(_fade)
+				ExpiringAppsWarning(apps: Array(_signedApps)) { problem in
+					ExpiringAppsCard(problem: problem)
+						.listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+						.listRowBackground(Color.clear)
+						.listRowSeparator(.hidden)
+				}
+				.modifier(_fade)
 			}
 			if _showsSigned(signed) {
 				NBSection(.localized("Signed"), secondary: signed.count.description) {
@@ -453,6 +460,7 @@ extension LibraryView {
 					VStack(alignment: .leading, spacing: 24) {
 						if _showsCertificateWarnings {
 							CertificateWarnings { CertificateWarningCard(problem: $0) }
+							ExpiringAppsWarning(apps: Array(_signedApps)) { ExpiringAppsCard(problem: $0) }
 						}
 						if _showsSigned(signed) {
 							_gridHeader(.localized("Signed"), count: signed.count)

@@ -330,11 +330,18 @@ struct InstallPreviewView: View {
 				}
 			} catch {
 				await progressTask?.cancel()
+				let failure = await PairingHealth.diagnose(error)
 
 				await MainActor.run {
 					guard _lifetime.claimFailure() else { return }
-					DevLog.shared.error(error, while: "Installing app", category: "Install")
-					let shown = InstallErrorExplainer.display(for: error, fallbackTitle: .localized("Install"))
+					DevLog.shared.error(failure, while: "Installing app", category: "Install")
+					if case JITError.pairingRefused = failure {
+						_close()
+						// Give the install sheet time to go away.
+						DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { PairingHealth.offer() }
+						return
+					}
+					let shown = InstallErrorExplainer.display(for: failure, fallbackTitle: .localized("Install"))
 					_showFailure(shown) {
 						HeartbeatManager.shared.start(true)
 						_close()

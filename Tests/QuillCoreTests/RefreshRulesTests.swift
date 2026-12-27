@@ -22,6 +22,13 @@ final class RefreshRulesTests: XCTestCase {
 		XCTAssertNil(RefreshRules.reminderDate(for: days(0.5), now: now))
 	}
 
+	func testWarnsShortlyBeforeAndForAWhileAfter() {
+		XCTAssertFalse(RefreshRules.shouldWarn(days(4), now: now))
+		XCTAssertTrue(RefreshRules.shouldWarn(days(2), now: now))
+		XCTAssertTrue(RefreshRules.shouldWarn(days(-13), now: now))
+		XCTAssertFalse(RefreshRules.shouldWarn(days(-15), now: now))
+	}
+
 	func testWaitsBeforeRetrying() {
 		XCTAssertTrue(RefreshRules.canRetry(lastFailure: nil, now: now))
 		XCTAssertFalse(RefreshRules.canRetry(lastFailure: days(-0.1), now: now))

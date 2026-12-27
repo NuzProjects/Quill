@@ -6,6 +6,17 @@ enum PairingRules {
 	/// iOS 27's Settings lists hosts that announce this. Also in Info.plist, which iOS requires.
 	static let serviceType = "_remotepairing-pairable-host._tcp."
 
+	/// Whether any of these interfaces is a network Settings can find Quill on: Wi-Fi, a wired
+	/// adapter ("en…"), or this device's own Personal Hotspot while something is joined to it
+	/// ("bridge…"). Cellular and VPN interfaces don't carry the announcement.
+	static func hasLocalNetwork(_ interfaces: [(name: String, address: String)]) -> Bool {
+		interfaces.contains { interface in
+			(interface.name.hasPrefix("en") || interface.name.hasPrefix("bridge"))
+				&& !interface.address.lowercased().hasPrefix("fe80:")
+				&& !interface.address.hasPrefix("169.254.")
+		}
+	}
+
 	/// The announcement's TXT record, from the XML plist the idevice library hands over.
 	static func txtRecord(from plist: Data) -> [String: Data]? {
 		guard let values = (try? PropertyListSerialization.propertyList(from: plist, format: nil)) as? [String: Any] else { return nil }
@@ -25,6 +36,19 @@ enum PairingRules {
 	static func isOwnAddress(_ peer: String, own: [String]) -> Bool {
 		let peer = _plain(peer)
 		return peer == "127.0.0.1" || peer == "::1" || own.contains { _plain($0) == peer }
+	}
+
+	/// Whether a failed connection means the device turned down the pairing itself, not that it
+	/// couldn't be reached. Matches the idevice library's messages, as text or as Rust names.
+	static func isRefusal(_ message: String) -> Bool {
+		let text = message.lowercased().filter { $0 != " " }
+		return ["pairverifyfailed", "pairingrejected", "srpauthfailed"].contains { text.contains($0) }
+	}
+
+	/// A refusal counts only for the file it was about, told apart by its date.
+	static func isRefused(file: Date?, refused: Date?) -> Bool {
+		guard let file, let refused else { return false }
+		return abs(file.timeIntervalSince(refused)) < 0.001
 	}
 
 	/// "123456" as "123 456", the way Settings shows it.

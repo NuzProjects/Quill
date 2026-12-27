@@ -22,8 +22,35 @@ final class PairingRulesTests: XCTestCase {
 		XCTAssertFalse(PairingRules.isOwnAddress("fe80::9", own: own))
 	}
 
+	func testFindsANetworkSettingsCanUse() {
+		XCTAssertTrue(PairingRules.hasLocalNetwork([("lo0", "127.0.0.1"), ("en0", "192.168.1.127")]))
+		XCTAssertTrue(PairingRules.hasLocalNetwork([("pdp_ip0", "10.20.1.4"), ("bridge100", "172.20.10.1")]))
+	}
+
+	func testCellularAndVPNAreNotALocalNetwork() {
+		XCTAssertFalse(PairingRules.hasLocalNetwork([("lo0", "127.0.0.1"), ("pdp_ip0", "10.20.1.4"), ("utun3", "10.7.0.1")]))
+		XCTAssertFalse(PairingRules.hasLocalNetwork([("en0", "fe80::1%en0"), ("en2", "169.254.3.4")]))
+		XCTAssertFalse(PairingRules.hasLocalNetwork([]))
+	}
+
 	func testSpacesTheCode() {
 		XCTAssertEqual(PairingRules.spaced("012345"), "012 345")
 		XCTAssertEqual(PairingRules.spaced("1234"), "1234")
+	}
+
+	func testTellsARefusedPairingFromAnUnreachableDevice() {
+		XCTAssertTrue(PairingRules.isRefusal("Pair verify failed (103)"))
+		XCTAssertTrue(PairingRules.isRefusal("Pairing rejected: Pairing is not allowed (103)"))
+		XCTAssertTrue(PairingRules.isRefusal("RemotePairing(SrpAuthFailed) (103)"))
+		XCTAssertFalse(PairingRules.isRefusal("device socket io failed: Connection refused (os error 61) (1)"))
+		XCTAssertFalse(PairingRules.isRefusal("No tunnel"))
+	}
+
+	func testARefusalIsOnlyAboutTheFileItWasFor() {
+		let old = Date(timeIntervalSince1970: 1_000)
+		XCTAssertTrue(PairingRules.isRefused(file: old, refused: old))
+		XCTAssertFalse(PairingRules.isRefused(file: old.addingTimeInterval(60), refused: old))
+		XCTAssertFalse(PairingRules.isRefused(file: old, refused: nil))
+		XCTAssertFalse(PairingRules.isRefused(file: nil, refused: old))
 	}
 }

@@ -139,8 +139,12 @@ struct MyPhoneSections: View {
 				if model.hasLoaded {
 					// A reload failed; the list from before stays below.
 					_footnote(error)
-					Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
-						Task { await model.load() }
+					if model.needsPairingAgain {
+						Button(PairingHealth.actionTitle, systemImage: "iphone", action: _pair)
+					} else {
+						Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
+							Task { await model.load() }
+						}
 					}
 				} else {
 					_setup(error)
@@ -181,8 +185,8 @@ struct MyPhoneSections: View {
 	/// Shown until the phone has been read once: what's needed, and one main thing to do.
 	private func _setup(_ error: String) -> some View {
 		QuillEmptyState(
-			title: model.needsPairing ? .localized("Set Up My iPhone") : .localized("Can't Read Your iPhone"),
-			systemImage: model.needsPairing ? "iphone" : "exclamationmark.triangle",
+			title: _setupTitle,
+			systemImage: model.needsPairing || model.needsPairingAgain ? "iphone" : "exclamationmark.triangle",
 			message: model.needsPairing
 				? (OnDevicePairing.isSupported
 					? .localized("See the apps on this iPhone and when they expire. Quill sets it up right here, no computer needed.")
@@ -191,12 +195,8 @@ struct MyPhoneSections: View {
 		) {
 			VStack(spacing: 10) {
 				Button {
-					if model.needsPairing {
-						if OnDevicePairing.isSupported {
-							model.isPairing = true
-						} else {
-							model.isImportingPairing = true
-						}
+					if model.needsPairing || model.needsPairingAgain {
+						_pair()
 					} else {
 						Task { await model.load() }
 					}
@@ -221,11 +221,11 @@ struct MyPhoneSections: View {
 
 				// Only once reading fails: the first setup has one way in.
 				if !model.needsPairing {
-					Button(_otherTitle) {
-						if OnDevicePairing.isSupported {
-							model.isPairing = true
+					Button(model.needsPairingAgain ? .localized("Try Again") : PairingHealth.actionTitle) {
+						if model.needsPairingAgain {
+							Task { await model.load() }
 						} else {
-							model.isImportingPairing = true
+							_pair()
 						}
 					}
 					.buttonStyle(.borderless)
@@ -243,13 +243,23 @@ struct MyPhoneSections: View {
 		.listRowBackground(Color.clear)
 	}
 
-	private var _mainTitle: String {
-		guard model.needsPairing else { return .localized("Try Again") }
-		return OnDevicePairing.isSupported ? .localized("Pair This iPhone") : .localized("Import Pairing File")
+	private func _pair() {
+		if OnDevicePairing.isSupported {
+			model.isPairing = true
+		} else {
+			model.isImportingPairing = true
+		}
 	}
 
-	private var _otherTitle: String {
-		return OnDevicePairing.isSupported ? .localized("Pair Again") : .localized("Import New Pairing File")
+	private var _setupTitle: String {
+		if model.needsPairing { return .localized("Set Up My iPhone") }
+		return model.needsPairingAgain ? .localized("Pair Your iPhone Again") : .localized("Can't Read Your iPhone")
+	}
+
+	private var _mainTitle: String {
+		if model.needsPairingAgain { return PairingHealth.actionTitle }
+		guard model.needsPairing else { return .localized("Try Again") }
+		return OnDevicePairing.isSupported ? .localized("Pair This iPhone") : .localized("Import Pairing File")
 	}
 
 	private func _secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {

@@ -22,6 +22,16 @@ enum RefreshRules {
 		return date > now ? date : nil
 	}
 
+	/// Days ahead the Library warns that an app is about to stop opening.
+	static let warningDays = 3
+	/// How long an app that has stopped opening keeps being mentioned, so one that was deleted doesn't nag forever.
+	static let expiredWarningDays = 14
+
+	static func shouldWarn(_ expiry: Date, now: Date = Date()) -> Bool {
+		let left = expiry.timeIntervalSince(now)
+		return left < Double(warningDays) * 86400 && left > -Double(expiredWarningDays) * 86400
+	}
+
 	static func canRetry(lastFailure: Date?, now: Date = Date()) -> Bool {
 		guard let lastFailure else { return true }
 		return now.timeIntervalSince(lastFailure) >= retryDelay

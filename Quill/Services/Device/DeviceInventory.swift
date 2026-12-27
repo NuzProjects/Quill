@@ -28,6 +28,8 @@ final class MyPhoneModel: ObservableObject {
 	@Published var isPairing = false
 	/// No pairing file has been imported yet, so there's nothing to retry.
 	@Published private(set) var needsPairing = false
+	/// The device turned down the pairing file, so trying again won't help.
+	@Published private(set) var needsPairingAgain = false
 
 	func load() async {
 		guard !isLoading else { return }
@@ -47,12 +49,14 @@ final class MyPhoneModel: ObservableObject {
 			unused = DeviceAppRules.unusedProfiles(inventory.profiles, apps: inventory.apps, now: Date())
 			hasLoaded = true
 			loadError = nil
+			needsPairingAgain = false
 			// Separate, so a reload after a delete doesn't wait for icons.
 			Task { await _loadIcons() }
 			#endif
 		} catch {
 			DevLog.shared.error(error, while: "Reading installed apps", category: "My iPhone")
 			loadError = error.localizedDescription
+			if case JITError.pairingRefused = error { needsPairingAgain = true } else { needsPairingAgain = false }
 		}
 	}
 
