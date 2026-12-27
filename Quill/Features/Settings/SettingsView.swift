@@ -48,12 +48,6 @@ struct SettingsView: View {
 					}
 				}
 
-				Section {
-					NavigationLink(destination: SetupView(model: _setup)) {
-						_row(.localized("Setup"), systemImage: "checklist", value: _setupValue)
-					}
-				}
-
 				NBSection(.localized("Certificates")) {
 					if let cert = selectedCertificate {
 						NavigationLink(destination: CertificateOverviewDetailView(cert: cert)) {
@@ -124,6 +118,9 @@ struct SettingsView: View {
 				}
 
 				NBSection(.localized("Installation")) {
+					NavigationLink(destination: SetupView(model: _setup)) {
+						_row(.localized("Setup"), systemImage: "checklist", value: _setupValue)
+					}
 					NavigationLink(destination: InstallationSettingsView()) {
 						_row(.localized("Installation Method"), systemImage: "arrow.down.app", value: _installationMethod == 1 ? .localized("idevice") : .localized("Server"))
 					}

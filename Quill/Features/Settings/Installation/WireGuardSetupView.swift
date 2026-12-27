@@ -62,12 +62,6 @@ struct WireGuardSetupView: View {
 						.padding(.top, 4)
 				}
 				.frame(maxWidth: 320)
-
-				Text(.localized("To keep it on, enable On-Demand for Wi-Fi and cellular in the tunnel's settings."))
-					.font(.caption)
-					.foregroundStyle(.secondary)
-					.multilineTextAlignment(.center)
-					.padding(.top, 12)
 			}
 		} else {
 			QuillEmptyState(

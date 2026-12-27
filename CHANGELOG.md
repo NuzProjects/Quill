@@ -6,6 +6,10 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- Setup is now the first row under Settings → Installation
+- The tip about keeping WireGuard on moved off the Set Up WireGuard screen to Settings → Installation Method, under WireGuard
+
 ## [1.4.5 Beta 3](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta3) - 2026-12-27
 
 ### New
