@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import NimbleViews
+import NimbleExtensions
 import IDeviceSwift
 
 /// Notices when the device stops accepting Quill's pairing file, and offers to pair again.
@@ -155,24 +156,22 @@ enum PairingHealth {
 			top.present(UIHostingController(rootView: importer), animated: true)
 			return
 		}
-		top.present(PairingSheetController(), animated: true)
+		top.present(PairingSheetController.make(), animated: true)
 	}
 }
 
 /// The pairing sheet for when no screen of Quill's is there to show it.
 private final class PairingSheetController: UIHostingController<AnyView> {
-	init() {
-		super.init(rootView: AnyView(EmptyView()))
-		rootView = AnyView(
+	static func make() -> PairingSheetController {
+		let controller = PairingSheetController(rootView: AnyView(EmptyView()))
+		controller.rootView = AnyView(
 			NavigationView {
-				OnDevicePairingView { [weak self] in self?.dismiss(animated: true) }
+				OnDevicePairingView { [weak controller] in controller?.dismiss(animated: true) }
 			}
 			.navigationViewStyle(.stack)
 		)
+		return controller
 	}
-
-	@available(*, unavailable)
-	required init?(coder: NSCoder) { fatalError("init(coder:) isn't used") }
 
 	override func viewDidDisappear(_ animated: Bool) {
 		super.viewDidDisappear(animated)
