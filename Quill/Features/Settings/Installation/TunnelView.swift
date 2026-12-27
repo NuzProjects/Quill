@@ -4,6 +4,7 @@ import IDeviceSwift
 
 struct TunnelView: View {
 	@State private var _isImportingPairingPresenting = false
+	@State private var _isPairing = false
 
 	@State var doesHavePairingFile = false
 	@State private var isLocalDevVpnAvailable = false
@@ -21,11 +22,18 @@ struct TunnelView: View {
 				if doesHavePairingFile {
 					Text(.localized("Seems like you've gotten your hands on your pairing file!"))
 				} else {
-					Text(.localized("No pairing file found, please import it."))
+					Text(OnDevicePairing.isSupported
+						? .localized("No pairing file yet. Quill can make one here, no computer needed.")
+						: .localized("No pairing file yet. Before iOS 27, making one takes a computer once. To install without a computer, choose Server above."))
 				}
 			}
 
 			Section {
+				if OnDevicePairing.isSupported {
+					Button(.localized("Pair Without a Computer"), systemImage: "iphone") {
+						_isPairing = true
+					}
+				}
 				Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
 					_isImportingPairingPresenting = true
 				}
@@ -69,11 +77,17 @@ struct TunnelView: View {
 				}
 			}
 
-			NBSection(.localized("Help")) {
-				Button(.localized("Pairing File Guide"), systemImage: "questionmark.circle") {
-					UIApplication.open("https://github.com/claration/Impactor#pairing-file")
+			// The guide is for making the file on a computer.
+			if !OnDevicePairing.isSupported {
+				NBSection(.localized("Help")) {
+					Button(.localized("Pairing File Guide"), systemImage: "questionmark.circle") {
+						UIApplication.open("https://github.com/claration/Impactor#pairing-file")
+					}
 				}
 			}
+		}
+		.onDevicePairing(isPresented: $_isPairing) {
+			doesHavePairingFile = FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile())
 		}
 		.sheet(isPresented: $_isImportingPairingPresenting) {
 			FileImporterRepresentableView(

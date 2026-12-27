@@ -105,7 +105,7 @@ final class AppBackupModel: ObservableObject {
 			throw JITError.device(.localized("App data backup needs iOS 17.4 or later on an iPhone or iPad."))
 		}
 		guard FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile()) else {
-			throw JITError.device(.localized("Import your pairing file first. Quill uses it to talk to your device."))
+			throw JITError.device(.localized("Add a pairing file first, in Settings → Installation Method. Quill uses it to talk to your device."))
 		}
 		try await VPNConnector.ensureConnected()
 	}

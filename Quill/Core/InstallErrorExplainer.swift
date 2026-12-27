@@ -77,7 +77,7 @@ enum InstallErrorExplainer {
 		if has("Missing Pairing", "pairing file", "PairingDialogResponsePending", "InvalidHostID") {
 			return .init(
 				title: NSLocalizedString("Pairing File Needed", comment: ""),
-				message: NSLocalizedString("The idevice install method needs a pairing file. Import one in Settings → Installation, or switch Installation Type back to Server.", comment: "")
+				message: NSLocalizedString("The idevice install method needs a pairing file and a connected VPN (WireGuard or LocalDevVPN). Check both in Settings → Installation Method, or switch Installation Type back to Server.", comment: "")
 			)
 		}
 		if has("RSD adapter", "RSD handshake", "TCP provider", "Cannot connect to AFC", "Error writing to AFC", "connection refused", "Connection reset", "timed out", "heartbeat") {

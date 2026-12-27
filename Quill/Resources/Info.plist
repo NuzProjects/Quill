@@ -130,6 +130,12 @@
 	<array>
 		<string>localdevvpn</string>
 	</array>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_remotepairing-pairable-host._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Quill uses your local network so Settings can find it when you pair this device without a computer.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

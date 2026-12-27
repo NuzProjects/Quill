@@ -128,6 +128,12 @@ enum AppleIDAccount {
 		NotificationCenter.default.post(name: detectedUDIDNotification, object: udid)
 	}
 
+	/// The UDID this device gave while pairing. The pairing file made that way doesn't carry one.
+	static func rememberPairedUDID(_ udid: String) {
+		guard isValidUDID(udid) else { return }
+		_saveDetectedUDID(udid)
+	}
+
 	/// Forgets the UDIDs remembered for a previous device. A pairing file's UDID is only set aside when
 	/// asked, and a new pairing file for this device has a different UDID so it is picked up as normal.
 	static func forgetDeviceUDID(includingPairingFile: Bool) {
