@@ -26,4 +26,20 @@ final class PairingRulesTests: XCTestCase {
 		XCTAssertEqual(PairingRules.spaced("012345"), "012 345")
 		XCTAssertEqual(PairingRules.spaced("1234"), "1234")
 	}
+
+	func testTellsARefusedPairingFromAnUnreachableDevice() {
+		XCTAssertTrue(PairingRules.isRefusal("Pair verify failed (103)"))
+		XCTAssertTrue(PairingRules.isRefusal("Pairing rejected: Pairing is not allowed (103)"))
+		XCTAssertTrue(PairingRules.isRefusal("RemotePairing(SrpAuthFailed) (103)"))
+		XCTAssertFalse(PairingRules.isRefusal("device socket io failed: Connection refused (os error 61) (1)"))
+		XCTAssertFalse(PairingRules.isRefusal("No tunnel"))
+	}
+
+	func testARefusalIsOnlyAboutTheFileItWasFor() {
+		let old = Date(timeIntervalSince1970: 1_000)
+		XCTAssertTrue(PairingRules.isRefused(file: old, refused: old))
+		XCTAssertFalse(PairingRules.isRefused(file: old.addingTimeInterval(60), refused: old))
+		XCTAssertFalse(PairingRules.isRefused(file: old, refused: nil))
+		XCTAssertFalse(PairingRules.isRefused(file: nil, refused: old))
+	}
 }

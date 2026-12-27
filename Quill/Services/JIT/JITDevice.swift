@@ -36,8 +36,15 @@ final class JITTunnel {
 				)
 			}
 		}
-		if let error { throw JITError.unreachable(Self.consume(error)) }
+		if let error {
+			let detail = Self.consume(error)
+			guard PairingRules.isRefusal(detail) else { throw JITError.unreachable(detail) }
+			DevLog.shared.log(.warning, "Pairing refused: \(detail)", category: "Device")
+			PairingHealth.noteRefused()
+			throw JITError.pairingRefused
+		}
 		guard adapter != nil, handshake != nil else { throw JITError.unreachable("No tunnel") }
+		PairingHealth.noteWorking()
 	}
 
 	deinit {

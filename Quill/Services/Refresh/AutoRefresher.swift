@@ -200,7 +200,11 @@ final class AutoRefresher: ObservableObject {
 				await _post("failed", title: .localized("Some Apps Weren't Refreshed"), body: failures.joined(separator: "\n"))
 			}
 		} else if !failures.isEmpty {
-			UIAlertController.showAlertWithOk(title: .localized("Some Apps Weren't Refreshed"), message: failures.joined(separator: "\n\n"))
+			if PairingHealth.isRefused {
+				PairingHealth.offer()
+			} else {
+				UIAlertController.showAlertWithOk(title: .localized("Some Apps Weren't Refreshed"), message: failures.joined(separator: "\n\n"))
+			}
 		}
 	}
 
@@ -257,7 +261,8 @@ final class AutoRefresher: ObservableObject {
 		// Installing Quill ends this process, so it's written down first.
 		if isQuill { recordInstalled(app) }
 		let proxy = await InstallationProxy(viewModel: viewModel)
-		try await proxy.install(at: package, suspend: isQuill)
+		do { try await proxy.install(at: package, suspend: isQuill) }
+		catch { throw await PairingHealth.diagnose(error) }
 		if case .broken(let error) = viewModel.status { throw error }
 		if case .completed(.failure(let error)) = viewModel.status { throw error }
 		recordInstalled(app)

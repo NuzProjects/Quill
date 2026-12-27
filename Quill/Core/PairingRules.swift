@@ -27,6 +27,19 @@ enum PairingRules {
 		return peer == "127.0.0.1" || peer == "::1" || own.contains { _plain($0) == peer }
 	}
 
+	/// Whether a failed connection means the device turned down the pairing itself, not that it
+	/// couldn't be reached. Matches the idevice library's messages, as text or as Rust names.
+	static func isRefusal(_ message: String) -> Bool {
+		let text = message.lowercased().filter { $0 != " " }
+		return ["pairverifyfailed", "pairingrejected", "srpauthfailed"].contains { text.contains($0) }
+	}
+
+	/// A refusal counts only for the file it was about, told apart by its date.
+	static func isRefused(file: Date?, refused: Date?) -> Bool {
+		guard let file, let refused else { return false }
+		return abs(file.timeIntervalSince(refused)) < 0.001
+	}
+
 	/// "123456" as "123 456", the way Settings shows it.
 	static func spaced(_ code: String) -> String {
 		guard code.count == 6 else { return code }
