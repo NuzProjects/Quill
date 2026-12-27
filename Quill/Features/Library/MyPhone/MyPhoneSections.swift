@@ -342,7 +342,11 @@ struct MyPhoneDialogs: ViewModifier {
 			NavigationView {
 				WireGuardSetupView()
 					.toolbar {
-						NBToolbarButton(role: .close)
+						// Not `role: .close`: declared out here, its dismiss belongs to the
+						// Library, not this sheet, so the X did nothing.
+						NBToolbarButton(systemImage: "xmark", placement: .topBarTrailing) {
+							model.isSettingUpVPN = false
+						}
 					}
 			}
 			.navigationViewStyle(.stack)
