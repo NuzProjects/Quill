@@ -19,7 +19,7 @@ final class SetupModel: ObservableObject {
 		new.certificate = certificate.map { CertificateRules.health(of: $0.snapshot) }
 		new.usesIdevice = UserDefaults.standard.integer(forKey: "Feather.installationMethod") == 1
 		new.supportsDeviceTools = JITAvailability.isSupported
-		new.isPaired = FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile())
+		new.isPaired = FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile()) && !PairingHealth.isRefused
 		state = new
 
 		let settings = await UNUserNotificationCenter.current().notificationSettings()

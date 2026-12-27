@@ -27,7 +27,7 @@ final class OnDevicePairing: ObservableObject {
 
 	@Published private(set) var phase: Phase = .idle
 
-	static var isSupported: Bool {
+	nonisolated static var isSupported: Bool {
 		#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)
 		return false
 		#else

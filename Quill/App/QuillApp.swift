@@ -58,6 +58,7 @@ struct QuillApp: App {
 				// Give the first screen and the tunnel a moment before refreshing.
 				try? await Task.sleep(nanoseconds: 3_000_000_000)
 				await AutoRefresher.shared.refresh(.opened)
+				await PairingHealth.check()
 			}
 			.onChange(of: scenePhase) { phase in
 				if phase == .background {
@@ -77,7 +78,10 @@ struct QuillApp: App {
 					Task { await RemoteConfig.shared.refresh() }
 					ClipboardImport.check()
 					StarPrompt.schedule()
-					Task { await AutoRefresher.shared.refresh(.opened) }
+					Task {
+						await AutoRefresher.shared.refresh(.opened)
+						await PairingHealth.check()
+					}
 				}
 			}
 			.onReceive(NotificationCenter.default.publisher(for: DeviceIdentity.changedNotification)) { _ in

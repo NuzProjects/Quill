@@ -10,6 +10,8 @@ final class AppBackupModel: ObservableObject {
 	@Published private(set) var apps: [AppDataApp] = []
 	@Published private(set) var isLoadingApps = false
 	@Published private(set) var appsError: String?
+	/// The device turned down the pairing file, so trying again won't help.
+	@Published private(set) var needsPairingAgain = false
 	/// What the running backup or restore is doing, or nil when idle.
 	@Published private(set) var status: String?
 	@Published var message: String?
@@ -25,6 +27,7 @@ final class AppBackupModel: ObservableObject {
 		isLoadingApps = true
 		defer { isLoadingApps = false }
 		appsError = nil
+		needsPairingAgain = false
 		do {
 			try await _prepare()
 			#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
@@ -33,6 +36,7 @@ final class AppBackupModel: ObservableObject {
 		} catch {
 			DevLog.shared.error(error, while: "Listing apps", category: "App Data")
 			appsError = error.localizedDescription
+			if case JITError.pairingRefused = error { needsPairingAgain = true }
 		}
 	}
 
@@ -93,6 +97,8 @@ final class AppBackupModel: ObservableObject {
 						}
 					}
 				}
+			} catch JITError.pairingRefused {
+				PairingHealth.offer()
 			} catch {
 				DevLog.shared.error(error, while: title, category: "App Data")
 				message = error.localizedDescription

@@ -24,6 +24,8 @@ struct JITApp: Identifiable, Hashable {
 enum JITError: LocalizedError {
 	case unsupported
 	case noPairingFile
+	/// The device doesn't accept the pairing file anymore.
+	case pairingRefused
 	case unreachable(String)
 	case device(String)
 	case diskImage(String)
@@ -34,6 +36,10 @@ enum JITError: LocalizedError {
 			return String.localized("Built-in JIT needs iOS 17.4 or later on an iPhone or iPad.")
 		case .noPairingFile:
 			return String.localized("Add a pairing file first. Built-in JIT uses it to talk to your device.")
+		case .pairingRefused:
+			return OnDevicePairing.isSupported
+				? String.localized("Your device no longer accepts Quill's pairing. This happens when you change your passcode. Pair again and everything works like before.")
+				: String.localized("Your device no longer accepts Quill's pairing file. This happens when you change your passcode. Make a new pairing file on a computer, then import it.")
 		case .unreachable(let detail):
 			return String.localized("Quill couldn't reach your device. Turn on your VPN (WireGuard on Wi-Fi, or LocalDevVPN), then try again.") + "\n\n" + detail
 		case .device(let detail):

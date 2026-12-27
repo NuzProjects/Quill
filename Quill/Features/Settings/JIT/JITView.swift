@@ -8,6 +8,7 @@ struct JITView: View {
 	@State private var _apps: [JITApp] = []
 	@State private var _isLoading = false
 	@State private var _loadError: String?
+	@State private var _needsPairingAgain = false
 	@State private var _failure: String?
 	@State private var _isImportingPairing = false
 	@State private var _isPairing = false
@@ -60,6 +61,11 @@ struct JITView: View {
 					} else if let _loadError {
 						Text(_loadError)
 							.foregroundStyle(.secondary)
+						if _needsPairingAgain {
+							Button(PairingHealth.actionTitle, systemImage: "iphone") {
+								if OnDevicePairing.isSupported { _isPairing = true } else { _isImportingPairing = true }
+							}
+						}
 						Button(.localized("Try Again"), systemImage: "arrow.clockwise") {
 							Task { await _load() }
 						}
@@ -124,8 +130,10 @@ struct JITView: View {
 		do {
 			_apps = try await _jit.apps()
 			_loadError = nil
+			_needsPairingAgain = false
 		} catch {
 			_loadError = error.localizedDescription
+			if case JITError.pairingRefused = error { _needsPairingAgain = true } else { _needsPairingAgain = false }
 		}
 	}
 
@@ -133,6 +141,8 @@ struct JITView: View {
 		Task {
 			do {
 				try await _jit.enable(app)
+			} catch JITError.pairingRefused {
+				PairingHealth.offer()
 			} catch {
 				_failure = error.localizedDescription
 			}

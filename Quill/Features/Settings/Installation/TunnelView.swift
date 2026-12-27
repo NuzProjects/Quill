@@ -19,7 +19,9 @@ struct TunnelView: View {
 					TunnelHeaderView()
 				}
 			} footer: {
-				if doesHavePairingFile {
+				if doesHavePairingFile, PairingHealth.isRefused {
+					Text(JITError.pairingRefused.localizedDescription)
+				} else if doesHavePairingFile {
 					Text(.localized("Seems like you've gotten your hands on your pairing file!"))
 				} else {
 					Text(OnDevicePairing.isSupported

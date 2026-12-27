@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import NimbleViews
+import IDeviceSwift
 
 /// Settings > App Data: back up and restore the saves and files of installed apps.
 struct AppDataView: View {
@@ -137,6 +138,8 @@ private struct AppDataPickerView: View {
 	let select: (AppDataApp) -> Void
 
 	@Environment(\.dismiss) private var _dismiss
+	@State private var _isPairing = false
+	@State private var _isImportingPairing = false
 
 	var body: some View {
 		NavigationStack {
@@ -145,6 +148,11 @@ private struct AppDataPickerView: View {
 					ProgressView()
 				} else if let error = model.appsError {
 					QuillEmptyState(title: .localized("Can't Read Your Apps"), systemImage: "exclamationmark.triangle", message: error) {
+						if model.needsPairingAgain {
+							Button(PairingHealth.actionTitle) {
+								if OnDevicePairing.isSupported { _isPairing = true } else { _isImportingPairing = true }
+							}
+						}
 						Button(.localized("Try Again")) { Task { await model.loadApps() } }
 					}
 				} else if model.apps.isEmpty {
@@ -171,6 +179,18 @@ private struct AppDataPickerView: View {
 			}
 		}
 		.task { await model.loadApps() }
+		.onDevicePairing(isPresented: $_isPairing) { Task { await model.loadApps() } }
+		.sheet(isPresented: $_isImportingPairing) {
+			FileImporterRepresentableView(
+				allowedContentTypes: [.xmlPropertyList, .plist, .mobiledevicepairing],
+				onDocumentsPicked: { urls in
+					guard let url = urls.first else { return }
+					FR.movePairing(url)
+					Task { await model.loadApps() }
+				}
+			)
+			.ignoresSafeArea()
+		}
 	}
 
 	private func _row(_ app: AppDataApp) -> some View {

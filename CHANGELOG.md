@@ -8,6 +8,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### New
 - The Library warns when an installed app (or Quill) stops opening within 3 days, even if its certificate is still fine, with a button to re-sign and install it
+- Pair again reminder: changing your passcode breaks Quill's pairing. Quill now notices when it opens, or when an idevice install, My iPhone, Built-in JIT or App Data can't connect because of it, and offers Pair Again
 
 ### Changed
 - Set Up WireGuard is now one centered screen with three short steps, matching the pairing screen
