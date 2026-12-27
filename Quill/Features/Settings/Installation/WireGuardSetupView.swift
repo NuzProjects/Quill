@@ -7,30 +7,13 @@ struct WireGuardSetupView: View {
 	@State private var _portTaken = false
 
 	var body: some View {
-		NBList(.localized("WireGuard")) {
-			Section {
-				Toggle(.localized("Use WireGuard"), systemImage: "network", isOn: $_isOn)
-			} footer: {
-				if _portTaken {
-					Text(.localized("Another app is already answering WireGuard. Close SideStore, SideInstaller or similar apps, then turn this off and on again."))
-				} else {
-					Text(.localized("Quill answers the WireGuard app on this device, so idevice installs, JIT and My iPhone work without LocalDevVPN."))
-				}
-			}
-
-			if _isOn {
-				Section {
-					Button(.localized("Get WireGuard"), systemImage: "arrow.down.app") {
-						UIApplication.open("https://apps.apple.com/us/app/wireguard/id1441195209")
-					}
-					Button(.localized("Add Quill Tunnel to WireGuard"), systemImage: "square.and.arrow.up") {
-						_shareTunnel()
-					}
-				} footer: {
-					Text(.localized("Install WireGuard, add the tunnel by choosing WireGuard in the share sheet, then turn it on. To keep it on, edit the tunnel in WireGuard and enable On-Demand for Wi-Fi and cellular. Stay on Wi-Fi when you use it: WireGuard stops in Airplane Mode."))
-				}
-			}
+		ScrollView {
+			_content
+				.controlSize(.large)
+				.padding(.top, 24)
 		}
+		.navigationTitle(.localized("WireGuard"))
+		.navigationBarTitleDisplayMode(.inline)
 		.onAppear { _portTaken = !LoopbackVPN.shared.startIfEnabled() }
 		.onChange(of: _isOn) { isOn in
 			if isOn {
@@ -40,6 +23,83 @@ struct WireGuardSetupView: View {
 				_portTaken = false
 			}
 		}
+	}
+
+	/// Laid out like the pairing sheet: what it is, then the steps and their buttons.
+	@ViewBuilder
+	private var _content: some View {
+		if _isOn {
+			QuillEmptyState(
+				title: .localized("Set Up WireGuard"),
+				systemImage: _portTaken ? "exclamationmark.triangle" : "network",
+				message: _portTaken
+					? .localized("Another app is already answering WireGuard. Close SideStore, SideInstaller or similar apps, then turn this off and on again.")
+					: .localized("Three quick steps. Stay on Wi-Fi: WireGuard stops in Airplane Mode.")
+			) {
+				VStack(alignment: .leading, spacing: 14) {
+					_step(1, .localized("Get the free WireGuard app"))
+					_step(2, .localized("Add Quill Tunnel, choosing WireGuard in the share sheet"))
+					_step(3, .localized("Turn the tunnel on in WireGuard"))
+				}
+				.padding(.bottom, 16)
+
+				VStack(spacing: 10) {
+					Button {
+						UIApplication.open("https://apps.apple.com/us/app/wireguard/id1441195209")
+					} label: {
+						_label(.localized("Get WireGuard"))
+					}
+					.buttonStyle(.bordered)
+
+					Button(action: _shareTunnel) {
+						_label(.localized("Add Quill Tunnel"))
+					}
+					.buttonStyle(.borderedProminent)
+
+					Button(.localized("Turn Off")) { _isOn = false }
+						.buttonStyle(.borderless)
+						.font(.callout)
+						.padding(.top, 4)
+				}
+				.frame(maxWidth: 320)
+
+				Text(.localized("To keep it on, enable On-Demand for Wi-Fi and cellular in the tunnel's settings."))
+					.font(.caption)
+					.foregroundStyle(.secondary)
+					.multilineTextAlignment(.center)
+					.padding(.top, 12)
+			}
+		} else {
+			QuillEmptyState(
+				title: .localized("Use WireGuard"),
+				systemImage: "network",
+				message: .localized("The free WireGuard app lets idevice installs, JIT and My iPhone work without LocalDevVPN.")
+			) {
+				Button {
+					_isOn = true
+				} label: {
+					_label(.localized("Turn On"))
+				}
+				.buttonStyle(.borderedProminent)
+				.frame(maxWidth: 320)
+			}
+		}
+	}
+
+	private func _step(_ number: Int, _ text: String) -> some View {
+		HStack(alignment: .firstTextBaseline, spacing: 10) {
+			Text(verbatim: "\(number).")
+				.foregroundStyle(.secondary)
+			Text(text)
+				.fixedSize(horizontal: false, vertical: true)
+		}
+		.font(.callout)
+	}
+
+	private func _label(_ title: String) -> some View {
+		Text(title)
+			.fontWeight(.semibold)
+			.frame(maxWidth: .infinity)
 	}
 
 	private func _shareTunnel() {
