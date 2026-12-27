@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- Set Up WireGuard is now one centered screen with three short steps, matching the pairing screen
+
 ## [1.4.5 Beta 2](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta2) - 2026-12-27
 
 ### Removed
