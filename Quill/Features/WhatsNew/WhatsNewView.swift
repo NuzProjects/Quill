@@ -12,13 +12,11 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "iphone", title: "Pair Without a Computer", detail: "On iOS 27, Quill makes the pairing file on your iPhone.")
+		Item(icon: "bell.slash", title: "No Sunday Summary", detail: "The Weekly Summary notification is gone."),
+		Item(icon: "iphone", title: "Simpler My iPhone", detail: "No extra pairing file link under Pair This iPhone.")
 	]
 
-	static let fixes: [Item] = [
-		Item(icon: "xmark.circle", title: "WireGuard Setup", detail: "The X closes the screen again."),
-		Item(icon: "arrow.clockwise", title: "Installs", detail: "One failed install no longer blocks the next.")
-	]
+	static let fixes: [Item] = []
 
 	private static let seenKey = "WhatsNew.seenVersion"
 
