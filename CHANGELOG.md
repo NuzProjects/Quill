@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Removed
+- Weekly Summary, the Sunday notification (Settings → Notifications)
+
 ## [1.4.5 Beta 1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta1) - 2026-12-27
 
 ### New

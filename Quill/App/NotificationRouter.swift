@@ -30,7 +30,7 @@ final class NotificationRouter: ObservableObject {
 			certificate = match
 		} else if userInfo["sourceNews"] != nil {
 			openSources = true
-		} else if userInfo["appUUID"] != nil || userInfo["sourceUpdate"] != nil || userInfo["weeklySummary"] != nil {
+		} else if userInfo["appUUID"] != nil || userInfo["sourceUpdate"] != nil {
 			openLibrary = true
 		}
 	}

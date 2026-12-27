@@ -47,6 +47,10 @@ struct QuillApp: App {
 			}
 			.task { await GitHubReleases.shared.check(); GitHubReleases.schedule() }
 			.task { await SourceUpdateChecker.check() }
+			.task {
+				// Sunday summaries an earlier version scheduled would otherwise still arrive.
+				UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: (0..<4).map { "weekly-summary-\($0)" })
+			}
 			.task { await CertificateSync.sync() }
 			.task { await SourceSync.sync() }
 			.task { await RemoteConfig.shared.refresh(force: true) }
@@ -59,7 +63,6 @@ struct QuillApp: App {
 				if phase == .background {
 					StarPrompt.cancel()
 					WidgetDataWriter.shared.refresh()
-					WeeklySummary.schedule()
 					AutoRefresher.shared.scheduleReminders()
 					AutoRefresher.schedule()
 				}
