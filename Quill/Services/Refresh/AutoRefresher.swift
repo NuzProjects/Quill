@@ -70,13 +70,13 @@ final class AutoRefresher: ObservableObject {
 	}
 
 	/// The running copy of Quill knows its own date better than anything remembered.
-	static var quillExpiry: Date? {
+	static let quillExpiry: Date? = {
 		guard
 			let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
 			let profile = try? Data(contentsOf: url)
 		else { return nil }
 		return profileExpiration(of: profile)
-	}
+	}()
 
 	/// The newest signed copy of every app, soonest to expire first.
 	func items() -> [Item] {
@@ -95,6 +95,34 @@ final class AutoRefresher: ObservableObject {
 			return Item(identifier: identifier, name: app.name ?? .localized("Unknown"), app: app, installedExpiry: installed, copyExpiry: copy)
 		}
 		.sorted { $0.installedExpiry < $1.installedExpiry }
+	}
+
+	/// An installed app that stops opening soon, or just has.
+	struct Expiring {
+		let identifier: String
+		let name: String
+		let expiry: Date
+	}
+
+	/// Soonest first. `apps` must be newest first. Reads only remembered dates, so it's cheap enough to draw from.
+	func expiring(among apps: [Signed]) -> [Expiring] {
+		let quill = Bundle.main.bundleIdentifier ?? ""
+		var seen = Set<String>()
+		var found = apps.compactMap { app -> Expiring? in
+			guard
+				let identifier = app.identifier,
+				seen.insert(identifier).inserted,
+				RefreshStore.isIncluded(identifier),
+				let expiry = (identifier == quill ? Self.quillExpiry : nil) ?? RefreshStore.installedExpiry(identifier)
+			else { return nil }
+			return Expiring(identifier: identifier, name: app.name ?? .localized("Unknown"), expiry: expiry)
+		}
+		if !seen.contains(quill), let expiry = Self.quillExpiry {
+			found.append(Expiring(identifier: quill, name: "Quill", expiry: expiry))
+		}
+		return found
+			.filter { RefreshRules.shouldWarn($0.expiry) }
+			.sorted { $0.expiry < $1.expiry }
 	}
 
 	/// Included apps that need refreshing now. Quill goes last, because installing it closes it.
@@ -117,9 +145,15 @@ final class AutoRefresher: ObservableObject {
 
 	private var _usesDevice: Bool { UserDefaults.standard.integer(forKey: "Feather.installationMethod") == 1 }
 
-	func refresh(_ trigger: Trigger) async {
+	/// `identifiers` limits the refresh to those apps.
+	func refresh(_ trigger: Trigger, only identifiers: Set<String>? = nil) async {
 		guard RefreshStore.isEnabled || trigger == .asked, !isRunning, !CertificateResigner.shared.isRunning else { return }
 		var due = _due()
+		if let identifiers {
+			// Asked from the Library's warning, which looks further ahead than a short lead time.
+			due = items().filter { identifiers.contains($0.identifier) }
+			due = due.filter { !$0.isQuill } + due.filter(\.isQuill)
+		}
 		if trigger != .asked {
 			// Apps nothing can extend are left to the reminders and certificate warnings.
 			due = due.filter {

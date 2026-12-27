@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- The Library warns when an installed app (or Quill) stops opening within 3 days, even if its certificate is still fine, with a button to re-sign and install it
+
 ## [1.4.5 Beta 2](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta2) - 2026-12-27
 
 ### Removed
