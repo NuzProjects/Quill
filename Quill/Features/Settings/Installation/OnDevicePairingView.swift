@@ -35,7 +35,7 @@ struct OnDevicePairingView: View {
 			QuillEmptyState(
 				title: .localized("Pair Without a Computer"),
 				systemImage: "iphone",
-				message: .localized("Quill makes the pairing file right here. Stay on Wi-Fi, and allow Local Network and notifications if iOS asks.")
+				message: .localized("Quill makes the pairing file right here. Stay on Wi-Fi and tap Allow if iOS asks.")
 			) {
 				_mainButton(.localized("Start Pairing")) { Task { await _pairing.start() } }
 			}
