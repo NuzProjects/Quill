@@ -6,6 +6,10 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- My iPhone's loading spinner is now in the middle of the screen
+- When My iPhone can't be read, it now says the VPN (WireGuard) might be turned off
+
 ## [1.4.5 Beta 3](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta3) - 2026-12-27
 
 ### New
