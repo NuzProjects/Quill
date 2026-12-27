@@ -43,6 +43,10 @@ enum VPNConnector {
 	/// With WireGuard it waits for the tunnel; with Auto-VPN it opens LocalDevVPN and waits
 	/// (up to `timeout` seconds).
 	static func ensureConnected(timeout: TimeInterval = 30) async throws {
+		// IDeviceKit leaves this set when a tunnel fails (the VPN was off, say), and then every
+		// later install fails too until Quill is reopened.
+		if HeartbeatManager.shared.isRsd { HeartbeatManager.shared.isRestartInProgress = false }
+
 		let usesWireGuard = LoopbackVPN.isEnabled
 		if usesWireGuard { LoopbackVPN.shared.startIfEnabled() }
 		guard usesWireGuard || isEnabled else { return }

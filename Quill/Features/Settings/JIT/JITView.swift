@@ -10,6 +10,7 @@ struct JITView: View {
 	@State private var _loadError: String?
 	@State private var _failure: String?
 	@State private var _isImportingPairing = false
+	@State private var _isPairing = false
 
 	var body: some View {
 		NBList(.localized("Built-in JIT")) {
@@ -71,6 +72,11 @@ struct JITView: View {
 				}
 
 				NBSection(.localized("Setup")) {
+					if OnDevicePairing.isSupported {
+						Button(.localized("Pair Without a Computer"), systemImage: "iphone") {
+							_isPairing = true
+						}
+					}
 					Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
 						_isImportingPairing = true
 					}
@@ -82,6 +88,7 @@ struct JITView: View {
 		}
 		.task { if JITAvailability.isSupported { await _load() } }
 		.refreshable { await _load() }
+		.onDevicePairing(isPresented: $_isPairing) { Task { await _load() } }
 		.sheet(isPresented: $_isImportingPairing) {
 			FileImporterRepresentableView(
 				allowedContentTypes: [.xmlPropertyList, .plist, .mobiledevicepairing],

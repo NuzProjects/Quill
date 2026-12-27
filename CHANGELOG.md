@@ -6,6 +6,12 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- Pair without a computer (iOS 27 and later): Quill makes the pairing file on your iPhone, from My iPhone, Settings → Installation Method or Built-in JIT
+
+### Fixed
+- An idevice install that failed because the VPN was off no longer makes every later one fail until Quill is reopened
+
 ## [1.4.4](https://github.com/NuzProjects/Quill/releases/tag/v1.4.4) - 2026-12-26
 
 ### New

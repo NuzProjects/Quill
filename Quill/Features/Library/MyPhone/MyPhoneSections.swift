@@ -184,19 +184,25 @@ struct MyPhoneSections: View {
 			title: model.needsPairing ? .localized("Set Up My iPhone") : .localized("Can't Read Your iPhone"),
 			systemImage: model.needsPairing ? "iphone" : "exclamationmark.triangle",
 			message: model.needsPairing
-				? .localized("See the apps on this iPhone and when they expire. You need a pairing file and a VPN.")
+				? (OnDevicePairing.isSupported
+					? .localized("See the apps on this iPhone and when they expire. Quill sets it up right here, no computer needed.")
+					: .localized("See the apps on this iPhone and when they expire. You need a VPN and a pairing file. Before iOS 27, making that file takes a computer once."))
 				: error
 		) {
 			VStack(spacing: 10) {
 				Button {
 					if model.needsPairing {
-						model.isImportingPairing = true
+						if OnDevicePairing.isSupported {
+							model.isPairing = true
+						} else {
+							model.isImportingPairing = true
+						}
 					} else {
 						Task { await model.load() }
 					}
 				} label: {
 					// Text alone: a list tints a label's icon, which vanishes on the fill.
-					Text(model.needsPairing ? .localized("Import Pairing File") : .localized("Try Again"))
+					Text(_mainTitle)
 						.fontWeight(.semibold)
 						.frame(maxWidth: .infinity)
 				}
@@ -213,9 +219,13 @@ struct MyPhoneSections: View {
 					}
 				}
 
-				if !model.needsPairing {
-					Button(.localized("Import New Pairing File")) {
-						model.isImportingPairing = true
+				if !model.needsPairing || OnDevicePairing.isSupported {
+					Button(_otherTitle) {
+						if !model.needsPairing, OnDevicePairing.isSupported {
+							model.isPairing = true
+						} else {
+							model.isImportingPairing = true
+						}
 					}
 					.buttonStyle(.borderless)
 					.font(.callout)
@@ -230,6 +240,16 @@ struct MyPhoneSections: View {
 		.listRowInsets(EdgeInsets())
 		.listRowSeparator(.hidden)
 		.listRowBackground(Color.clear)
+	}
+
+	private var _mainTitle: String {
+		guard model.needsPairing else { return .localized("Try Again") }
+		return OnDevicePairing.isSupported ? .localized("Pair This iPhone") : .localized("Import Pairing File")
+	}
+
+	private var _otherTitle: String {
+		if model.needsPairing { return .localized("Import Pairing File") }
+		return OnDevicePairing.isSupported ? .localized("Pair Again") : .localized("Import New Pairing File")
 	}
 
 	private func _secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -347,6 +367,7 @@ struct MyPhoneDialogs: ViewModifier {
 			}
 			.navigationViewStyle(.stack)
 		}
+		.onDevicePairing(isPresented: $model.isPairing) { Task { await model.load() } }
 		.sheet(isPresented: $model.isImportingPairing) {
 			FileImporterRepresentableView(
 				allowedContentTypes: [.xmlPropertyList, .plist, .mobiledevicepairing],

@@ -25,6 +25,7 @@ final class MyPhoneModel: ObservableObject {
 	@Published var isConfirmingProfiles = false
 	@Published var isImportingPairing = false
 	@Published var isSettingUpVPN = false
+	@Published var isPairing = false
 	/// No pairing file has been imported yet, so there's nothing to retry.
 	@Published private(set) var needsPairing = false
 
@@ -91,7 +92,7 @@ final class MyPhoneModel: ObservableObject {
 	private func _prepare() async throws {
 		guard JITAvailability.isSupported else { throw JITError.unsupported }
 		guard FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile()) else {
-			throw JITError.device(.localized("Import your pairing file first. Quill uses it to talk to your device."))
+			throw JITError.device(.localized("Add a pairing file first. Quill uses it to talk to your device."))
 		}
 		try await VPNConnector.ensureConnected()
 	}

@@ -33,7 +33,7 @@ enum JITError: LocalizedError {
 		case .unsupported:
 			return String.localized("Built-in JIT needs iOS 17.4 or later on an iPhone or iPad.")
 		case .noPairingFile:
-			return String.localized("Import your pairing file first. Built-in JIT uses it to talk to your device.")
+			return String.localized("Add a pairing file first. Built-in JIT uses it to talk to your device.")
 		case .unreachable(let detail):
 			return String.localized("Quill couldn't reach your device. Turn on your VPN (WireGuard on Wi-Fi, or LocalDevVPN), then try again.") + "\n\n" + detail
 		case .device(let detail):

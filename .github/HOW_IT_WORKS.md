@@ -28,4 +28,4 @@ Since itms-services initiates the install automatically, we don't need to do any
 - Once the connection was established we need to created a staging directory to `/PublicStaging/` and upload our IPA there.
 - Then, using our connection to `AFC` we can command it to install that IPA directly. Similar to `ideviceinstaller`, but fully on your phone.
 
-Due to how it works right now we need both a VPN and a lockdownd pairing file, this means you will need a computer for its initial setup. Though, if you don't want to do these you can just use the server way of installing instead (but at a cost of less reliability). 
+Due to how it works right now we need both a VPN and a lockdownd pairing file, and before iOS 27 making the pairing file takes a computer once. On iOS 27 and later Quill makes it on the device: it announces itself as a pairable host over Bonjour, you pick Quill in Settings → Privacy & Security → Developer Mode, and type the code it shows (`OnDevicePairing.swift`). Though, if you don't want to do these you can just use the server way of installing instead (but at a cost of less reliability). 
