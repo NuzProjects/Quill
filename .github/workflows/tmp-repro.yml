@@ -1,0 +1,57 @@
+name: Temp repro
+on:
+  push:
+    branches: [claude/project-thread-h1zqqx]
+jobs:
+  repro:
+    runs-on: macos-26
+    timeout-minutes: 80
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - run: for patch in patches/zsign-*.patch; do git -C Zsign apply "../$patch"; done
+      - run: ./scripts/use-jit-idevice.sh
+      - run: |
+          x=/Applications/Xcode_26.3.app
+          [ -d "$x" ] || x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x/Contents/Developer"
+          brew install xcodegen
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/Quill
+            ~/Library/Caches/org.swift.swiftpm
+          key: quill-simulator-xcode26.3-${{ runner.arch }}-${{ hashFiles('Quill.xcworkspace/xcshareddata/swiftpm/Package.resolved', '.gitmodules') }}
+      - run: rm -rf "$RUNNER_TEMP/Quill/ModuleCache.noindex" "$RUNNER_TEMP/Quill/SDKStatCaches.noindex" "$RUNNER_TEMP/Quill/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules"
+      - name: Build Quill (My iPhone switched on for the simulator)
+        run: |
+          set -o pipefail
+          sed -i '' 's/#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)/#if targetEnvironment(macCatalyst)/' Quill/Services/JIT/JITAvailability.swift
+          git config --global http.version HTTP/1.1
+          xcodebuild -workspace Quill.xcworkspace -scheme Quill -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Quill" \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ARCHS=$(uname -m) ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            QUILL_PRODUCT_BUNDLE_IDENTIFIER=dev.madebynuz.dev.feather \
+            COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Tap the X
+        run: |
+          APP="$(find _build "$RUNNER_TEMP/Quill/Build/Products" -type d -name Quill.app 2>/dev/null | head -n 1)"
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x for k in sorted(d) if "iOS" in k for x in d[k] if "iPhone" in x["name"]][-1]["udid"])')
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          PREFS="$(xcrun simctl get_app_container "$UDID" dev.madebynuz.dev.feather data)/Library/Preferences/dev.madebynuz.dev.feather"
+          LABEL="$(/usr/libexec/PlistBuddy -c 'Print :QuillVersionLabel' "$APP/Info.plist" || echo none)"
+          xcrun simctl spawn "$UDID" defaults write "$PREFS" Onboarding.seen -bool YES
+          xcrun simctl spawn "$UDID" defaults write "$PREFS" WhatsNew.seenVersion -string "$LABEL"
+          xcrun simctl spawn "$UDID" defaults write "$PREFS" Feather.serverMethodSemiLocal -bool YES
+          xcrun simctl spawn "$UDID" defaults write "$PREFS" Feather.serverMethod -int 0
+          cd tmprepro && xcodegen
+          xcodebuild test -project Repro.xcodeproj -scheme Repro -destination "id=$UDID" 2>&1 | grep -E "SHOT |STEP |RESULT |SHARE|error:|Test Case|TEST " || true
