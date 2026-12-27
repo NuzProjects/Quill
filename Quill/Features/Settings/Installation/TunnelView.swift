@@ -65,7 +65,7 @@ struct TunnelView: View {
 					Label(.localized("WireGuard"), systemImage: "network")
 				}
 			} footer: {
-				Text(.localized("idevice installs need a VPN that loops back to this device. LocalDevVPN was removed from the App Store, so use the free WireGuard app unless you already have LocalDevVPN."))
+				Text(.localized("idevice installs need a VPN that loops back to this device. LocalDevVPN was removed from the App Store, so use the free WireGuard app unless you already have LocalDevVPN.") + "\n\n" + .localized("To keep WireGuard on, enable On-Demand for Wi-Fi and cellular in the tunnel's settings, inside the WireGuard app."))
 			}
 
 			if isLocalDevVpnAvailable {
