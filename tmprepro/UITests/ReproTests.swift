@@ -40,6 +40,8 @@ final class ReproTests: XCTestCase {
 		app.launch()
 		let segment = app.buttons["My iPhone"].firstMatch
 		XCTAssertTrue(segment.waitForExistence(timeout: 30), app.debugDescription)
+		sleep(45)
+		shot("launch")
 		segment.tap()
 		shot("my-iphone")
 		open(); shot("sheet"); close("fresh")
