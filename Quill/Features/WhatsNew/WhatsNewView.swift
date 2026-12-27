@@ -12,8 +12,11 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "bell.slash", title: "No Sunday Summary", detail: "The Weekly Summary notification is gone."),
-		Item(icon: "iphone", title: "Simpler My iPhone", detail: "No extra pairing file link under Pair This iPhone.")
+		Item(icon: "checklist", title: "Setup Checklist", detail: "Settings → Setup shows what's done and what's left."),
+		Item(icon: "iphone", title: "Pair Again Reminder", detail: "Quill notices when a passcode change breaks pairing, and offers to pair again."),
+		Item(icon: "clock.badge.exclamationmark", title: "Apps About to Stop Opening", detail: "The Library warns 3 days ahead, with a button to re-sign and install."),
+		Item(icon: "network", title: "Simpler WireGuard Setup", detail: "One screen with three short steps."),
+		Item(icon: "wifi.slash", title: "Pairing Without Wi-Fi (Experimental)", detail: "Quill now tries, but iOS may refuse.")
 	]
 
 	static let fixes: [Item] = []
