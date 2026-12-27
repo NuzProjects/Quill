@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- Pairing without a computer also works over your own Personal Hotspot, and Quill lets you try it on cellular alone, which iOS may not allow
+
 ## [1.4.5 Beta 2](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta2) - 2026-12-27
 
 ### Removed

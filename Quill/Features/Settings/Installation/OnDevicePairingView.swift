@@ -6,6 +6,7 @@ struct OnDevicePairingView: View {
 	let close: () -> Void
 
 	@ObservedObject private var _pairing = OnDevicePairing.shared
+	@Environment(\.scenePhase) private var _scenePhase
 	@State private var _needsVPN = false
 
 	var body: some View {
@@ -22,6 +23,11 @@ struct OnDevicePairingView: View {
 					.accessibilityLabel(Text(.localized("Close")))
 			}
 		}
+		.onAppear { _pairing.checkNetwork() }
+		.onChange(of: _scenePhase) { phase in
+			// Wi-Fi is usually switched on outside Quill.
+			if phase == .active { _pairing.checkNetwork() }
+		}
 		.task(id: _pairing.phase) {
 			guard _pairing.phase == .done else { return }
 			_needsVPN = await Task.detached { !VPNConnector.isTunnelUp() }.value
@@ -35,7 +41,9 @@ struct OnDevicePairingView: View {
 			QuillEmptyState(
 				title: .localized("Pair Without a Computer"),
 				systemImage: "iphone",
-				message: .localized("Quill makes the pairing file right here. Stay on Wi-Fi, and allow Local Network and notifications if iOS asks.")
+				message: _pairing.isOffNetwork
+					? .localized("You're not on Wi-Fi. You can still try, but iOS may not pair without it. Any Wi-Fi works, even with no internet.")
+					: .localized("Quill makes the pairing file right here. Allow Local Network and notifications if iOS asks.")
 			) {
 				_mainButton(.localized("Start Pairing")) { Task { await _pairing.start() } }
 			}
@@ -43,7 +51,9 @@ struct OnDevicePairingView: View {
 			QuillEmptyState(
 				title: .localized("Pick Quill in Settings"),
 				systemImage: "gearshape",
-				message: .localized("Leave Quill open in the background while you do this.")
+				message: _pairing.isOffNetwork
+					? .localized("Leave Quill open in the background. If Settings doesn't show Quill, join Wi-Fi and start again.")
+					: .localized("Leave Quill open in the background while you do this.")
 			) {
 				VStack(alignment: .leading, spacing: 14) {
 					_step(1, .localized("Open Settings → Privacy & Security → Developer Mode"))
