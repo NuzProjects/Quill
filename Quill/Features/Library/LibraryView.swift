@@ -148,7 +148,11 @@ struct LibraryView: View {
 			}
 			.scrollDismissesKeyboard(.interactively)
 			.overlay {
-				if
+				// The first read of the phone, in the middle of the screen.
+				if _shown == .phone, _phone.isLoading, !_phone.hasLoaded, _phone.loadError == nil {
+					ProgressView()
+						.controlSize(.large)
+				} else if
 					_shown == .library,
 					_filteredSignedApps.isEmpty,
 					_filteredImportedApps.isEmpty

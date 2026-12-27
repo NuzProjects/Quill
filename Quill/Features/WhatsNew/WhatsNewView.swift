@@ -12,14 +12,13 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "checklist", title: "Setup Checklist", detail: "Settings → Setup shows what's done and what's left."),
-		Item(icon: "iphone", title: "Pair Again Reminder", detail: "Quill notices when a passcode change breaks pairing, and offers to pair again."),
-		Item(icon: "clock.badge.exclamationmark", title: "Apps About to Stop Opening", detail: "The Library warns 3 days ahead, with a button to re-sign and install."),
-		Item(icon: "network", title: "Simpler WireGuard Setup", detail: "One screen with three short steps."),
-		Item(icon: "wifi.slash", title: "Pairing Without Wi-Fi (Experimental)", detail: "Quill now tries, but iOS may refuse.")
+		Item(icon: "checklist", title: "Setup Moved", detail: "It's the first row under Settings → Installation."),
+		Item(icon: "wifi", title: "Pairing Needs Wi-Fi", detail: "Pairing without a computer asks for Wi-Fi, and its steps now slide.")
 	]
 
-	static let fixes: [Item] = []
+	static let fixes: [Item] = [
+		Item(icon: "iphone", title: "My iPhone", detail: "Centered spinner, and a hint when the VPN may be off.")
+	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
 

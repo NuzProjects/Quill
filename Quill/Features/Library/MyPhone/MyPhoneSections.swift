@@ -138,7 +138,7 @@ struct MyPhoneSections: View {
 			if let error = model.loadError {
 				if model.hasLoaded {
 					// A reload failed; the list from before stays below.
-					_footnote(error)
+					_footnote(model.needsPairingAgain ? error : _withVPNHint(error))
 					if model.needsPairingAgain {
 						Button(PairingHealth.actionTitle, systemImage: "iphone", action: _pair)
 					} else {
@@ -173,11 +173,6 @@ struct MyPhoneSections: View {
 					.disabled(model.isWorking)
 					_footnote(.localized("Provisioning profiles that have expired or don't match any installed app. Your apps and their data aren't touched."))
 				}
-			} else if model.isLoading, model.loadError == nil {
-				ProgressView()
-					.frame(maxWidth: .infinity)
-					.listRowBackground(Color.clear)
-					.listRowSeparator(.hidden)
 			}
 		}
 	}
@@ -191,7 +186,7 @@ struct MyPhoneSections: View {
 				? (OnDevicePairing.isSupported
 					? .localized("See the apps on this iPhone and when they expire. Quill sets it up right here, no computer needed.")
 					: .localized("See the apps on this iPhone and when they expire. You need a VPN and a pairing file. Before iOS 27, making that file takes a computer once."))
-				: error
+				: model.needsPairingAgain ? error : _withVPNHint(error)
 		) {
 			VStack(spacing: 10) {
 				Button {
@@ -241,6 +236,19 @@ struct MyPhoneSections: View {
 		.listRowInsets(EdgeInsets())
 		.listRowSeparator(.hidden)
 		.listRowBackground(Color.clear)
+	}
+
+	/// A VPN that's switched off is the usual reason reading fails, and the error that comes
+	/// back doesn't always say so.
+	private func _withVPNHint(_ error: String) -> String {
+		let usesLocalDevVPN = VPNConnector.isLocalDevVPNInstalled && !LoopbackVPN.isEnabled
+		let name = usesLocalDevVPN ? "LocalDevVPN" : "WireGuard"
+		// Some errors already say which VPN to turn on.
+		guard !error.contains(name) else { return error }
+		let hint: String = usesLocalDevVPN
+			? .localized("LocalDevVPN might be turned off. Connect it, then try again.")
+			: .localized("WireGuard might be turned off. Turn on the Quill tunnel, then try again.")
+		return error + "\n\n" + hint
 	}
 
 	private func _pair() {

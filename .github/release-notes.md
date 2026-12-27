@@ -1,12 +1,13 @@
-## Update 1.4.5 Beta 3
-
-**New:**
-* Setup (Settings) shows what's done and what's left in one place: your certificate, pairing, VPN and notifications
-* Pair again reminder: changing your passcode breaks Quill's pairing. Quill now notices and offers Pair Again (iOS 17.4 and later)
-* The Library warns when an installed app, or Quill itself, stops opening within 3 days, with a button to re-sign and install it
+## Update 1.4.5 Beta 4
 
 **Changed:**
-* Set Up WireGuard is now one centered screen with three short steps, matching the pairing screen
-* Experimental: pairing without a computer (iOS 27 and later) no longer stops when you're off Wi-Fi. Quill tries over Personal Hotspot or cellular, but iOS may refuse, so Wi-Fi is still the safe choice
+* Setup is now the first row under Settings → Installation
+* The tip about keeping WireGuard on moved to Settings → Installation Method, under WireGuard
+* Pairing without a computer (iOS 27 and later) needs Wi-Fi again. Trying without it didn't work: Settings didn't show Quill
+* The pairing screen slides from step to step when you tap Start Pairing
+
+**Fixed:**
+* My iPhone's loading spinner is now in the middle of the screen
+* When My iPhone can't be read, it now says the VPN (WireGuard) might be turned off
 
 This beta hasn't been tested on a device.
