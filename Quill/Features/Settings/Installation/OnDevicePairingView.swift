@@ -7,12 +7,20 @@ struct OnDevicePairingView: View {
 
 	@ObservedObject private var _pairing = OnDevicePairing.shared
 	@State private var _needsVPN = false
+	@Environment(\.accessibilityReduceMotion) private var _reduceMotion
 
 	var body: some View {
 		ScrollView {
-			_content
-				.controlSize(.large)
-				.padding(.top, 24)
+			// The outgoing and incoming steps overlap while they trade places.
+			ZStack(alignment: .top) {
+				_content
+					.frame(maxWidth: .infinity)
+					.id(_step)
+					.transition(_transition)
+			}
+			.controlSize(.large)
+			.padding(.top, 24)
+			.animation(.easeInOut(duration: 0.35), value: _step)
 		}
 		.navigationTitle(.localized("Pairing"))
 		.navigationBarTitleDisplayMode(.inline)
@@ -33,6 +41,28 @@ struct OnDevicePairingView: View {
 			guard _pairing.phase == .done else { return }
 			_needsVPN = await Task.detached { !VPNConnector.isTunnelUp() }.value
 		}
+	}
+
+	private enum Step {
+		case joinWiFi, start, settings, code, done, failed
+	}
+
+	private var _step: Step {
+		switch _pairing.phase {
+		case .idle: return _pairing.isOffWiFi ? .joinWiFi : .start
+		case .waiting: return .settings
+		case .code: return .code
+		case .done: return .done
+		case .failed: return .failed
+		}
+	}
+
+	private var _transition: AnyTransition {
+		guard !_reduceMotion else { return .opacity }
+		return .asymmetric(
+			insertion: .offset(x: 60).combined(with: .opacity),
+			removal: .offset(x: -60).combined(with: .opacity)
+		)
 	}
 
 	@ViewBuilder
@@ -63,9 +93,9 @@ struct OnDevicePairingView: View {
 				message: .localized("Leave Quill open in the background and stay on Wi-Fi while you do this.")
 			) {
 				VStack(alignment: .leading, spacing: 14) {
-					_step(1, .localized("Open Settings → Privacy & Security → Developer Mode"))
-					_step(2, .localized("Scroll down and tap Pair with Quill"))
-					_step(3, .localized("Type the code from Quill's notification"))
+					_instruction(1, .localized("Open Settings → Privacy & Security → Developer Mode"))
+					_instruction(2, .localized("Scroll down and tap Pair with Quill"))
+					_instruction(3, .localized("Type the code from Quill's notification"))
 				}
 				.padding(.bottom, 16)
 				_mainButton(.localized("Open Settings")) { _open("App-prefs:Privacy&path=DEVELOPER_MODE") }
@@ -109,7 +139,7 @@ struct OnDevicePairingView: View {
 		}
 	}
 
-	private func _step(_ number: Int, _ text: String) -> some View {
+	private func _instruction(_ number: Int, _ text: String) -> some View {
 		HStack(alignment: .firstTextBaseline, spacing: 10) {
 			Text(verbatim: "\(number).")
 				.foregroundStyle(.secondary)
