@@ -6,6 +6,17 @@ enum PairingRules {
 	/// iOS 27's Settings lists hosts that announce this. Also in Info.plist, which iOS requires.
 	static let serviceType = "_remotepairing-pairable-host._tcp."
 
+	/// Whether any of these interfaces is a network Settings can find Quill on: Wi-Fi, a wired
+	/// adapter ("en…"), or this device's own Personal Hotspot while something is joined to it
+	/// ("bridge…"). Cellular and VPN interfaces don't carry the announcement.
+	static func hasLocalNetwork(_ interfaces: [(name: String, address: String)]) -> Bool {
+		interfaces.contains { interface in
+			(interface.name.hasPrefix("en") || interface.name.hasPrefix("bridge"))
+				&& !interface.address.lowercased().hasPrefix("fe80:")
+				&& !interface.address.hasPrefix("169.254.")
+		}
+	}
+
 	/// The announcement's TXT record, from the XML plist the idevice library hands over.
 	static func txtRecord(from plist: Data) -> [String: Data]? {
 		guard let values = (try? PropertyListSerialization.propertyList(from: plist, format: nil)) as? [String: Any] else { return nil }

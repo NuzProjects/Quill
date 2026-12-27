@@ -11,6 +11,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - Pair again reminder: changing your passcode breaks Quill's pairing. Quill now notices when it opens, or when an idevice install, My iPhone, Built-in JIT or App Data can't connect because of it, and offers Pair Again
 
 ### Changed
+- Pairing without a computer no longer insists on Wi-Fi: Quill tries over your Personal Hotspot or cellular alone, and tells you iOS may not allow it
 - Set Up WireGuard is now one centered screen with three short steps, matching the pairing screen
 
 ## [1.4.5 Beta 2](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta2) - 2026-12-27

@@ -22,6 +22,17 @@ final class PairingRulesTests: XCTestCase {
 		XCTAssertFalse(PairingRules.isOwnAddress("fe80::9", own: own))
 	}
 
+	func testFindsANetworkSettingsCanUse() {
+		XCTAssertTrue(PairingRules.hasLocalNetwork([("lo0", "127.0.0.1"), ("en0", "192.168.1.127")]))
+		XCTAssertTrue(PairingRules.hasLocalNetwork([("pdp_ip0", "10.20.1.4"), ("bridge100", "172.20.10.1")]))
+	}
+
+	func testCellularAndVPNAreNotALocalNetwork() {
+		XCTAssertFalse(PairingRules.hasLocalNetwork([("lo0", "127.0.0.1"), ("pdp_ip0", "10.20.1.4"), ("utun3", "10.7.0.1")]))
+		XCTAssertFalse(PairingRules.hasLocalNetwork([("en0", "fe80::1%en0"), ("en2", "169.254.3.4")]))
+		XCTAssertFalse(PairingRules.hasLocalNetwork([]))
+	}
+
 	func testSpacesTheCode() {
 		XCTAssertEqual(PairingRules.spaced("012345"), "012 345")
 		XCTAssertEqual(PairingRules.spaced("1234"), "1234")
