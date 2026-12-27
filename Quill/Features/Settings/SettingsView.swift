@@ -19,6 +19,7 @@ struct SettingsView: View {
 	@AppStorage(RefreshStore.enabledKey) private var _autoRefresh = false
 	@State private var _currentIcon: String? = UIApplication.shared.alternateIconName
 	@ObservedObject private var _updater = QuillUpdater.shared
+	@StateObject private var _setup = SetupModel()
 	@FetchRequest(
 		entity: CertificatePair.entity(),
 		sortDescriptors: [NSSortDescriptor(keyPath: \CertificatePair.date, ascending: false)],
@@ -45,6 +46,12 @@ struct SettingsView: View {
 						} label: {
 							Label(.localized("Finish Setting Up Widgets"), systemImage: "square.grid.2x2")
 						}
+					}
+				}
+
+				Section {
+					NavigationLink(destination: SetupView(model: _setup)) {
+						_row(.localized("Setup"), systemImage: "checklist", value: _setupValue)
 					}
 				}
 
@@ -184,6 +191,7 @@ struct SettingsView: View {
 				_repairSelectedCertificate()
 				CertificateExpiry.refresh()
 				_widgetsNeedReinstall = ExtensionHealth.state == .needsReinstall
+				Task { await _setup.refresh() }
 			}
 			.onChange(of: _certificates.count) { _ in _repairSelectedCertificate() }
 			.onChange(of: _sourceNews) { isOn in
@@ -216,6 +224,13 @@ struct SettingsView: View {
 }
 
 extension SettingsView {
+	private var _setupValue: String {
+		let left = SetupRules.remaining(in: _setup.steps)
+		// The VPN is only known after the first check.
+		guard _setup.hasChecked else { return "" }
+		return left == 0 ? .localized("Done") : String(format: .localized("%lld left"), left)
+	}
+
 	private func _repairSelectedCertificate() {
 		guard !_certificates.isEmpty, !_certificates.indices.contains(_storedSelectedCert) else { return }
 		_storedSelectedCert = 0
