@@ -68,6 +68,7 @@ final class ReproTests: XCTestCase {
 				shot("after-share-close")
 			}
 			close("after-share")
+			if title.exists { close("after-share-second-tap") }
 		}
 	}
 }
