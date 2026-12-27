@@ -8,6 +8,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### Changed
 - Pairing without a computer no longer insists on Wi-Fi: Quill tries over your Personal Hotspot or cellular alone, and tells you iOS may not allow it
+- Set Up WireGuard is now one centered screen with three short steps, matching the pairing screen
 
 ## [1.4.5 Beta 2](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta2) - 2026-12-27
 

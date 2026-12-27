@@ -42,8 +42,8 @@ struct OnDevicePairingView: View {
 				title: .localized("Pair Without a Computer"),
 				systemImage: "iphone",
 				message: _pairing.isOffNetwork
-					? .localized("You're not on Wi-Fi. You can still try, but iOS may not pair without it. Any Wi-Fi works, even with no internet.")
-					: .localized("Quill makes the pairing file right here. Allow Local Network and notifications if iOS asks.")
+					? .localized("You're not on Wi-Fi. You can still try, but iOS may not pair without it.")
+					: .localized("Quill makes the pairing file right here. Tap Allow if iOS asks.")
 			) {
 				_mainButton(.localized("Start Pairing")) { Task { await _pairing.start() } }
 			}
