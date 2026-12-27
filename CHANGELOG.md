@@ -6,10 +6,13 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.5 Beta 1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta1) - 2026-12-27
+
 ### New
 - Pair without a computer (iOS 27 and later): Quill makes the pairing file on your iPhone, from My iPhone, Settings → Installation Method or Built-in JIT
 
 ### Fixed
+- The X on My iPhone → Set Up WireGuard now closes the screen
 - An idevice install that failed because the VPN was off no longer makes every later one fail until Quill is reopened
 
 ## [1.4.4](https://github.com/NuzProjects/Quill/releases/tag/v1.4.4) - 2026-12-26
