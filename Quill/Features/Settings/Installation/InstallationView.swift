@@ -39,7 +39,9 @@ struct InstallationView: View {
 			}
 			Button(.localized("OK"), role: .cancel) {}
 		} message: {
-			Text(.localized("idevice warning"))
+			Text(OnDevicePairing.isSupported
+				? .localized("This method is for advanced users. It needs a VPN and a pairing file, which Quill can make on this device.\n\nServer is the easier choice.")
+				: .localized("idevice warning"))
 		}
 
 		.animation(.default, value: _installationMethod)
