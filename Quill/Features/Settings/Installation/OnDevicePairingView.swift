@@ -75,7 +75,7 @@ struct OnDevicePairingView: View {
 					systemImage: "wifi",
 					message: .localized("iOS only finds Quill over Wi-Fi. Any network works, even one with no internet, and you can leave it once you're paired.")
 				) {
-					_mainButton(.localized("Open Settings")) { _open("App-prefs:WIFI") }
+					_mainButton(.localized("Open Settings")) { _openSettings() }
 				}
 			} else {
 				QuillEmptyState(
@@ -93,12 +93,12 @@ struct OnDevicePairingView: View {
 				message: .localized("Leave Quill open in the background and stay on Wi-Fi while you do this.")
 			) {
 				VStack(alignment: .leading, spacing: 14) {
-					_instruction(1, .localized("Open Settings → Privacy & Security → Developer Mode"))
+					_instruction(1, .localized("In Settings, scroll to Privacy & Security → Developer Mode"))
 					_instruction(2, .localized("Scroll down and tap Pair with Quill"))
 					_instruction(3, .localized("Type the code from Quill's notification"))
 				}
 				.padding(.bottom, 16)
-				_mainButton(.localized("Open Settings")) { _open("App-prefs:Privacy&path=DEVELOPER_MODE") }
+				_mainButton(.localized("Open Settings")) { _openSettings() }
 			}
 		case .code(let code):
 			QuillEmptyState(
@@ -161,11 +161,12 @@ struct OnDevicePairingView: View {
 			.frame(maxWidth: .infinity)
 	}
 
-	/// Tries for the right page. iOS may only open Settings itself, which is why the
-	/// steps spell out the way there.
-	private func _open(_ address: String) {
-		guard let page = URL(string: address) else { return }
-		UIApplication.shared.open(page) { opened in
+	/// Opens the first page of Settings. No link reaches Developer Mode or Wi-Fi on iOS 27: it reads
+	/// whatever follows "App-prefs:" as an app's identifier and lands on the Apps list, and it
+	/// refuses "prefs:". From the first page, Privacy & Security is one tap away.
+	private func _openSettings() {
+		guard let settings = URL(string: "App-prefs:") else { return }
+		UIApplication.shared.open(settings) { opened in
 			guard !opened, let own = URL(string: UIApplication.openSettingsURLString) else { return }
 			UIApplication.shared.open(own)
 		}
