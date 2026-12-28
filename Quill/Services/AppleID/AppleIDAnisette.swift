@@ -63,11 +63,26 @@ final class AnisetteProvider {
 	]
 
 	private(set) var state: AnisetteState
+	/// Apple has accepted this identity, so problems are worth retrying with it: a new one means entering a code again.
+	private(set) var isEstablished: Bool
 	private var _skipped: Set<String> = []
+	private var _lastServer: String?
+	private var _recentHeaders: (headers: AnisetteHeaders, date: Date)?
 	private let _onChange: (AnisetteState) -> Void
+
+	/// The default session waits a minute per request, and a WebSocket on it can wait forever.
+	private static let _session: URLSession = {
+		let configuration = URLSessionConfiguration.ephemeral
+		configuration.timeoutIntervalForRequest = 12
+		configuration.timeoutIntervalForResource = 60
+		configuration.waitsForConnectivity = false
+		return URLSession(configuration: configuration)
+	}()
+	private static let _socketStepLimit: TimeInterval = 15
 
 	init(state: AnisetteState?, onChange: @escaping (AnisetteState) -> Void) {
 		self.state = state ?? AnisetteState(localUserUID: UUID().uuidString)
+		self.isEstablished = state?.provisioning != nil
 		self._onChange = onChange
 	}
 
@@ -89,52 +104,83 @@ final class AnisetteProvider {
 		for server in _orderedServers {
 			guard
 				let url = URL(string: server + "/v3/client_info"),
-				let (data, response) = try? await URLSession.shared.data(from: url),
+				let (data, response) = try? await Self._session.data(from: url),
 				(response as? HTTPURLResponse)?.statusCode == 200,
 				let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
 				let clientInfo = json["client_info"] as? String,
 				let userAgent = json["user_agent"] as? String
-			else { continue }
+			else {
+				DevLog.shared.log(.warning, "Apple ID helper \(server): no answer", category: "AppleID")
+				_skipped.insert(server)
+				continue
+			}
+			let accepted = SignInRules.acceptedClientInfo(clientInfo)
 			if state.server != server {
 				state.provisioning = nil
 				state.routingInfo = nil
 			}
 			state.server = server
-			state.clientInfo = clientInfo
+			state.clientInfo = accepted
 			state.userAgent = userAgent
-			_onChange(state)
-			return (clientInfo, userAgent)
+			return (accepted, userAgent)
 		}
 		throw AnisetteError.unreachable
 	}
 
 	private var _orderedServers: [String] {
 		let available = Self.servers.filter { !_skipped.contains($0) }
-		guard let current = state.server, available.contains(current) else { return available }
-		return [current] + available.filter { $0 != current }
+		if let current = state.server, available.contains(current) {
+			return [current] + available.filter { $0 != current }
+		}
+		// The one just used goes last, so new identities take turns between helpers.
+		return available.filter { $0 != _lastServer } + available.filter { $0 == _lastServer }
 	}
 
-	/// Drops the current helper so the next request sets up with another one. False when none is left.
+	/// Stops using the current helper, which isn't working. False when none is left.
 	func switchServer() -> Bool {
-		guard let current = state.server, Self.servers.contains(where: { $0 != current && !_skipped.contains($0) }) else { return false }
-		_skipped.insert(current)
-		state.server = nil
-		state.clientInfo = nil
-		state.userAgent = nil
-		state.provisioning = nil
-		state.routingInfo = nil
-		_onChange(state)
+		if let current = state.server { _skipped.insert(current) }
+		guard Self.servers.contains(where: { !_skipped.contains($0) }) else { return false }
+		renewIdentity()
 		return true
 	}
 
+	/// Starts over as a new device, after Apple refused this one. Saved once it's set up.
+	func renewIdentity() {
+		_lastServer = state.server ?? _lastServer
+		_recentHeaders = nil
+		isEstablished = false
+		state = AnisetteState(localUserUID: UUID().uuidString)
+	}
+
+	func markEstablished() {
+		isEstablished = true
+	}
+
 	func headers(lookup: GrandSlamLookup) async throws -> AnisetteHeaders {
+		if let recent = _recentHeaders, SignInRules.canReuseHeaders(age: Date().timeIntervalSince(recent.date)) {
+			return recent.headers
+		}
+		while true {
+			do {
+				let headers = try await _newHeaders(lookup: lookup)
+				_recentHeaders = (headers, Date())
+				return headers
+			} catch let error where error is AnisetteError || error is URLError {
+				DevLog.shared.log(.warning, "Apple ID helper \(state.server ?? "none"): \(error.localizedDescription)", category: "AppleID")
+				guard !isEstablished, switchServer() else { throw error }
+			}
+		}
+	}
+
+	private func _newHeaders(lookup: GrandSlamLookup) async throws -> AnisetteHeaders {
 		let info = try await clientInfo()
 		if state.provisioning == nil {
 			try await _provision(lookup: lookup, info: info)
 		}
 		do {
 			return try await _fetchHeaders(info: info)
-		} catch {
+		} catch AnisetteError.provisioningFailed {
+			// The helper answered but no longer accepts this setup. One that's just slow or down keeps it.
 			state.provisioning = nil
 			state.routingInfo = nil
 			_onChange(state)
@@ -154,7 +200,7 @@ final class AnisetteProvider {
 			"identifier": _identifier.base64EncodedString(),
 			"adi_pb": provisioning.base64EncodedString()
 		])
-		let (data, _) = try await URLSession.shared.data(for: request)
+		let data = try await _sendToHelper(request)
 		guard
 			let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
 			let machineID = json["X-Apple-I-MD-M"] as? String,
@@ -176,6 +222,23 @@ final class AnisetteProvider {
 		)
 	}
 
+	/// Helper servers fail now and then under load, and the next try often works.
+	private func _sendToHelper(_ request: URLRequest) async throws -> Data {
+		for attempt in 1...3 {
+			do {
+				let (data, response) = try await Self._session.data(for: request)
+				let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+				// Some helpers answer 500 when the setup itself is the problem, which setting up again fixes.
+				if ![429, 502, 503, 504].contains(status) { return data }
+				DevLog.shared.log(.warning, "Apple ID helper: HTTP \(status), attempt \(attempt)", category: "AppleID")
+			} catch let error as URLError where error.code == .timedOut || error.code == .networkConnectionLost {
+				DevLog.shared.log(.warning, "Apple ID helper: \(error.localizedDescription), attempt \(attempt)", category: "AppleID")
+			}
+			if attempt < 3 { try await Task.sleep(nanoseconds: 1_000_000_000) }
+		}
+		throw AnisetteError.unreachable
+	}
+
 	private func _provision(lookup: GrandSlamLookup, info: (clientInfo: String, userAgent: String)) async throws {
 		guard let server = state.server, var components = URLComponents(string: server + "/v3/provisioning_session") else {
 			throw AnisetteError.unreachable
@@ -191,7 +254,7 @@ final class AnisetteProvider {
 		let start = try await lookup.provisioningRequest(endpoint: "midStartProvisioning", body: [:], headers: deviceHeaders)
 		guard let spim = start["spim"] as? String else { throw AnisetteError.provisioningFailed("start") }
 
-		let socket = URLSession.shared.webSocketTask(with: socketURL)
+		let socket = Self._session.webSocketTask(with: socketURL)
 		socket.resume()
 		defer { socket.cancel(with: .normalClosure, reason: nil) }
 
@@ -221,11 +284,16 @@ final class AnisetteProvider {
 
 	private func _send(_ socket: URLSessionWebSocketTask, _ object: [String: String]) async throws {
 		let data = try JSONSerialization.data(withJSONObject: object)
-		try await socket.send(.string(String(decoding: data, as: UTF8.self)))
+		let text = String(decoding: data, as: UTF8.self)
+		try await withDeadline(Self._socketStepLimit, timeoutError: AnisetteError.unreachable) {
+			try await socket.send(.string(text))
+		}
 	}
 
 	private func _receive(_ socket: URLSessionWebSocketTask, expecting result: String) async throws -> [String: Any] {
-		let message = try await socket.receive()
+		let message = try await withDeadline(Self._socketStepLimit, timeoutError: AnisetteError.unreachable) {
+			try await socket.receive()
+		}
 		let data: Data
 		switch message {
 		case .data(let raw): data = raw

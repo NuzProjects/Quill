@@ -37,42 +37,33 @@ struct CertificatesAddView: View {
 						withAnimation(.snappy) { _isAppleIDPresenting = true }
 					} label: {
 						HStack {
-							Label(.localized("Sign In with Apple ID"), systemImage: "person.crop.circle.badge.plus")
+							Label(.localized("Sign In with Apple ID"), systemImage: "person.crop.circle")
 							Spacer()
 							Image(systemName: "chevron.right")
 								.font(.footnote.weight(.semibold))
 								.foregroundStyle(.tertiary)
 						}
 					}
-				} footer: {
-					Text(.localized("No certificate? Sign in with a free Apple ID instead. Apps signed this way last 7 days."))
-				}
-
-				Section {
 					Button {
 						_isSellerPresenting = true
 					} label: {
 						Label(.localized("Import from a Seller"), systemImage: "cart")
 					}
 				} footer: {
-					Text(.localized("Bought a certificate? Open your order page here and Quill imports the files you download."))
+					Text(.localized("No certificate? A free Apple ID works for 7 days at a time."))
 				}
 
 				NBSection(.localized("Files")) {
-					_importButton(.localized("Import Certificate File"), file: _p12URL) {
+					_importButton(.localized("Certificate (.p12)"), systemImage: "key", file: _p12URL) {
 						_isImportingP12Presenting = true
 					}
-					_importButton(.localized("Import Provisioning File"), file: _provisionURL) {
+					_importButton(.localized("Provisioning Profile"), systemImage: "doc.badge.gearshape", file: _provisionURL) {
 						_isImportingMobileProvisionPresenting = true
 					}
 				}
-				NBSection(.localized("Password")) {
-					SecureField(.localized("Enter Password"), text: $_p12Password)
-				} footer: {
-					Text(.localized("Enter the password associated with the private key. Leave it blank if theres no password required."))
-				}
 
 				Section {
+					SecureField(.localized("Password (if any)"), text: $_p12Password)
 					TextField(.localized("Nickname (Optional)"), text: $_certificateName)
 				}
 			}
@@ -120,17 +111,22 @@ struct CertificatesAddView: View {
 }
 
 extension CertificatesAddView {
-	@ViewBuilder
 	private func _importButton(
 		_ title: String,
+		systemImage: String,
 		file: URL?,
 		action: @escaping () -> Void
 	) -> some View {
-		Button(title) {
-			action()
+		Button(action: action) {
+			HStack {
+				Label(title, systemImage: systemImage)
+				Spacer()
+				if file != nil {
+					Image(systemName: "checkmark")
+						.font(.body.weight(.semibold))
+				}
+			}
 		}
-		.foregroundColor(file == nil ? .accentColor : .disabled())
-		.disabled(file != nil)
 		.animation(.easeInOut(duration: 0.3), value: file != nil)
 	}
 }

@@ -37,19 +37,6 @@ struct AppleIDSignInView: View {
 						.textInputAutocapitalization(.characters)
 						.autocorrectionDisabled()
 				}
-			} header: {
-				VStack(alignment: .leading, spacing: 6) {
-					Text(.localized("Sign In with Apple ID"))
-						.font(.title2.bold())
-						.foregroundStyle(.primary)
-					Text(.localized("No certificate? Sign in with a free Apple ID instead. Apps signed this way last 7 days."))
-						.font(.subheadline)
-						.foregroundStyle(Color(uiColor: .secondaryLabel))
-				}
-				.textCase(nil)
-				.fixedSize(horizontal: false, vertical: true)
-				.frame(maxWidth: .infinity, alignment: .leading)
-				.padding(.bottom, 10)
 			} footer: {
 				VStack(alignment: .leading, spacing: 10) {
 					if _udidSource == nil {
@@ -63,9 +50,9 @@ struct AppleIDSignInView: View {
 						.buttonBorderShape(.capsule)
 						.controlSize(.small)
 						.tint(.accentColor)
-						Text(.localized("Apple needs this device's UDID to register it. Tap Find My UDID and allow the download, then open Settings, tap Profile Downloaded and Install. Nothing stays installed, and Settings brings you straight back here with your UDID filled in."))
+						Text(.localized("Tap Find My UDID, allow the download, then in Settings tap Profile Downloaded and Install. Nothing stays installed."))
 					}
-					Text(.localized("Your Apple ID and password go only to Apple and are kept in this device's Keychain. A sign-in helper server identifies this device to Apple, but it never sees your password."))
+					Text(.localized("Your password goes only to Apple and stays in this device's Keychain. The sign-in helper server never sees it."))
 				}
 			}
 
@@ -95,7 +82,6 @@ struct AppleIDSignInView: View {
 				.listRowInsets(EdgeInsets())
 			}
 		}
-		.modifier(_TopMargin())
 		.interactiveDismissDisabled(_isWorking)
 		.onReceive(NotificationCenter.default.publisher(for: AppleIDAccount.detectedUDIDNotification)) { note in
 			if let udid = note.object as? String {
@@ -181,16 +167,6 @@ extension AppleIDCodePrompt {
 				return
 			}
 			presenter.present(alert, animated: true)
-		}
-	}
-}
-
-private struct _TopMargin: ViewModifier {
-	func body(content: Content) -> some View {
-		if #available(iOS 17.0, *) {
-			content.contentMargins(.top, 4, for: .scrollContent)
-		} else {
-			content
 		}
 	}
 }
