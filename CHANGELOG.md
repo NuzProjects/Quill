@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Fixed
+- Open Settings on the pairing screen opened the Apps list. It now opens the first page of Settings, with Privacy & Security one tap away
+
 ## [1.4.5 Beta 4](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta4) - 2026-12-27
 
 ### Changed
