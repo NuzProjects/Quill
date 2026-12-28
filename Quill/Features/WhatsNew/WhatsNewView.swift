@@ -12,12 +12,13 @@ enum WhatsNew {
 	// Betas list only what changed in that beta. Clear and refill these each beta.
 	// Stable releases summarize the whole version.
 	static let features: [Item] = [
-		Item(icon: "checklist", title: "Setup Moved", detail: "It's the first row under Settings → Installation."),
-		Item(icon: "wifi", title: "Pairing Needs Wi-Fi", detail: "Pairing without a computer asks for Wi-Fi, and its steps now slide.")
+		Item(icon: "bolt", title: "Faster VPN Prompt", detail: "My iPhone says right away when the VPN is off."),
+		Item(icon: "iphone", title: "Tidier My iPhone", detail: "Shorter text and one main button.")
 	]
 
 	static let fixes: [Item] = [
-		Item(icon: "iphone", title: "My iPhone", detail: "Centered spinner, and a hint when the VPN may be off.")
+		Item(icon: "hand.tap", title: "My iPhone Buttons", detail: "They no longer stay grey after pairing."),
+		Item(icon: "gear", title: "Open Settings", detail: "Now opens Settings' first page, not the Apps list.")
 	]
 
 	private static let seenKey = "WhatsNew.seenVersion"
