@@ -16,6 +16,7 @@ struct WireGuardSetupView: View {
 		.navigationBarTitleDisplayMode(.inline)
 		.onAppear { _portTaken = !LoopbackVPN.shared.startIfEnabled() }
 		.onChange(of: _isOn) { isOn in
+			// Resetting Quill's settings turns it off.
 			if isOn {
 				_portTaken = !LoopbackVPN.shared.startIfEnabled()
 			} else {
@@ -33,7 +34,7 @@ struct WireGuardSetupView: View {
 				title: .localized("Set Up WireGuard"),
 				systemImage: _portTaken ? "exclamationmark.triangle" : "network",
 				message: _portTaken
-					? .localized("Another app is already answering WireGuard. Close SideStore, SideInstaller or similar apps, then turn this off and on again.")
+					? .localized("Another app is already answering WireGuard. Close SideStore, SideInstaller or similar apps, then open this screen again.")
 					: .localized("Three quick steps. Stay on Wi-Fi: WireGuard stops in Airplane Mode.")
 			) {
 				VStack(alignment: .leading, spacing: 14) {
@@ -55,11 +56,6 @@ struct WireGuardSetupView: View {
 						_label(.localized("Add Quill Tunnel"))
 					}
 					.buttonStyle(.borderedProminent)
-
-					Button(.localized("Turn Off")) { _isOn = false }
-						.buttonStyle(.borderless)
-						.font(.callout)
-						.padding(.top, 4)
 				}
 				.frame(maxWidth: 320)
 			}

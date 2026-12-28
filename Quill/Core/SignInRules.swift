@@ -12,6 +12,20 @@ enum SignInRules {
 	/// request made each step wait on the helper server.
 	static let headerLifetime: TimeInterval = 30
 
+	/// The app and Mac each request says it comes from. Since 2026-12-25 Apple answers -20970 ("account information
+	/// was entered incorrectly") to a sign-in that names no app, before it looks at the account.
+	static let appName = "Xcode"
+	/// Has to be the same while setting up an identity and signing in with it, or Apple may refuse it with -29004.
+	static let serialNumber = "C02LKHBBFD57"
+	static let requestHeaders = [
+		"X-Apple-Client-App-Name": appName,
+		"X-Apple-I-Client-Bundle-Id": "com.apple.dt.Xcode",
+		"X-Apple-App-Info": "com.apple.gs.xcode.auth",
+		"X-Apple-I-SRL-NO": serialNumber
+	]
+	/// The same, inside the body of a password request.
+	static let clientData = ["capp": appName, "X-Apple-I-SRL-NO": serialNumber]
+
 	/// Apple answers 503 to a system written "macOS", which some helper servers still send.
 	static func acceptedClientInfo(_ clientInfo: String) -> String {
 		clientInfo.replacingOccurrences(of: "<macOS;", with: "<Mac OS X;")

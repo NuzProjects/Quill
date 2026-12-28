@@ -250,13 +250,14 @@ struct MyPhoneSections: View {
 	private var _setupTitle: String {
 		if model.needsPairing { return .localized("Set Up My iPhone") }
 		if model.needsPairingAgain { return .localized("Pair Your iPhone Again") }
+		if model.isVPNMissing { return .localized("Turn On Your VPN") }
 		if model.isOffWiFi { return .localized("Try on Wi-Fi") }
 		return model.isVPNOff ? .localized("Turn On Your VPN") : .localized("Can't Read Your iPhone")
 	}
 
 	private var _setupImage: String {
 		if model.needsPairing || model.needsPairingAgain { return "iphone" }
-		if model.isOffWiFi { return "wifi" }
+		if model.isOffWiFi, !model.isVPNMissing { return "wifi" }
 		return model.isVPNOff ? "network" : "exclamationmark.triangle"
 	}
 
@@ -352,6 +353,15 @@ struct MyPhoneDialogs: ViewModifier {
 		content
 		.task(id: isShowing) {
 			if isShowing { await model.load() }
+		}
+		// Turning the VPN on from Control Center can take a moment after you're back.
+		.task(id: isShowing && model.isVPNMissing) {
+			guard isShowing, model.isVPNMissing else { return }
+			while !VPNConnector.isVPNOn() {
+				do { try await Task.sleep(nanoseconds: 1_000_000_000) } catch { return }
+			}
+			// Its own task: loading clears the flag, which cancels this one.
+			Task { await model.load() }
 		}
 		// Coming back from WireGuard or Settings tries again by itself.
 		.onChange(of: _scenePhase) { phase in

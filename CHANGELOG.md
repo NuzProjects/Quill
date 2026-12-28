@@ -6,6 +6,17 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.5 Beta 7](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta7) - 2026-12-28
+
+### Removed
+- The Turn Off button on the Set Up WireGuard screen
+
+### Changed
+- My iPhone says to turn on your VPN straight away when none is on, with no spinner first
+
+### Fixed
+- Apple ID sign-in said the account information was wrong (-20970) even when it was right. Apple now turns down sign-ins that don't name the app they come from, so Quill's do. This hasn't been tested against Apple yet
+
 ## [1.4.5 Beta 6](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta6) - 2026-12-27
 
 ### Changed
