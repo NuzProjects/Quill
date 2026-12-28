@@ -45815,6 +45815,95 @@
         }
       }
     },
+    "Apple didn't recognize this Apple ID. Check it for typos, or use the account's email address instead of a phone number." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple didn't recognize this Apple ID. Check it for typos, or use the account's email address instead of a phone number."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple nie rozpoznaje tego Apple ID. Sprawdź, czy nie ma literówki, albo użyj adresu e-mail konta zamiast numeru telefonu."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple에서 이 Apple ID를 인식하지 못했습니다. 오타가 없는지 확인하거나 전화번호 대신 계정의 이메일 주소를 사용하세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple bu Apple Kimliğini tanımadı. Yazım hatası olup olmadığını kontrol edin veya telefon numarası yerine hesabın e-posta adresini kullanın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 无法识别此 Apple ID。请检查是否有输入错误，或使用账户的电子邮件地址代替电话号码。"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم تتعرّف Apple على معرّف Apple هذا. تحقّق من عدم وجود أخطاء إملائية، أو استخدم عنوان البريد الإلكتروني للحساب بدلاً من رقم الهاتف."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple không nhận ra Apple ID này. Hãy kiểm tra lỗi chính tả hoặc dùng địa chỉ email của tài khoản thay cho số điện thoại."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple non ha riconosciuto questo ID Apple. Controlla che non ci siano errori di battitura o usa l'indirizzo email dell'account invece del numero di telefono."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple hat diese Apple-ID nicht erkannt. Prüfe sie auf Tippfehler oder verwende die E-Mail-Adresse des Accounts statt einer Telefonnummer."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple tidak mengenali Apple ID ini. Periksa salah ketik, atau gunakan alamat email akun, bukan nomor telepon."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple toto Apple ID nerozpoznal. Zkontrolujte překlepy nebo místo telefonního čísla použijte e-mailovou adresu účtu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple n’a pas reconnu cet identifiant Apple. Vérifiez qu’il ne contient pas de faute de frappe ou utilisez l’adresse e-mail du compte au lieu d’un numéro de téléphone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple не распознала этот Apple ID. Проверьте, нет ли опечаток, или используйте адрес электронной почты аккаунта вместо номера телефона."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple no ha reconocido este Apple ID. Comprueba que no haya errores o usa la dirección de correo de la cuenta en lugar de un número de teléfono."
+          }
+        }
+      }
+    },
     "Apple sent an unexpected reply (%@). Try again." : {
       "extractionState" : "manual",
       "localizations" : {
