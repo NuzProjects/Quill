@@ -6,12 +6,17 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.5 Beta 6](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta6) - 2026-12-27
+
 ### Changed
+- The pairing choices in Setup open from their row, and the VPN step ticks whenever your VPN is on
 - Off Wi-Fi, My iPhone now says it may need Wi-Fi instead of only pointing at the VPN
 - Swipe to delete on My iPhone works like the Library's, and the "Swipe an app to delete it" line is gone
+- Cleaner New Certificate and Apple ID screens
 
 ### Fixed
-- Signing in with an Apple ID could spin forever. Slow helper servers now time out and Quill moves on to another, Apple refusing a sign-in setup is retried right away with a new one, and each step waits on the helper less
+- The rows in Setup now match, and it can see that the VPN is on over cellular
+- Apple ID sign-in gives up on a slow helper server instead of spinning, and retries with a new setup if Apple refuses one. This hasn't been tested against Apple yet
 
 ## [1.4.5 Beta 5](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta5) - 2026-12-27
 
