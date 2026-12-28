@@ -6,6 +6,13 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- My iPhone says right away when the VPN is off, and loads by itself once it connects
+- My iPhone is tidier: shorter text, one main button, app rows show just the version
+
+### Fixed
+- My iPhone's buttons no longer stay greyed out while it reconnects after you close the pairing screen
+
 ## [1.4.5 Beta 4](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta4) - 2026-12-27
 
 ### Changed

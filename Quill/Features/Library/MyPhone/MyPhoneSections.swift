@@ -138,7 +138,7 @@ struct MyPhoneSections: View {
 			if let error = model.loadError {
 				if model.hasLoaded {
 					// A reload failed; the list from before stays below.
-					_footnote(model.needsPairingAgain ? error : _withVPNHint(error))
+					_footnote(error)
 					if model.needsPairingAgain {
 						Button(PairingHealth.actionTitle, systemImage: "iphone", action: _pair)
 					} else {
@@ -161,76 +161,77 @@ struct MyPhoneSections: View {
 							.foregroundStyle(.secondary)
 					}
 				} footer: {
-					Text(.localized("The sideloaded apps on this iPhone, and when each one stops opening. Swipe an app to delete it."))
+					if !_apps.isEmpty {
+						Text(.localized("Swipe an app to delete it."))
+					}
 				}
 
 				if search.isEmpty, !model.unused.isEmpty {
 					Button(role: .destructive) {
 						model.isConfirmingProfiles = true
 					} label: {
-						Label(String(format: .localized("Remove Unused Profiles (%lld)"), model.unused.count), systemImage: "doc.badge.gearshape")
+						Text(String(format: .localized("Remove Unused Profiles (%lld)"), model.unused.count))
+							.frame(maxWidth: .infinity)
 					}
+					.buttonStyle(.bordered)
+					.controlSize(.large)
 					.disabled(model.isWorking)
-					_footnote(.localized("Provisioning profiles that have expired or don't match any installed app. Your apps and their data aren't touched."))
+					.listRowSeparator(.hidden)
+					.listRowBackground(Color.clear)
 				}
 			}
 		}
 	}
 
-	/// Shown until the phone has been read once: what's needed, and one main thing to do.
+	/// Shown until the phone has been read once: what's needed, one main thing to do, and at
+	/// most one other.
 	private func _setup(_ error: String) -> some View {
 		QuillEmptyState(
 			title: _setupTitle,
-			systemImage: model.needsPairing || model.needsPairingAgain ? "iphone" : "exclamationmark.triangle",
+			systemImage: _setupImage,
 			message: model.needsPairing
 				? (OnDevicePairing.isSupported
-					? .localized("See the apps on this iPhone and when they expire. Quill sets it up right here, no computer needed.")
-					: .localized("See the apps on this iPhone and when they expire. You need a VPN and a pairing file. Before iOS 27, making that file takes a computer once."))
-				: model.needsPairingAgain ? error : _withVPNHint(error)
+					? .localized("See your apps and when they expire. No computer needed.")
+					: .localized("See your apps and when they expire. You need a VPN and a pairing file, which takes a computer once before iOS 27."))
+				: error
 		) {
 			VStack(spacing: 10) {
 				Button {
 					if model.needsPairing || model.needsPairingAgain {
 						_pair()
+					} else if _connectsLocalDevVPN {
+						UIApplication.open("localdevvpn://enable?scheme=feather")
 					} else {
 						Task { await model.load() }
 					}
 				} label: {
-					// Text alone: a list tints a label's icon, which vanishes on the fill.
-					Text(_mainTitle)
-						.fontWeight(.semibold)
-						.frame(maxWidth: .infinity)
+					// No label icon: a list tints it, which vanishes on the fill.
+					Group {
+						if model.isLoading, !model.needsPairing, !model.needsPairingAgain, !_connectsLocalDevVPN {
+							ProgressView()
+						} else {
+							Text(_mainTitle)
+								.fontWeight(.semibold)
+						}
+					}
+					.frame(maxWidth: .infinity)
 				}
 				.buttonStyle(.borderedProminent)
 
-				if VPNConnector.isLocalDevVPNInstalled {
-					_secondaryButton(.localized("Connect to LocalDevVPN")) {
-						UIApplication.open("localdevvpn://enable?scheme=feather")
-					}
-				}
-				if !VPNConnector.isLocalDevVPNInstalled || LoopbackVPN.isEnabled {
+				// The VPN only comes up when it's the thing in the way, or before first setup.
+				if (model.needsPairing || model.isVPNOff), !_connectsLocalDevVPN {
 					_secondaryButton(.localized("Set Up WireGuard")) {
 						model.isSettingUpVPN = true
 					}
-				}
-
-				// Only once reading fails: the first setup has one way in.
-				if !model.needsPairing {
-					Button(model.needsPairingAgain ? .localized("Try Again") : PairingHealth.actionTitle) {
-						if model.needsPairingAgain {
-							Task { await model.load() }
-						} else {
-							_pair()
-						}
-					}
-					.buttonStyle(.borderless)
-					.font(.callout)
-					.padding(.top, 4)
+				} else if !model.needsPairing, !model.needsPairingAgain, !model.isVPNOff {
+					Button(PairingHealth.actionTitle, action: _pair)
+						.buttonStyle(.borderless)
+						.font(.callout)
+						.padding(.top, 4)
 				}
 			}
 			.controlSize(.large)
 			.frame(maxWidth: 320)
-			.disabled(model.isLoading)
 		}
 		.padding(.top, 24)
 		.listRowInsets(EdgeInsets())
@@ -238,17 +239,8 @@ struct MyPhoneSections: View {
 		.listRowBackground(Color.clear)
 	}
 
-	/// A VPN that's switched off is the usual reason reading fails, and the error that comes
-	/// back doesn't always say so.
-	private func _withVPNHint(_ error: String) -> String {
-		let usesLocalDevVPN = VPNConnector.isLocalDevVPNInstalled && !LoopbackVPN.isEnabled
-		let name = usesLocalDevVPN ? "LocalDevVPN" : "WireGuard"
-		// Some errors already say which VPN to turn on.
-		guard !error.contains(name) else { return error }
-		let hint: String = usesLocalDevVPN
-			? .localized("LocalDevVPN might be turned off. Connect it, then try again.")
-			: .localized("WireGuard might be turned off. Turn on the Quill tunnel, then try again.")
-		return error + "\n\n" + hint
+	private var _connectsLocalDevVPN: Bool {
+		model.isVPNOff && VPNConnector.isLocalDevVPNInstalled && !LoopbackVPN.isEnabled
 	}
 
 	private func _pair() {
@@ -261,11 +253,18 @@ struct MyPhoneSections: View {
 
 	private var _setupTitle: String {
 		if model.needsPairing { return .localized("Set Up My iPhone") }
-		return model.needsPairingAgain ? .localized("Pair Your iPhone Again") : .localized("Can't Read Your iPhone")
+		if model.needsPairingAgain { return .localized("Pair Your iPhone Again") }
+		return model.isVPNOff ? .localized("Turn On Your VPN") : .localized("Can't Read Your iPhone")
+	}
+
+	private var _setupImage: String {
+		if model.needsPairing || model.needsPairingAgain { return "iphone" }
+		return model.isVPNOff ? "network" : "exclamationmark.triangle"
 	}
 
 	private var _mainTitle: String {
 		if model.needsPairingAgain { return PairingHealth.actionTitle }
+		if _connectsLocalDevVPN { return .localized("Connect to LocalDevVPN") }
 		guard model.needsPairing else { return .localized("Try Again") }
 		return OnDevicePairing.isSupported ? .localized("Pair This iPhone") : .localized("Import Pairing File")
 	}
@@ -305,11 +304,13 @@ struct MyPhoneSections: View {
 			VStack(alignment: .leading, spacing: 2) {
 				Text(app.name)
 					.lineLimit(1)
-				Text([app.version, app.bundleID].compactMap { $0 }.joined(separator: " • "))
-					.font(.footnote)
-					.foregroundStyle(.secondary)
-					.lineLimit(1)
-					.truncationMode(.middle)
+				// The bundle ID is a long press away.
+				if let version = app.version {
+					Text(version)
+						.font(.footnote)
+						.foregroundStyle(.secondary)
+						.lineLimit(1)
+				}
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 
@@ -345,11 +346,18 @@ struct MyPhoneSections: View {
 struct MyPhoneDialogs: ViewModifier {
 	@ObservedObject var model: MyPhoneModel
 	let isShowing: Bool
+	@Environment(\.scenePhase) private var _scenePhase
 
 	func body(content: Content) -> some View {
 		content
 		.task(id: isShowing) {
 			if isShowing { await model.load() }
+		}
+		// Coming back from WireGuard or Settings tries again by itself.
+		.onChange(of: _scenePhase) { phase in
+			if phase == .active, isShowing, model.loadError != nil {
+				Task { await model.load() }
+			}
 		}
 		.alert(
 			String(format: .localized("Delete %@?"), model.appToDelete?.name ?? ""),
@@ -369,7 +377,7 @@ struct MyPhoneDialogs: ViewModifier {
 			}
 			Button(.localized("Cancel"), role: .cancel) {}
 		} message: {
-			Text(model.unused.map(\.name).prefix(8).joined(separator: "\n"))
+			Text(.localized("Your apps and their data aren't touched.") + "\n\n" + model.unused.map(\.name).prefix(8).joined(separator: "\n"))
 		}
 		.alert(.localized("Something Went Wrong"), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
 			Button(.localized("OK"), role: .cancel) {}
