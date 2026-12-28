@@ -55,9 +55,9 @@ final class GrandSlamLookup {
 		throw GrandSlamError.badResponse(step)
 	}
 
-	static func send(_ request: URLRequest, step: String) async throws -> Data {
+	static func send(_ request: URLRequest, step: String, attempts: Int = 3) async throws -> Data {
 		var lastStatus = 0
-		for attempt in 0..<3 {
+		for attempt in 0..<attempts {
 			let session = Self.session()
 			defer { session.finishTasksAndInvalidate() }
 			let (data, response) = try await session.data(for: request)
@@ -65,7 +65,7 @@ final class GrandSlamLookup {
 			if [502, 503, 504].contains(status) {
 				lastStatus = status
 				DevLog.shared.log(.warning, "Apple ID \(step): HTTP \(status), attempt \(attempt + 1)", category: "AppleID")
-				try await Task.sleep(nanoseconds: 3_000_000_000)
+				if attempt + 1 < attempts { try await Task.sleep(nanoseconds: 3_000_000_000) }
 				continue
 			}
 			if status >= 400 {
@@ -84,17 +84,12 @@ final class GrandSlamLookup {
 		self.anisette = anisette
 	}
 
-	/// Sets up again with another sign-in helper server. False when none is left.
-	func switchHelperServer() -> Bool {
-		guard anisette.switchServer() else { return false }
-		_endpoints = nil
-		return true
-	}
-
 	static func session() -> URLSession {
 		let configuration = URLSessionConfiguration.ephemeral
 		configuration.httpShouldUsePipelining = false
 		configuration.httpMaximumConnectionsPerHost = 1
+		configuration.timeoutIntervalForRequest = 25
+		configuration.timeoutIntervalForResource = 60
 		return URLSession(configuration: configuration)
 	}
 
@@ -147,7 +142,7 @@ final class GrandSlamClient {
 		self._lookup = lookup
 	}
 
-	private func _operation(_ name: String, username: String, parameters: [String: Any]) async throws -> [String: Any] {
+	private func _operation(_ name: String, username: String, parameters: [String: Any], attempts: Int = 3) async throws -> [String: Any] {
 		let headers = try await _lookup.anisette.headers(lookup: _lookup)
 		var anisette = headers.dictionary
 		anisette["X-MMe-Client-Info"] = nil
@@ -179,7 +174,7 @@ final class GrandSlamClient {
 			format: .xml,
 			options: 0
 		)
-		let data = try await GrandSlamLookup.send(request, step: name)
+		let data = try await GrandSlamLookup.send(request, step: name, attempts: attempts)
 		return try GrandSlamLookup.operationResponse(data, step: name)
 	}
 
@@ -191,15 +186,7 @@ final class GrandSlamClient {
 		var srp = SRPClient()
 		let protocols = ["s2k", "s2k_fo"]
 		let parameters: [String: Any] = ["ps": protocols, "A2k": srp.publicKey]
-		let start: [String: Any]
-		do {
-			start = try await _operation("init", username: username, parameters: parameters)
-		} catch GrandSlamError.unavailable(503) where !isRetry {
-			// A helper server Apple has stopped accepting shows up as a 503 that never clears.
-			guard _lookup.switchHelperServer() else { throw GrandSlamError.unavailable(503) }
-			DevLog.shared.log(.warning, "Apple ID init: HTTP 503, trying another helper server", category: "AppleID")
-			start = try await _operation("init", username: username, parameters: parameters)
-		}
+		let start = try await _start(username: username, parameters: parameters, isRetry: isRetry)
 		guard
 			let selected = start["sp"] as? String,
 			let cookie = start["c"] as? String,
@@ -245,6 +232,33 @@ final class GrandSlamClient {
 
 		try await _secondFactor(mode: mode, login: login, code: code)
 		return try await _authenticate(username: username, password: password, code: code, isRetry: true)
+	}
+
+	/// The first request that names the account. Apple may refuse the helper's identity here, before looking at
+	/// the password, and waiting doesn't change its mind, so a new identity is tried instead.
+	private func _start(username: String, parameters: [String: Any], isRetry: Bool) async throws -> [String: Any] {
+		let anisette = _lookup.anisette
+		let began = Date()
+		var tried = 1
+		while true {
+			do {
+				let start = try await _operation("init", username: username, parameters: parameters, attempts: anisette.isEstablished ? 3 : 1)
+				anisette.markEstablished()
+				return start
+			} catch let error as GrandSlamError {
+				let isRefusal: Bool
+				switch error {
+				case .unavailable(let status): isRefusal = SignInRules.isIdentityRefusal(httpStatus: status)
+				case .apple(let code, _): isRefusal = SignInRules.isIdentityRefusal(appleCode: code)
+				default: isRefusal = false
+				}
+				// After the code, a new identity would only ask for another one.
+				guard isRefusal, !isRetry, SignInRules.canTryAnotherIdentity(tried: tried, elapsed: Date().timeIntervalSince(began)) else { throw error }
+				DevLog.shared.log(.warning, "Apple ID init: identity \(tried) refused, trying another", category: "AppleID")
+				anisette.renewIdentity()
+				tried += 1
+			}
+		}
 	}
 
 	private func _secondFactorRequest(_ url: URL, login: GrandSlamLogin, method: String = "GET", json: [String: Any]? = nil, extra: [String: String] = [:]) async throws -> (Int, Data) {
