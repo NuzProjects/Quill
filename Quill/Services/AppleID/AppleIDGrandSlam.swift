@@ -12,7 +12,7 @@ enum GrandSlamError: LocalizedError {
 		switch self {
 		case .apple(let code, let message):
 			if code == -22406 { return String.localized("The Apple ID or password is incorrect.") }
-			if code == -20970 { return String.localized("Apple didn't recognize this Apple ID. Check it for typos, or use the account's email address instead of a phone number.") }
+			if code == -20970 { return String.localized("Apple didn't recognize this Apple ID. Check it for typos, or use the account's email address instead of a phone number.") + " (\(code))" }
 			return "\(message) (\(code))"
 		case .badResponse(let step): return String(format: String.localized("Apple sent an unexpected reply (%@). Try again."), step)
 		case .wrongCode: return String.localized("That verification code is incorrect.")
