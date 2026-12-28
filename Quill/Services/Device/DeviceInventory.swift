@@ -32,6 +32,8 @@ final class MyPhoneModel: ObservableObject {
 	@Published private(set) var needsPairingAgain = false
 	/// The VPN's tunnel isn't answering, so nothing can be read until it's turned on.
 	@Published private(set) var isVPNOff = false
+	/// No VPN is switched on at all, which is known without trying to reach the device.
+	@Published private(set) var isVPNMissing = false
 	/// Reading may not work over cellular, even with the VPN on and the phone paired.
 	@Published private(set) var isOffWiFi = false
 
@@ -41,16 +43,27 @@ final class MyPhoneModel: ObservableObject {
 		defer { isLoading = false }
 		needsPairing = !FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile())
 		isOffWiFi = !OnDevicePairing.isOnWiFi
+		isVPNMissing = !needsPairing && JITAvailability.isSupported && !VPNConnector.isVPNOn()
+		if isVPNMissing {
+			// WireGuard connects to Quill, so be listening for when it's turned on.
+			LoopbackVPN.shared.startIfEnabled()
+			isVPNOff = true
+			needsPairingAgain = false
+			loadError = Self._vpnOffMessage
+			// With Auto-VPN, connecting below opens LocalDevVPN. Otherwise there is nothing
+			// to wait for, and the screen reloads once a VPN comes up.
+			if !(VPNConnector.isEnabled && VPNConnector.isLocalDevVPNInstalled) { return }
+		}
 		// Say the VPN is off right away. Connecting below still waits for it, so the list
 		// comes up by itself if it's turned on in the meantime.
-		if !needsPairing, JITAvailability.isSupported {
+		if !isVPNMissing, !needsPairing, JITAvailability.isSupported {
 			isVPNOff = await Self._isTunnelDown()
+			if isVPNOff {
+				loadError = isOffWiFi ? Self._offWiFiMessage : Self._vpnOffMessage
+				needsPairingAgain = false
+			}
 		} else {
-			isVPNOff = false
-		}
-		if isVPNOff {
-			loadError = isOffWiFi ? Self._offWiFiMessage : Self._vpnOffMessage
-			needsPairingAgain = false
+			isVPNOff = isVPNMissing
 		}
 		do {
 			try await _prepare()
@@ -65,6 +78,7 @@ final class MyPhoneModel: ObservableObject {
 			unused = DeviceAppRules.unusedProfiles(inventory.profiles, apps: inventory.apps, now: Date())
 			hasLoaded = true
 			isVPNOff = false
+			isVPNMissing = false
 			loadError = nil
 			needsPairingAgain = false
 			// Separate, so a reload after a delete doesn't wait for icons.
@@ -82,7 +96,8 @@ final class MyPhoneModel: ObservableObject {
 			}
 			if isVPNOff { loadError = Self._vpnOffMessage }
 			// Off Wi-Fi a VPN that's on can look off, so don't only blame the VPN.
-			if isOffWiFi, !needsPairing, !needsPairingAgain { loadError = Self._offWiFiMessage }
+			isVPNMissing = isVPNOff && !VPNConnector.isVPNOn()
+			if isOffWiFi, !isVPNMissing, !needsPairing, !needsPairingAgain { loadError = Self._offWiFiMessage }
 		}
 	}
 

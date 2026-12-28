@@ -9,6 +9,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ### Removed
 - The Turn Off button on the Set Up WireGuard screen
 
+### Changed
+- My iPhone says to turn on your VPN straight away when none is on, with no spinner first
+
 ## [1.4.5 Beta 6](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5-beta6) - 2026-12-27
 
 ### Changed
