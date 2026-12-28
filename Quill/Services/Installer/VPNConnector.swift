@@ -43,11 +43,11 @@ enum VPNConnector {
 	/// to answer.
 	static func isVPNOn() -> Bool {
 		var list: UnsafeMutablePointer<ifaddrs>?
-		guard getifaddrs(&list) == 0 else { return false }
+		guard getifaddrs(&list) == 0, let list else { return false }
 		defer { freeifaddrs(list) }
-		return sequence(first: list, next: { $0?.pointee.ifa_next }).contains { entry in
+		return sequence(first: list, next: { $0.pointee.ifa_next }).contains { pointer in
+			let entry = pointer.pointee
 			guard
-				let entry = entry?.pointee,
 				entry.ifa_flags & UInt32(IFF_UP) != 0,
 				let address = entry.ifa_addr,
 				address.pointee.sa_family == sa_family_t(AF_INET)
