@@ -150,8 +150,15 @@ struct LibraryView: View {
 			.overlay {
 				// The first read of the phone, in the middle of the screen.
 				if _shown == .phone, _phone.isLoading, !_phone.hasLoaded, _phone.loadError == nil {
-					ProgressView()
-						.controlSize(.large)
+					VStack(spacing: 12) {
+						ProgressView()
+							.controlSize(.large)
+						if _phone.isOffWiFi {
+							Text(.localized("If this keeps going, try Wi-Fi."))
+								.font(.footnote)
+								.foregroundStyle(.secondary)
+						}
+					}
 				} else if
 					_shown == .library,
 					_filteredSignedApps.isEmpty,

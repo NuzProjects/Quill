@@ -32,12 +32,15 @@ final class MyPhoneModel: ObservableObject {
 	@Published private(set) var needsPairingAgain = false
 	/// The VPN's tunnel isn't answering, so nothing can be read until it's turned on.
 	@Published private(set) var isVPNOff = false
+	/// Reading may not work over cellular, even with the VPN on and the phone paired.
+	@Published private(set) var isOffWiFi = false
 
 	func load() async {
 		guard !isLoading else { return }
 		isLoading = true
 		defer { isLoading = false }
 		needsPairing = !FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile())
+		isOffWiFi = !OnDevicePairing.isOnWiFi
 		// Say the VPN is off right away. Connecting below still waits for it, so the list
 		// comes up by itself if it's turned on in the meantime.
 		if !needsPairing, JITAvailability.isSupported {
@@ -46,7 +49,7 @@ final class MyPhoneModel: ObservableObject {
 			isVPNOff = false
 		}
 		if isVPNOff {
-			loadError = Self._vpnOffMessage
+			loadError = isOffWiFi ? Self._offWiFiMessage : Self._vpnOffMessage
 			needsPairingAgain = false
 		}
 		do {
@@ -78,6 +81,8 @@ final class MyPhoneModel: ObservableObject {
 				isVPNOff = await Self._isTunnelDown()
 			}
 			if isVPNOff { loadError = Self._vpnOffMessage }
+			// Off Wi-Fi a VPN that's on can look off, so don't only blame the VPN.
+			if isOffWiFi, !needsPairing, !needsPairingAgain { loadError = Self._offWiFiMessage }
 		}
 	}
 
@@ -90,6 +95,10 @@ final class MyPhoneModel: ObservableObject {
 			isUp = await Task.detached(operation: { VPNConnector.isTunnelUp() }).value
 		}
 		return !isUp
+	}
+
+	private static var _offWiFiMessage: String {
+		.localized("This may need Wi-Fi. Connect to Wi-Fi, keep your VPN on, and try again.")
 	}
 
 	private static var _vpnOffMessage: String {
