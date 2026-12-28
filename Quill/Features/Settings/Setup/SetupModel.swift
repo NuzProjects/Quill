@@ -26,8 +26,9 @@ final class SetupModel: ObservableObject {
 		state.notificationsAllowed = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
 
 		LoopbackVPN.shared.startIfEnabled()
+		state.isVPNOn = VPNConnector.isVPNOn()
 		// The check blocks while it tries to connect.
-		state.isVPNConnected = await Task.detached { VPNConnector.isTunnelUp() }.value
+		state.isDeviceReachable = await Task.detached { VPNConnector.isTunnelUp() }.value
 		hasChecked = true
 	}
 }

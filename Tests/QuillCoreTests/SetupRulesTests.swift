@@ -16,7 +16,7 @@ final class SetupRulesTests: XCTestCase {
 		var state = SetupRules.State(certificate: .good, usesIdevice: true)
 		XCTAssertEqual(SetupRules.remaining(in: SetupRules.steps(for: state)), 2)
 		state.isPaired = true
-		state.isVPNConnected = true
+		state.isVPNOn = true
 		XCTAssertEqual(SetupRules.remaining(in: SetupRules.steps(for: state)), 0)
 	}
 
@@ -25,6 +25,19 @@ final class SetupRulesTests: XCTestCase {
 			let steps = SetupRules.steps(for: SetupRules.State(certificate: health))
 			XCTAssertEqual(steps.first?.isDone, isDone)
 		}
+	}
+
+	/// On cellular the VPN can be on while the device doesn't answer. That's still set up.
+	func testVPNCountsWhenOnButUnreachable() {
+		let steps = SetupRules.steps(for: SetupRules.State(isVPNOn: true))
+		XCTAssertEqual(steps.first { $0.kind == .vpn }?.isDone, true)
+	}
+
+	func testRecognisesLoopbackVPNInterfaces() {
+		XCTAssertTrue(SetupRules.isLoopbackVPN(interface: "utun4", address: "10.7.0.10"))
+		XCTAssertTrue(SetupRules.isLoopbackVPN(interface: "utun2", address: "10.7.0.0"))
+		XCTAssertFalse(SetupRules.isLoopbackVPN(interface: "en0", address: "10.7.0.10"))
+		XCTAssertFalse(SetupRules.isLoopbackVPN(interface: "utun4", address: "10.8.0.2"))
 	}
 
 	func testHidesDeviceStepsWhenNothingCanUseThem() {

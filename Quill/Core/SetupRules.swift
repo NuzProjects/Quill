@@ -14,7 +14,10 @@ enum SetupRules {
 		/// JIT and My iPhone use pairing and the VPN too (iOS 17.4 or later).
 		var supportsDeviceTools = true
 		var isPaired = false
-		var isVPNConnected = false
+		/// A loopback VPN is switched on, whether or not the device answers through it.
+		var isVPNOn = false
+		/// Quill can reach the device through it. That can fail on cellular.
+		var isDeviceReachable = false
 		var notificationsAllowed = false
 	}
 
@@ -32,10 +35,16 @@ enum SetupRules {
 		)]
 		if state.usesIdevice || state.supportsDeviceTools {
 			steps.append(Step(kind: .pairing, isDone: state.isPaired, isRequired: state.usesIdevice))
-			steps.append(Step(kind: .vpn, isDone: state.isVPNConnected, isRequired: state.usesIdevice))
+			steps.append(Step(kind: .vpn, isDone: state.isVPNOn || state.isDeviceReachable, isRequired: state.usesIdevice))
 		}
 		steps.append(Step(kind: .notifications, isDone: state.notificationsAllowed, isRequired: false))
 		return steps
+	}
+
+	/// Whether a network interface belongs to a loopback VPN. WireGuard's Quill tunnel and
+	/// LocalDevVPN both give this device an address in 10.7.0.x.
+	static func isLoopbackVPN(interface: String, address: String) -> Bool {
+		interface.hasPrefix("utun") && address.hasPrefix("10.7.0.")
 	}
 
 	/// How many required steps are still to do.

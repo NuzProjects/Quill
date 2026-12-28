@@ -43,10 +43,6 @@ struct SetupView: View {
 				.presentationDetents([.medium, .large])
 				.presentationDragIndicator(.visible)
 		}
-		.confirmationDialog(.localized("Pairing File"), isPresented: $_isChoosingPairing) {
-			Button(.localized("Pair Without a Computer")) { _isPairing = true }
-			Button(.localized("Import Pairing File")) { _isImportingPairing = true }
-		}
 		.onDevicePairing(isPresented: $_isPairing, onFinish: _refresh)
 		.sheet(isPresented: $_isImportingPairing, onDismiss: _refresh) {
 			FileImporterRepresentableView(
@@ -66,7 +62,7 @@ struct SetupView: View {
 		switch step.kind {
 		case .certificate:
 			if model.state.certificate == nil {
-				Button { _isGettingCertificate = true } label: { _label(step) }
+				Button { _isGettingCertificate = true } label: { _tappable(step) }
 			} else {
 				NavigationLink { CertificatesView() } label: { _label(step) }
 			}
@@ -77,16 +73,33 @@ struct SetupView: View {
 				} else {
 					_isImportingPairing = true
 				}
-			} label: { _label(step) }
+			} label: { _tappable(step) }
+			// On the row itself, so the choices open next to it.
+			.confirmationDialog(.localized("Pairing File"), isPresented: $_isChoosingPairing) {
+				Button(.localized("Pair Without a Computer")) { _isPairing = true }
+				Button(.localized("Import Pairing File")) { _isImportingPairing = true }
+			}
 		case .vpn:
 			if VPNConnector.isLocalDevVPNInstalled, !LoopbackVPN.isEnabled {
-				Button { UIApplication.open("localdevvpn://enable?scheme=feather") } label: { _label(step) }
+				Button { UIApplication.open("localdevvpn://enable?scheme=feather") } label: { _tappable(step) }
 			} else {
 				NavigationLink { WireGuardSetupView() } label: { _label(step) }
 			}
 		case .notifications:
-			Button { _allowNotifications() } label: { _label(step) }
+			Button { _allowNotifications() } label: { _tappable(step) }
 		}
+	}
+
+	/// A button's row with the arrow a navigation row gets, so they all look the same.
+	private func _tappable(_ step: SetupRules.Step) -> some View {
+		HStack {
+			_label(step)
+			Spacer()
+			Image(systemName: "chevron.right")
+				.font(.footnote.weight(.semibold))
+				.foregroundStyle(Color(uiColor: .tertiaryLabel))
+		}
+		.contentShape(Rectangle())
 	}
 
 	private func _label(_ step: SetupRules.Step) -> some View {
@@ -96,10 +109,10 @@ struct SetupView: View {
 				.foregroundStyle(step.isDone ? Color.green : Color.secondary)
 			VStack(alignment: .leading, spacing: 2) {
 				Text(_title(step.kind))
-					.foregroundStyle(.primary)
+					.foregroundStyle(Color.primary)
 				Text(_detail(step))
 					.font(.footnote)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(Color.secondary)
 			}
 		}
 		.accessibilityElement(children: .combine)
@@ -127,10 +140,13 @@ struct SetupView: View {
 		case .pairing:
 			return step.isDone ? .localized("Added") : .localized("Not paired yet")
 		case .vpn:
-			if step.isDone { return .localized("Connected") }
+			if model.state.isDeviceReachable { return .localized("Connected") }
+			if model.state.isVPNOn {
+				return model.hasChecked ? .localized("On. If something won't load, join Wi-Fi") : .localized("On")
+			}
 			guard model.hasChecked else { return .localized("Checking…") }
 			return LoopbackVPN.isEnabled || VPNConnector.isLocalDevVPNInstalled
-				? .localized("Not connected. Turn it on")
+				? .localized("Off. Turn it on")
 				: .localized("Set up WireGuard")
 		case .notifications:
 			return step.isDone ? .localized("On") : .localized("Get warned before your certificate expires")
