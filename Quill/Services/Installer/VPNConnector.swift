@@ -39,6 +39,25 @@ enum VPNConnector {
 		HeartbeatManager.shared.checkSocketConnection().isConnected
 	}
 
+	/// True when a loopback VPN is switched on. Unlike `isTunnelUp`, it doesn't need the device
+	/// to answer.
+	static func isVPNOn() -> Bool {
+		var list: UnsafeMutablePointer<ifaddrs>?
+		guard getifaddrs(&list) == 0, let list else { return false }
+		defer { freeifaddrs(list) }
+		return sequence(first: list, next: { $0.pointee.ifa_next }).contains { pointer in
+			let entry = pointer.pointee
+			guard
+				entry.ifa_flags & UInt32(IFF_UP) != 0,
+				let address = entry.ifa_addr,
+				address.pointee.sa_family == sa_family_t(AF_INET)
+			else { return false }
+			var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+			guard getnameinfo(address, socklen_t(address.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else { return false }
+			return SetupRules.isLoopbackVPN(interface: String(cString: entry.ifa_name), address: String(cString: host))
+		}
+	}
+
 	/// Does nothing when neither WireGuard nor Auto-VPN Connection is on, or the tunnel is already up.
 	/// With WireGuard it waits for the tunnel; with Auto-VPN it opens LocalDevVPN and waits
 	/// (up to `timeout` seconds).
