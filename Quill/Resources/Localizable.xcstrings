@@ -49556,7 +49556,541 @@
     "Social" : {},
     "Try a different word." : {},
     "Utilities" : {},
-    "in %ld sources" : {}
+    "in %ld sources" : {},
+    "Certificate (.p12)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificate (.p12)"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الشهادة (.p12)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikát (.p12)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zertifikat (.p12)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificado (.p12)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificat (.p12)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sertifikat (.p12)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificato (.p12)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인증서(.p12)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certyfikat (.p12)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сертификат (.p12)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sertifika (.p12)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chứng chỉ (.p12)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "证书 (.p12)"
+          }
+        }
+      }
+    },
+    "Provisioning Profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provisioning Profile"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ملف التزويد"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zřizovací profil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereitstellungsprofil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfil de aprovisionamiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil d’approvisionnement"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil Penyediaan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilo di provisioning"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로비저닝 프로파일"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil aprowizacji"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Профиль подготовки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağlama Profili"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hồ sơ cung cấp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述文件"
+          }
+        }
+      }
+    },
+    "Password (if any)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password (if any)"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمة المرور (إن وجدت)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heslo (pokud existuje)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort (falls vorhanden)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseña (si tiene)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe (s’il y en a un)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata Sandi (jika ada)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password (se presente)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호(있는 경우)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasło (jeśli jest)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль (если есть)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parola (varsa)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mật khẩu (nếu có)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码（如有）"
+          }
+        }
+      }
+    },
+    "No certificate? A free Apple ID works for 7 days at a time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No certificate? A free Apple ID works for 7 days at a time."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ليست لديك شهادة؟ يعمل معرّف Apple المجاني لمدة 7 أيام في كل مرة."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nemáte certifikát? Bezplatné Apple ID funguje vždy na 7 dní."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Zertifikat? Eine kostenlose Apple-ID gilt jeweils 7 Tage."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿No tienes certificado? Un Apple ID gratuito funciona 7 días cada vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de certificat ? Un identifiant Apple gratuit fonctionne 7 jours à la fois."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak punya sertifikat? Apple ID gratis berlaku 7 hari setiap kalinya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun certificato? Un ID Apple gratuito funziona per 7 giorni alla volta."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인증서가 없나요? 무료 Apple ID는 한 번에 7일 동안 사용할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie masz certyfikatu? Darmowe Apple ID działa za każdym razem przez 7 dni."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет сертификата? Бесплатный Apple ID действует по 7 дней."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sertifikanız yok mu? Ücretsiz bir Apple Kimliği her seferinde 7 gün çalışır."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có chứng chỉ? Apple ID miễn phí dùng được 7 ngày mỗi lần."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有证书？免费 Apple ID 每次可用 7 天。"
+          }
+        }
+      }
+    },
+    "Tap Find My UDID, allow the download, then in Settings tap Profile Downloaded and Install. Nothing stays installed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Find My UDID, allow the download, then in Settings tap Profile Downloaded and Install. Nothing stays installed."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط على زر البحث عن UDID، واسمح بالتنزيل، ثم في الإعدادات اضغط على «تم تنزيل ملف التعريف» ثم «تثبيت». لا يبقى أي شيء مثبتًا."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepněte na tlačítko pro zjištění UDID, povolte stažení a v Nastavení klepněte na Stažený profil a Instalovat. Nic nezůstane nainstalované."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf „UDID finden“, erlaube den Download und tippe dann in den Einstellungen auf „Profil geladen“ und „Installieren“. Nichts bleibt installiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón para buscar tu UDID, permite la descarga y en Ajustes toca Perfil descargado e Instalar. No queda nada instalado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le bouton pour trouver votre UDID, autorisez le téléchargement, puis dans Réglages touchez Profil téléchargé et Installer. Rien ne reste installé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketuk tombol cari UDID, izinkan unduhan, lalu di Pengaturan ketuk Profil Diunduh dan Instal. Tidak ada yang tetap terpasang."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca il pulsante per trovare l’UDID, consenti il download, poi in Impostazioni tocca Profilo scaricato e Installa. Non resta installato nulla."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDID 찾기 버튼을 탭하고 다운로드를 허용한 다음, 설정에서 ‘프로파일이 다운로드됨’과 ‘설치’를 탭하세요. 설치된 상태로 남는 것은 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuknij przycisk znajdowania UDID, pozwól na pobranie, a potem w Ustawieniach stuknij Pobrano profil i Instaluj. Nic nie pozostaje zainstalowane."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите кнопку поиска UDID, разрешите загрузку, затем в Настройках нажмите «Профиль загружен» и «Установить». Ничего не остаётся установленным."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDID bulma düğmesine dokunun, indirmeye izin verin, ardından Ayarlar’da Profil İndirildi ve Yükle’ye dokunun. Hiçbir şey yüklü kalmaz."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạm nút tìm UDID, cho phép tải xuống, rồi trong Cài đặt chạm Đã tải về hồ sơ và Cài đặt. Không có gì được giữ lại trên máy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点查找 UDID 按钮并允许下载，然后在“设置”中轻点“已下载描述文件”和“安装”。不会保留任何已安装内容。"
+          }
+        }
+      }
+    },
+    "Your password goes only to Apple and stays in this device's Keychain. The sign-in helper server never sees it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your password goes only to Apple and stays in this device's Keychain. The sign-in helper server never sees it."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُرسل كلمة مرورك إلى Apple فقط وتبقى في سلسلة مفاتيح هذا الجهاز. ولا يراها خادم المساعدة لتسجيل الدخول أبدًا."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše heslo se posílá jen Applu a zůstává v Klíčence tohoto zařízení. Pomocný přihlašovací server ho nikdy nevidí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Passwort geht nur an Apple und bleibt im Schlüsselbund dieses Geräts. Der Anmelde-Hilfsserver sieht es nie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu contraseña solo se envía a Apple y se queda en el llavero de este dispositivo. El servidor auxiliar de inicio de sesión nunca la ve."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre mot de passe n’est envoyé qu’à Apple et reste dans le trousseau de cet appareil. Le serveur d’aide à la connexion ne le voit jamais."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata sandi Anda hanya dikirim ke Apple dan tetap di Rantai Kunci perangkat ini. Server pembantu masuk tidak pernah melihatnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password viene inviata solo ad Apple e resta nel Portachiavi di questo dispositivo. Il server di supporto all’accesso non la vede mai."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호는 Apple에만 전송되며 이 기기의 키체인에 보관됩니다. 로그인 도우미 서버는 암호를 볼 수 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje hasło trafia tylko do Apple i zostaje w pęku kluczy tego urządzenia. Pomocniczy serwer logowania nigdy go nie widzi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль отправляется только в Apple и хранится в Связке ключей этого устройства. Вспомогательный сервер входа его не видит."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parolanız yalnızca Apple’a gider ve bu aygıtın Anahtar Zinciri’nde kalır. Giriş yardımcı sunucusu onu asla görmez."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mật khẩu của bạn chỉ được gửi tới Apple và nằm trong Chuỗi khóa của thiết bị này. Máy chủ hỗ trợ đăng nhập không bao giờ thấy nó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的密码只发送给 Apple，并保存在此设备的钥匙串中。登录辅助服务器永远看不到它。"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }
