@@ -30,12 +30,25 @@ final class MyPhoneModel: ObservableObject {
 	@Published private(set) var needsPairing = false
 	/// The device turned down the pairing file, so trying again won't help.
 	@Published private(set) var needsPairingAgain = false
+	/// The VPN's tunnel isn't answering, so nothing can be read until it's turned on.
+	@Published private(set) var isVPNOff = false
 
 	func load() async {
 		guard !isLoading else { return }
 		isLoading = true
 		defer { isLoading = false }
 		needsPairing = !FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile())
+		// Say the VPN is off right away. Connecting below still waits for it, so the list
+		// comes up by itself if it's turned on in the meantime.
+		if !needsPairing, JITAvailability.isSupported {
+			isVPNOff = await Self._isTunnelDown()
+		} else {
+			isVPNOff = false
+		}
+		if isVPNOff {
+			loadError = Self._vpnOffMessage
+			needsPairingAgain = false
+		}
 		do {
 			try await _prepare()
 			#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
@@ -48,6 +61,7 @@ final class MyPhoneModel: ObservableObject {
 			}
 			unused = DeviceAppRules.unusedProfiles(inventory.profiles, apps: inventory.apps, now: Date())
 			hasLoaded = true
+			isVPNOff = false
 			loadError = nil
 			needsPairingAgain = false
 			// Separate, so a reload after a delete doesn't wait for icons.
@@ -57,7 +71,31 @@ final class MyPhoneModel: ObservableObject {
 			DevLog.shared.error(error, while: "Reading installed apps", category: "My iPhone")
 			loadError = error.localizedDescription
 			if case JITError.pairingRefused = error { needsPairingAgain = true } else { needsPairingAgain = false }
+			// The tunnel may have come up and then something else failed.
+			if needsPairingAgain {
+				isVPNOff = false
+			} else if isVPNOff {
+				isVPNOff = await Self._isTunnelDown()
+			}
+			if isVPNOff { loadError = Self._vpnOffMessage }
 		}
+	}
+
+	/// Allows a second for a tunnel Quill has only just started answering.
+	private static func _isTunnelDown() async -> Bool {
+		if LoopbackVPN.isEnabled { LoopbackVPN.shared.startIfEnabled() }
+		var isUp = await Task.detached(operation: { VPNConnector.isTunnelUp() }).value
+		if !isUp {
+			try? await Task.sleep(nanoseconds: 1_000_000_000)
+			isUp = await Task.detached(operation: { VPNConnector.isTunnelUp() }).value
+		}
+		return !isUp
+	}
+
+	private static var _vpnOffMessage: String {
+		VPNConnector.isLocalDevVPNInstalled && !LoopbackVPN.isEnabled
+			? .localized("Connect LocalDevVPN and this page loads.")
+			: .localized("Turn on the Quill tunnel in WireGuard and this page loads.")
 	}
 
 	/// Removes the app and its data from the device.
