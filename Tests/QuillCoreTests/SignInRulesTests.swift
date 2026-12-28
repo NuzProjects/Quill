@@ -20,6 +20,13 @@ final class SignInRulesTests: XCTestCase {
 		XCTAssertFalse(SignInRules.isIdentityRefusal(httpStatus: 502))
 		// Wrong password: trying again could lock the account.
 		XCTAssertFalse(SignInRules.isIdentityRefusal(appleCode: -22406))
+		XCTAssertFalse(SignInRules.isIdentityRefusal(appleCode: -20970))
+	}
+
+	func testRequestsNameTheSameAppAndMacInBothPlaces() {
+		XCTAssertEqual(SignInRules.requestHeaders["X-Apple-Client-App-Name"], SignInRules.clientData["capp"])
+		XCTAssertEqual(SignInRules.requestHeaders["X-Apple-I-SRL-NO"], SignInRules.clientData["X-Apple-I-SRL-NO"])
+		XCTAssertFalse(SignInRules.clientData["capp", default: ""].isEmpty)
 	}
 
 	func testStopsTryingIdentities() {

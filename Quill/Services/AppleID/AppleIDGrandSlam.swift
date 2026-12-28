@@ -12,6 +12,7 @@ enum GrandSlamError: LocalizedError {
 		switch self {
 		case .apple(let code, let message):
 			if code == -22406 { return String.localized("The Apple ID or password is incorrect.") }
+			if code == -20970 { return String.localized("Apple didn't recognize this Apple ID. Check it for typos, or use the account's email address instead of a phone number.") }
 			return "\(message) (\(code))"
 		case .badResponse(let step): return String(format: String.localized("Apple sent an unexpected reply (%@). Try again."), step)
 		case .wrongCode: return String.localized("That verification code is incorrect.")
@@ -102,6 +103,7 @@ final class GrandSlamLookup {
 			request.setValue(TimeZone.current.identifier, forHTTPHeaderField: "X-Apple-I-TimeZone")
 			request.setValue(info.clientInfo, forHTTPHeaderField: "X-MMe-Client-Info")
 			request.setValue(anisette.deviceID, forHTTPHeaderField: "X-Mme-Device-Id")
+			SignInRules.requestHeaders.forEach { request.setValue($1, forHTTPHeaderField: $0) }
 			let data = try await Self.send(request, step: "lookup")
 			guard let urls = try Self.plist(data, step: "lookup")["urls"] as? [String: String] else {
 				throw GrandSlamError.badResponse("lookup")
@@ -118,6 +120,7 @@ final class GrandSlamLookup {
 		request.setValue("text/x-xml-plist", forHTTPHeaderField: "Content-Type")
 		request.setValue("en_US", forHTTPHeaderField: "Accept-Language")
 		if let region = Locale.current.regionCode { request.setValue(region, forHTTPHeaderField: "X-MMe-Country") }
+		SignInRules.requestHeaders.forEach { request.setValue($1, forHTTPHeaderField: $0) }
 		headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
 		request.httpBody = try PropertyListSerialization.data(fromPropertyList: ["Header": [String: Any](), "Request": body], format: .xml, options: 0)
 		let data = try await Self.send(request, step: key)
@@ -152,9 +155,9 @@ final class GrandSlamClient {
 			"pbe": false,
 			"prkgen": true,
 			"svct": "iCloud",
-			"loc": anisette["X-Apple-Locale"] ?? "en_US",
-			"X-Apple-I-SRL-NO": "C02LKHBBFD57"
+			"loc": anisette["X-Apple-Locale"] ?? "en_US"
 		]
+		SignInRules.clientData.forEach { clientData[$0] = $1 }
 		anisette.forEach { clientData[$0] = $1 }
 		if let routing = anisette["X-Apple-I-MD-RINFO"], let number = Int64(routing) {
 			clientData["X-Apple-I-MD-RINFO"] = NSNumber(value: number)
@@ -169,6 +172,7 @@ final class GrandSlamClient {
 		request.setValue("*/*", forHTTPHeaderField: "Accept")
 		request.setValue(headers.userAgent, forHTTPHeaderField: "User-Agent")
 		request.setValue(headers.clientInfo, forHTTPHeaderField: "X-MMe-Client-Info")
+		SignInRules.requestHeaders.forEach { request.setValue($1, forHTTPHeaderField: $0) }
 		request.httpBody = try PropertyListSerialization.data(
 			fromPropertyList: ["Header": ["Version": "1.0.1"], "Request": body],
 			format: .xml,
@@ -268,7 +272,7 @@ final class GrandSlamClient {
 		request.setValue("application/x-buddyml", forHTTPHeaderField: "Accept")
 		request.setValue("application/x-plist", forHTTPHeaderField: "Content-Type")
 		request.setValue(headers.userAgent, forHTTPHeaderField: "User-Agent")
-		request.setValue("com.apple.gs.xcode.auth", forHTTPHeaderField: "X-Apple-App-Info")
+		SignInRules.requestHeaders.forEach { request.setValue($1, forHTTPHeaderField: $0) }
 		request.setValue(GrandSlamLookup.xcodeVersion, forHTTPHeaderField: "X-Xcode-Version")
 		request.setValue(login.identityToken, forHTTPHeaderField: "X-Apple-Identity-Token")
 		headers.dictionary.forEach { request.setValue($1, forHTTPHeaderField: $0) }
