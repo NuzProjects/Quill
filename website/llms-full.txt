@@ -71,12 +71,45 @@ See whether an app will run on your device, and spot injected or missing librari
 
 Protect backups with a password, and keep your sources in sync through iCloud.
 
+#### Pair without a computer
+
+On iOS 27 and later, Quill makes the pairing file on your iPhone, and offers to pair again if it breaks.
+
+#### See what's installed
+
+My iPhone lists your sideloaded apps with their real expiry dates, so you can delete them and unused profiles.
+
+#### Auto-Refresh
+
+Quill re-signs and reinstalls apps before they expire, without a tap when the iDevice method and VPN are on.
+
+#### Tweak Store
+
+Add Cydia, Sileo or GitHub tweak sources, then inject a tweak into an app in one tap.
+
+#### Discover
+
+Browse and search the apps in all your sources on one page, with New and Recently Updated.
+
+#### Built-in JIT
+
+Turn on JIT for emulators signed with an Apple ID or development certificate, without StikDebug.
+
+#### Keep your app saves
+
+App Data backs up and restores the saves and files of installed apps, even onto a new phone.
+
+#### Install on another device
+
+Show a QR code for a signed app and install it on a second device over the same Wi-Fi.
+
 ### Works with Shortcuts
 
 Use Quill from Siri and the Shortcuts app.
 - Sign Latest Import. Signs the app you imported last.
 - Check for App Updates. Looks for newer versions of your apps.
 - Days Left on Certificate. Tells you when your certificate runs out.
+- Refresh Expiring Apps. Re-signs and reinstalls apps that are about to expire.
 - Install IPA from URL. Downloads an IPA, signs it with your selected certificate and opens the install sheet.
 
 Example: in the Shortcuts app, add Install IPA from URL, set IPA Link to a direct link such as https://example.com/MyApp.ipa, then run the shortcut. If no certificate works, Quill opens the signing screen instead.

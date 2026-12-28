@@ -38,20 +38,30 @@ Quill runs on iOS and iPadOS 16 or later.
 - **Certificate health.** Expiry and revocation alerts, plus days left, capabilities, devices and signed apps at a glance.
 - **Safer signing.** Warnings before signing apps that need a newer iOS, are still App Store encrypted, or won't run on this device, with plain-language errors and time estimates.
 - **Signing options** to change the name, bundle ID, icon and appearance, add Files app support, patch for Liquid Glass, strip the Apple Watch app and unused languages, and more.
-- **Tweaks** for advanced users: inject `.deb` and `.dylib` files using [ElleKit](https://github.com/tealbathingsuit/ellekit).
+- **Tweaks** for advanced users: inject `.deb` and `.dylib` files using [ElleKit](https://github.com/tealbathingsuit/ellekit), or get them from the **Tweak Store**, which reads Cydia, Sileo and GitHub tweak sources.
 - **Working extensions.** Widgets and share sheets inside signed apps get their own profile.
 
 **Apps and sources**
 - **[AltStore](https://faq.altstore.io/distribute-your-apps/make-a-source#apps) sources and GitHub releases.** Add either and install IPAs straight from them.
+- **Discover** every app from all your sources on one page, with categories and a search that forgives typos.
 - **Search across sources**, see when each app last updated, and get notified when apps in your Library have updates.
 - **Import from files, links or a copied `.ipa` link**, find your apps in Spotlight, and sign or check for updates with Siri and Shortcuts.
+
+**Installing and after**
+- **Server or idevice installs.** idevice uses the free [WireGuard](https://apps.apple.com/app/wireguard/id1441195209) app (or LocalDevVPN if you have it) and a pairing file, which Quill can make on the iPhone itself on iOS 27 and later.
+- **Setup checklist** showing what's done and what's left, expiry warnings in the Library, and a Pair Again reminder.
+- **Auto-Refresh** re-signs apps before they expire, with no tap needed on idevice with the VPN connected.
+- **My iPhone** lists the sideloaded apps actually installed, with their real expiry dates.
+- **App Data** backs up and restores the saves of installed apps.
+- **Built-in JIT** for emulators signed with an Apple ID or development certificate.
+- **Install on Another Device** with a QR code, or open an app in LiveContainer.
 
 **Everything else**
 - **In-app updates.** Quill downloads, signs and installs its own updates.
 - **Live progress.** Signing, downloads and updates show as they happen.
-- **Home Screen and Lock Screen widgets** for certificates and your Library.
+- **Home Screen and Lock Screen widgets** for certificates and your Library, plus Control Center controls on iOS 18.
 - **iPad sidebar**, Backup & Transfer, a customizable tab bar, and Developer Logs with one-tap bug reports.
-- **13 languages.**
+- **14 languages.**
 - **No tracking or analytics.** Quill doesn't collect any data.
 
 Widgets need a certificate that covers all app IDs.
@@ -85,7 +95,7 @@ Apps signed with a revoked certificate stop opening. Quill checks for this in th
 <details>
 <summary><b>An app won't install or crashes on launch.</b></summary>
 
-Check that the IPA isn't App Store encrypted, that your device is in the certificate's provisioning profile, and that the app supports your iOS version. Quill warns about all three before signing. If it still fails, open Settings → Misc → Developer Logs and [file a bug report](https://github.com/NuzProjects/Quill/issues/new?template=bug.yml).
+Check that the IPA isn't App Store encrypted, that your device is in the certificate's provisioning profile, and that the app supports your iOS version. Quill warns about all three before signing. If it still fails, open Settings → Developer Logs and [file a bug report](https://github.com/NuzProjects/Quill/issues/new?template=bug.yml).
 </details>
 
 <details>
