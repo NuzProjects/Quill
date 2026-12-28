@@ -160,10 +160,6 @@ struct MyPhoneSections: View {
 						Text(.localized("No sideloaded apps found."))
 							.foregroundStyle(.secondary)
 					}
-				} footer: {
-					if !_apps.isEmpty {
-						Text(.localized("Swipe an app to delete it."))
-					}
 				}
 
 				if search.isEmpty, !model.unused.isEmpty {
@@ -254,11 +250,13 @@ struct MyPhoneSections: View {
 	private var _setupTitle: String {
 		if model.needsPairing { return .localized("Set Up My iPhone") }
 		if model.needsPairingAgain { return .localized("Pair Your iPhone Again") }
+		if model.isOffWiFi { return .localized("Try on Wi-Fi") }
 		return model.isVPNOff ? .localized("Turn On Your VPN") : .localized("Can't Read Your iPhone")
 	}
 
 	private var _setupImage: String {
 		if model.needsPairing || model.needsPairingAgain { return "iphone" }
+		if model.isOffWiFi { return "wifi" }
 		return model.isVPNOff ? "network" : "exclamationmark.triangle"
 	}
 
@@ -318,9 +316,11 @@ struct MyPhoneSections: View {
 				FRExpirationPillView(title: "", revoked: false, expiration: expiration.expirationInfo())
 			}
 		}
+		.contentShape(Rectangle())
 		.accessibilityElement(children: .combine)
 		.swipeActions(edge: .trailing, allowsFullSwipe: false) {
 			if !isQuill {
+				// Not destructive: that would slide the row away before you've confirmed.
 				Button(.localized("Delete"), systemImage: "trash") {
 					model.appToDelete = app
 				}

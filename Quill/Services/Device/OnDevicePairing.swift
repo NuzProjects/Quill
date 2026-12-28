@@ -36,6 +36,14 @@ final class OnDevicePairing: ObservableObject {
 		#endif
 	}
 
+	nonisolated static var isOnWiFi: Bool {
+		#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)
+		return true
+		#else
+		return PairingHost.isOnWiFi
+		#endif
+	}
+
 	/// Off Wi-Fi there's nothing Settings looks at. Announcing inside the device only, pointing at
 	/// 127.0.0.1, was tried on an iPhone in 1.4.5 Beta 3 and Settings didn't list Quill.
 	@Published private(set) var isOffWiFi = false
