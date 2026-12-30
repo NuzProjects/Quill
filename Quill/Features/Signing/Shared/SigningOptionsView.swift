@@ -134,6 +134,13 @@ struct SigningOptionsView: View {
 				isOn: $options.removeUnusedLanguages,
 				temporaryValue: temporaryOptions?.removeUnusedLanguages
 			)
+
+			_toggle(
+				.localized("Strip Debug Symbols (.dSYM)"),
+				systemImage: "ladybug.slash",
+				isOn: $options.stripDebugSymbols,
+				temporaryValue: temporaryOptions?.stripDebugSymbols
+			)
 		} footer: {
 			Text(.localized("Removing the provisioning file will exclude the mobileprovision file from being embedded inside of the application when signing, to help prevent any detection."))
 		}

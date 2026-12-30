@@ -25,6 +25,12 @@ struct DeveloperCertificate {
 	let name: String
 }
 
+struct DeveloperBundleID: Identifiable, Equatable {
+	let id: String
+	let identifier: String
+	let name: String
+}
+
 final class DeveloperServices {
 	private static let base = "https://developerservices2.apple.com/services/"
 
@@ -176,6 +182,19 @@ final class DeveloperServices {
 			throw DeveloperServicesError.badResponse("app id")
 		}
 		return (id, true)
+	}
+
+	func listBundleIDs() async throws -> [DeveloperBundleID] {
+		let (_, json) = try await _api("GET", "bundleIds", query: [("limit", "200")])
+		return Self._items(json).compactMap { item in
+			guard let id = item["id"] as? String,
+			      let attributes = item["attributes"] as? [String: Any],
+			      let identifier = attributes["identifier"] as? String
+			else { return nil }
+			let name = (attributes["name"] as? String) ?? identifier
+			return DeveloperBundleID(id: id, identifier: identifier, name: name)
+		}
+		.sorted { $0.identifier.localizedCaseInsensitiveCompare($1.identifier) == .orderedAscending }
 	}
 
 	func profile(bundleID: String, certificateID: String, deviceIDs: [String]) async throws -> Data {

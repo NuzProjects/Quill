@@ -6,6 +6,19 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.6](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6) - 2026-12-29
+
+### New
+- **Developer Tools** (`Settings → Advanced → Developer Tools`): Launch XCUITest Runner, Launch with Args & Env, Live Console (`os_trace_relay`), Process & Energy Monitor, Crash Reports & Sysdiagnose, Packet Capture (`.pcap`), Location Simulation, Network & Thermal Conditions, Diagnostics & Screenshot, AMFI Developer Mode actions, and Container File Browser (with delete/rename)
+- **Selective extension provisioning on free Apple IDs**: keep individual `.appex` bundles when you have spare App IDs, view weekly App ID usage, and list registered App IDs directly in App Extensions
+- **Custom Plist & Entitlements editor** and **Mach-O Inspector** under `Signing → Advanced → Modify`
+- **Per-app signing presets**: save and auto-load full signing options per bundle ID
+
+### Changed
+- `SigningHandler._modifyPluginIdentifiers` now rewrites `.xctest` bundles alongside `.app` and `.appex`
+- Signing strips `*.dSYM` and `*.bcsymbolmap` bundles (including inside `PlugIns/`) by default, controlled by a new `Strip Debug Symbols (.dSYM)` toggle under `Properties → Removal`
+- Zsign patch updates `application-identifier` for nested bundles that carry their own `embedded.mobileprovision`
+
 ## [1.4.5](https://github.com/NuzProjects/Quill/releases/tag/v1.4.5) - 2026-12-28
 
 ### New

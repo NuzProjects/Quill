@@ -82,6 +82,14 @@ struct Options: Codable, Equatable {
 	var injectIntoExtensions: Bool
 	/// App extensions (relative paths such as PlugIns/Share.appex) the person chose to remove when signing.
 	var removedExtensions: [String]
+	/// App extensions (relative paths such as PlugIns/iDiveWidgets.appex) explicitly kept and provisioned on a free Apple ID.
+	var keptExtensions: [String]
+	/// Strip `*.dSYM` and `*.bcsymbolmap` debug bundles (including inside `PlugIns/`) during signing.
+	var stripDebugSymbols: Bool
+	/// Raw `Info.plist` key/value overrides applied during signing.
+	var customInfoPlistEntries: [String: String]
+	/// Raw entitlement key/value overrides merged during signing (when no custom entitlements file is picked).
+	var customEntitlementsOverrides: [String: String]
 	var mergeEntitlements: Bool
 
 	var experiment_supportLiquidGlass: Bool
@@ -119,6 +127,10 @@ struct Options: Codable, Equatable {
 		changeLanguageFilesForCustomDisplayName: false,
 		injectIntoExtensions: false,
 		removedExtensions: [],
+		keptExtensions: [],
+		stripDebugSymbols: true,
+		customInfoPlistEntries: [:],
+		customEntitlementsOverrides: [:],
 		mergeEntitlements: false,
 
 		experiment_supportLiquidGlass: false,

@@ -1,0 +1,13 @@
+diff --git a/src/bundle.cpp b/src/bundle.cpp
+--- a/src/bundle.cpp
++++ b/src/bundle.cpp
+@@ -474,7 +474,8 @@
+ 
+ 	string strOriginalEntitlements = m_pSignAsset->m_strEntitleData;
+ 	const string& appId = m_pSignAsset->m_strApplicationId;
+-	if ("/" != strFolder && !appId.empty() && appId.back() == '*' && !m_pSignAsset->m_strTeamId.empty()) {
++	bool bNestedWithProfile = ("/" != strFolder && !strBundleId.empty() && ZFile::IsFileExistsV("%s/embedded.mobileprovision", strBaseFolder.c_str()));
++	if ("/" != strFolder && !m_pSignAsset->m_strTeamId.empty() && ((!appId.empty() && appId.back() == '*') || bNestedWithProfile)) {
+ 		string& ent = m_pSignAsset->m_strEntitleData;
+ 		size_t key = ent.find("<key>application-identifier</key>");
+ 		size_t open = (key == string::npos) ? string::npos : ent.find("<string>", key);

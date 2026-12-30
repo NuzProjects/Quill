@@ -171,6 +171,9 @@ struct SettingsView: View {
 				}
 
 				NBSection(.localized("Advanced")) {
+					NavigationLink(destination: DeveloperToolsView()) {
+						Label(.localized("Developer Tools"), systemImage: "hammer")
+					}
 					NavigationLink(destination: AppDataView()) {
 						Label(.localized("App Data"), systemImage: "arrow.counterclockwise.circle")
 					}
@@ -178,7 +181,7 @@ struct SettingsView: View {
 						Label(.localized("Data"), systemImage: "externaldrive")
 					}
 				} footer: {
-					Text(.localized("App Data keeps the saves and files of your installed apps. Data backs up, restores or moves what's in Quill, or resets it."))
+					Text(.localized("Developer Tools gives you on-device launch, console, crash reports, simulation, and diagnostics over the paired tunnel. App Data keeps the saves and files of your installed apps. Data backs up, restores or moves what's in Quill, or resets it."))
 				}
 			}
 			.nbReadableWidth()

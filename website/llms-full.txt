@@ -95,6 +95,14 @@ Browse and search the apps in all your sources on one page, with New and Recentl
 
 Turn on JIT for emulators signed with an Apple ID or development certificate, without StikDebug.
 
+#### Developer Tools
+
+Under Settings → Advanced → Developer Tools, run on-device tools over the paired loopback tunnel without a Mac: Launch XCUITest Runner, launch apps with custom arguments and environment variables, stream Live Console (`os_trace_relay`), monitor processes and energy, pull crash reports or capture a sysdiagnose, record `.pcap` packet captures, simulate GPS location, induce network/thermal conditions, inspect device diagnostics, take screenshots, and browse/manage app containers.
+
+#### Power-user signing
+
+Keep specific extensions on a free Apple ID when you have spare App IDs (with weekly budget and registered App ID list), rewrite `.xctest` bundle identifiers, strip `.dSYM` debug bundles, edit raw `Info.plist` and entitlement overrides, inspect Mach-O binaries before signing, and save per-app signing presets.
+
 #### Keep your app saves
 
 App Data backs up and restores the saves and files of installed apps, even onto a new phone.

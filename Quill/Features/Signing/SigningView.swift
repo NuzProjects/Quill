@@ -20,6 +20,7 @@ struct SigningView: View {
 	@State private var _extensionCount: Int?
 	@State private var _modifyExpanded = false
 	@State private var _tweaksLoaded = false
+	@State private var _presetLoaded = false
 
 	enum EditableField: String, Identifiable {
 		case name, identifier, version
@@ -151,6 +152,12 @@ struct SigningView: View {
 		}
 		.task(id: _checkKey) { await _runCheck() }
 		.onAppear {
+			if !_presetLoaded {
+				_presetLoaded = true
+				if let savedPreset = SigningPresets.shared.preset(for: app.identifier) {
+					_temporaryOptions = savedPreset
+				}
+			}
 			if
 				_optionsManager.options.ppqProtection,
 				let identifier = app.identifier,
@@ -401,8 +408,40 @@ extension SigningView {
 							bindingValue: $_temporaryOptions.appEntitlementsFile
 						)
 					}
+
+					NavigationLink(.localized("Custom Plist & Entitlements")) {
+						SigningCustomPlistView(
+							infoEntries: $_temporaryOptions.customInfoPlistEntries,
+							entitlementEntries: $_temporaryOptions.customEntitlementsOverrides,
+							hasCustomEntitlementsFile: _temporaryOptions.appEntitlementsFile != nil
+						)
+					}
+
+					NavigationLink(.localized("Mach-O Inspector")) {
+						SigningInspectorView(app: app)
+					}
 				}
 				.padding(.leading, 16)
+			}
+
+			if let id = app.identifier {
+				Menu {
+					Button(.localized("Save Preset for This App"), systemImage: "square.and.arrow.down") {
+						SigningPresets.shared.save(_temporaryOptions, for: id)
+					}
+					if let saved = SigningPresets.shared.preset(for: id) {
+						Button(.localized("Load Saved Preset"), systemImage: "arrow.counterclockwise") {
+							_temporaryOptions = saved
+						}
+						Button(.localized("Delete Saved Preset"), systemImage: "trash", role: .destructive) {
+							SigningPresets.shared.remove(for: id)
+						}
+					}
+				} label: {
+					LabeledContent(.localized("Preset")) {
+						Text(SigningPresets.shared.preset(for: id) != nil ? .localized("Saved") : .localized("Default"))
+					}
+				}
 			}
 
 			NavigationLink(.localized("Properties")) {
@@ -496,7 +535,14 @@ extension SigningView {
 	@ViewBuilder
 	private func _extensionsCell() -> some View {
 		NavigationLink {
-			SigningExtensionsView(app: app, removed: $_temporaryOptions.removedExtensions, autoRemoved: _extensionsWillBeRemoved, profileIsExplicit: _profileIsExplicit)
+			SigningExtensionsView(
+				app: app,
+				removed: $_temporaryOptions.removedExtensions,
+				kept: $_temporaryOptions.keptExtensions,
+				certificate: _selectedCert(),
+				autoRemoved: _extensionsWillBeRemoved,
+				profileIsExplicit: _profileIsExplicit
+			)
 		} label: {
 			LabeledContent(.localized("App Extensions")) {
 				Text(_extensionSummary)
@@ -507,7 +553,9 @@ extension SigningView {
 	private var _extensionSummary: String {
 		guard let count = _extensionCount else { return "" }
 		if count == 0 { return .localized("None") }
-		let removed = _extensionsWillBeRemoved ? count : min(_temporaryOptions.removedExtensions.count, count)
+		let removed = _extensionsWillBeRemoved
+			? max(0, count - _temporaryOptions.keptExtensions.count)
+			: min(_temporaryOptions.removedExtensions.count, count)
 		return removed == 0 ? "\(count)" : String(format: .localized("%ld, %ld removed"), count, removed)
 	}
 
@@ -549,7 +597,8 @@ extension SigningView {
 			"\(_temporaryOptions.removeProvisioning)",
 			"\(_temporaryOptions.signingOption)",
 			_temporaryOptions.appEntitlementsFile?.path ?? "",
-			_temporaryOptions.injectionFiles.map(\.path).joined(separator: ",")
+			_temporaryOptions.injectionFiles.map(\.path).joined(separator: ","),
+			_temporaryOptions.keptExtensions.joined(separator: ",")
 		].joined(separator: "|")
 	}
 
@@ -570,7 +619,8 @@ extension SigningView {
 			for: app,
 			certificate: _temporaryOptions.signingOption == .default ? _selectedCert() : nil,
 			identifier: _effectiveIdentifier,
-			appMegabytes: _appMegabytes
+			appMegabytes: _appMegabytes,
+			keptExtensions: Set(_temporaryOptions.keptExtensions)
 		)
 		+ AppCompatibility.issues(for: _entitlements)
 		+ AppCompatibility.issues(for: _tweakFindings, order: _temporaryOptions.injectionFiles)

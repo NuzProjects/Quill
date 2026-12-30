@@ -117,11 +117,27 @@ final class SigningHandler: NSObject {
 
 		try await _locateMachosAndFixupArm64eSlice(for: movedAppPath)
 
+		if _options.stripDebugSymbols {
+			_removeDebugSymbols(in: movedAppPath)
+		}
+
+		try await _removeExtensionsIfNeeded(for: movedAppPath)
+
+		if
+			_options.signingOption == .default,
+			let certificate = appCertificate,
+			AppleIDAccount.isAppleID(certificate)
+		{
+			try await _provisionKeptExtensions(for: movedAppPath, certificate: certificate)
+		}
+
 		if _options.mergeEntitlements && _options.appEntitlementsFile == nil {
 			try await _mergeEntitlements(for: movedAppPath, with: _options)
 		}
 
-		try await _removeExtensionsIfNeeded(for: movedAppPath)
+		if !_options.customEntitlementsOverrides.isEmpty && _options.appEntitlementsFile == nil {
+			try await _applyCustomEntitlementsOverrides(in: movedAppPath)
+		}
 
 		// Stop here if the person cancelled while Quill was preparing the app, before the slow signing step.
 		if let progressID, await SigningProgress.shared.isCancelled(progressID) { throw CancellationError() }
@@ -227,6 +243,12 @@ extension SigningHandler {
 			infoDictionary.setObject(customVersion, forKey: "CFBundleVersion" as NSCopying)
 		}
 
+		for (key, rawValue) in options.customInfoPlistEntries {
+			let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+			guard !trimmedKey.isEmpty else { continue }
+			infoDictionary.setObject(DeveloperToolsRules.parsePlistValue(rawValue), forKey: trimmedKey as NSCopying)
+		}
+
 		try infoDictionary.write(to: app.appendingPathComponent("Info.plist"))
 	}
 
@@ -290,7 +312,7 @@ extension SigningHandler {
 		for app: URL
 	) async throws {
 		let pluginBundles = _enumerateFiles(at: app) {
-			$0.hasSuffix(".app") || $0.hasSuffix(".appex")
+			DeveloperToolsRules.isRewritablePluginBundle($0)
 		}
 
 		for bundleURL in pluginBundles {
@@ -366,16 +388,95 @@ extension SigningHandler {
 		}
 	}
 
-	/// Keeps app extensions unless the certificate is a free Apple ID one or the person turned some off.
+	/// Keeps app extensions unless the certificate is a free Apple ID one (unless explicitly kept) or the person turned some off.
 	private func _removeExtensionsIfNeeded(for app: URL) async throws {
 		var doomed = Set(_options.removedExtensions)
+		let kept = Set(_options.keptExtensions)
 		if let certificate = appCertificate, AppCompatibility.extensionsAreRemoved(for: certificate) {
-			doomed.formUnion(AppCompatibility.appExtensions(in: app))
+			let autoDoomed = AppCompatibility.appExtensions(in: app).filter { !kept.contains($0) }
+			doomed.formUnion(autoDoomed)
 		}
 		for path in AppCompatibility.appExtensions(in: app) where doomed.contains(path) {
 			Logger.misc.info("[\(self._uuid)] Removing \(path)")
 			try? _fileManager.removeItem(at: app.appendingPathComponent(path))
 		}
+	}
+
+	/// Strips `.dSYM` and `.bcsymbolmap` debug bundles (including inside `PlugIns/`) so signing won't trip on them.
+	private func _removeDebugSymbols(in app: URL) {
+		guard let enumerator = _fileManager.enumerator(at: app, includingPropertiesForKeys: nil) else { return }
+		var targets: [URL] = []
+		for case let url as URL in enumerator {
+			if DeveloperToolsRules.isDebugSymbolBundle(url.lastPathComponent) {
+				targets.append(url)
+				enumerator.skipDescendants()
+			}
+		}
+		for url in targets {
+			Logger.misc.info("[\(self._uuid)] Stripping debug artifact \(url.lastPathComponent)")
+			try? _fileManager.removeItem(at: url)
+		}
+	}
+
+	/// Provisions individual mobileprovision profiles for extensions the user chose to keep on a free Apple ID.
+	private func _provisionKeptExtensions(for app: URL, certificate: CertificatePair) async throws {
+		let kept = Set(_options.keptExtensions)
+		let present = AppCompatibility.appExtensions(in: app).filter { kept.contains($0) }
+		guard !present.isEmpty else { return }
+
+		var pathByIdentifier: [String: URL] = [:]
+		for path in present {
+			let extURL = app.appendingPathComponent(path)
+			let plistURL = extURL.appendingPathComponent("Info.plist")
+			guard let dict = NSDictionary(contentsOf: plistURL) as? [String: Any],
+			      let extID = dict["CFBundleIdentifier"] as? String,
+			      !extID.isEmpty
+			else { continue }
+			pathByIdentifier[extID] = extURL
+		}
+		guard !pathByIdentifier.isEmpty else { return }
+
+		let provisioned = try await AppleIDAccount.provisionExtensions(certificate, bundleIdentifiers: Array(pathByIdentifier.keys))
+		for (extID, result) in provisioned {
+			guard let extURL = pathByIdentifier[extID] else { continue }
+			// If Apple's team suffix was appended during provisioning, keep the extension's Info.plist in sync.
+			if result.bundleIdentifier != extID {
+				let plistURL = extURL.appendingPathComponent("Info.plist")
+				if let info = NSDictionary(contentsOf: plistURL)?.mutableCopy() as? NSMutableDictionary {
+					info["CFBundleIdentifier"] = result.bundleIdentifier
+					info.write(to: plistURL, atomically: true)
+				}
+			}
+			try result.profile.write(to: extURL.appendingPathComponent("embedded.mobileprovision"), options: .atomic)
+			Logger.misc.info("[\(self._uuid)] Provisioned kept extension \(result.bundleIdentifier)")
+		}
+	}
+
+	/// Merges custom key/value entitlement overrides into `_options.appEntitlementsFile` (creating one if needed).
+	private func _applyCustomEntitlementsOverrides(in app: URL) async throws {
+		var dict: [String: Any] = [:]
+		let override = _provisionOverride
+		let provisionURL: URL? = await MainActor.run {
+			override ?? self.appCertificate.flatMap { Storage.shared.getFile(.provision, from: $0) }
+		}
+		if let existing = _options.appEntitlementsFile,
+		   let data = try? Data(contentsOf: existing),
+		   let parsed = (try? PropertyListSerialization.propertyList(from: data, options: [], format: nil)) as? [String: Any] {
+			dict = parsed
+		} else if let provisionURL,
+		          let decoded = CertificateReader(provisionURL).decoded,
+		          let ents = decoded.Entitlements {
+			dict = ents.mapValues { $0.value }
+		}
+		for (key, rawValue) in _options.customEntitlementsOverrides {
+			let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+			guard !trimmed.isEmpty else { continue }
+			dict[trimmed] = DeveloperToolsRules.parsePlistValue(rawValue)
+		}
+		let data = try PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0)
+		let url = _uniqueWorkDir.appendingPathComponent(UUID().uuidString).appendingPathExtension("plist")
+		try data.write(to: url, options: .atomic)
+		_options.appEntitlementsFile = url
 	}
 
 	private func _removeUnusedLanguages(in app: URL) {

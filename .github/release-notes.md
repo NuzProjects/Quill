@@ -1,22 +1,17 @@
-## Update 1.4.5
+## Update 1.4.6
 
 **New:**
-* Pair without a computer (iOS 27 and later): Quill makes the pairing file on your iPhone, from My iPhone, Settings → Installation Method or Built-in JIT
-* Setup (the first row under Settings → Installation) shows what's done and what's left: your certificate, pairing, VPN and notifications
-* The Library warns when an installed app (or Quill) stops opening within 3 days, with a button to re-sign and install it
-* Pair Again reminder: changing your passcode breaks Quill's pairing, and Quill now notices and offers to fix it
+* **Developer Tools** (`Settings → Advanced → Developer Tools`): on-device tools over the paired loopback tunnel, including:
+  * Launch XCUITest Runner (discovers `testmanagerd` over RSD and launches with `XCTestConfigurationFilePath`, unbuffered I/O, and disabled memory limit)
+  * Launch apps with custom arguments and environment variables (saved per bundle ID)
+  * Live Console (`os_trace_relay`) with PID, level, and text filtering plus log export
+  * Process & Energy Monitor with `SIGTERM` / `SIGKILL` controls and 2-second energy sampling
+  * Crash Reports & Sysdiagnose capture, Packet Capture (`.pcap` export via `pcapd`), Location Simulation, Network & Thermal Condition Inducer, Diagnostics & Screenshots, Developer Mode reveal/enable, and a Container File Browser (browse, export, rename, delete)
+* **Selective extension provisioning on free Apple IDs**: keep specific extensions (such as widgets) when you have spare App IDs available; Quill shows your weekly App ID budget, lists registered App IDs, and provisions/embeds each kept extension's own profile
+* **Custom Plist & Entitlements editor** and **Mach-O Inspector** under `Signing → Advanced → Modify`
+* **Per-app signing presets**: save, auto-load, and delete full signing configurations per bundle ID
 
 **Changed:**
-* Set Up WireGuard is one centered screen with three short steps
-* My iPhone is tidier, says right away when the VPN is off, and loads by itself once it connects
-* Swipe to delete on My iPhone works like the Library's
-* Cleaner New Certificate and Apple ID screens
-
-**Removed:**
-* Weekly Summary, the Sunday notification
-
-**Fixed:**
-* Apple ID sign-in said your account information was wrong even when it was right (-20970)
-* Apple ID sign-in no longer spins forever on a slow helper server, and retries if Apple refuses a setup
-* The X on My iPhone → Set Up WireGuard now closes the screen
-* An idevice install that failed because the VPN was off no longer makes every later one fail until Quill is reopened
+* Bundle identifier rewriting now includes `.xctest` bundles alongside `.app` and `.appex`
+* Signing automatically strips `*.dSYM` and `*.bcsymbolmap` debug artifacts (including inside `PlugIns/`) by default, with a toggle under `Properties → Removal`
+* Zsign now updates `application-identifier` for nested bundles that carry their own `embedded.mobileprovision`
