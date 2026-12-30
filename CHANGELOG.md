@@ -6,6 +6,16 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.6 Beta 4](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta4) - 2026-12-30
+
+### Changed
+- **Instant preloaded numbers**: removed rolling odometer animations on `NBRollingText`, `CertificateValidityRing`, `LibraryView` grid headers, `UpdatesView`, and `View+numericRoll` helpers so pills and counters display immediately
+- **Developer Tools caching**: added `DevToolsCache` (persisting apps, condition profiles, diagnostics, and location coordinates in `UserDefaults`) and cached disk image mount state in `DevDiskImageCoordinator`
+
+### Fixed
+- **Developer Tools freezes**: moved blocking socket/interface checks (`isTunnelUp`, `isVPNOn`) off the main thread in `VPNConnector` and `DevTunnelRunner.prepare()`, and tightened timeouts to 12s
+- **Glitchy buttons**: added per-action inline spinners across Developer Tools views, added `Connecting…` state to Live Console and Packet Capture to prevent overlapping streams, and kept Process Monitor scrollable while sending signals
+
 ## [1.4.6 Beta 3](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta3) - 2026-12-30
 
 ### Changed

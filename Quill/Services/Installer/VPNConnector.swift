@@ -69,16 +69,16 @@ enum VPNConnector {
 		let usesWireGuard = LoopbackVPN.isEnabled
 		if usesWireGuard { LoopbackVPN.shared.startIfEnabled() }
 		guard usesWireGuard || isEnabled else { return }
-		if isTunnelUp() { return }
+		if await Task.detached(priority: .userInitiated, operation: { isTunnelUp() }).value { return }
 
 		if usesWireGuard {
 			let canAsk = await MainActor.run { isEnabled && isLocalDevVPNInstalled }
 			if !canAsk {
-				// After Quill restarts, WireGuard takes up to 15 seconds to notice and handshake again.
-				let deadline = Date().addingTimeInterval(20)
+				// After Quill restarts, WireGuard takes a few seconds to notice and handshake again.
+				let deadline = Date().addingTimeInterval(min(timeout, 20))
 				while Date() < deadline {
 					try await Task.sleep(nanoseconds: 1_000_000_000)
-					if isTunnelUp() {
+					if await Task.detached(priority: .userInitiated, operation: { isTunnelUp() }).value {
 						HeartbeatManager.shared.start(true)
 						try await Task.sleep(nanoseconds: 1_000_000_000)
 						return
@@ -104,7 +104,7 @@ enum VPNConnector {
 			let active = await MainActor.run { UIApplication.shared.applicationState == .active }
 			// Wait until we're back in Quill, then check.
 			guard active else { continue }
-			if isTunnelUp() {
+			if await Task.detached(priority: .userInitiated, operation: { isTunnelUp() }).value {
 				HeartbeatManager.shared.start(true)
 				try await Task.sleep(nanoseconds: 1_000_000_000)
 				return

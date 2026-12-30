@@ -12,8 +12,8 @@ struct DevRSDService: Identifiable, Equatable, Sendable {
 	let usesRemoteXPC: Bool
 }
 
-struct DevConditionGroup: Identifiable, Equatable, Sendable {
-	struct Profile: Identifiable, Equatable, Sendable {
+struct DevConditionGroup: Identifiable, Equatable, Sendable, Codable {
+	struct Profile: Identifiable, Equatable, Sendable, Codable {
 		var id: String { identifier }
 		let identifier: String
 		let description: String
@@ -49,17 +49,96 @@ struct DevLaunchResult: Equatable, Sendable {
 	let note: String
 }
 
-struct DevDeviceSummary: Equatable, Sendable {
+struct DevDeviceSummary: Equatable, Sendable, Codable {
 	let kernelName: String?
 	let battery: [String: String]
 	let gestalt: [String: String]
 }
 
-struct DevInstalledApp: Identifiable, Equatable, Sendable {
+struct DevInstalledApp: Identifiable, Equatable, Sendable, Codable {
 	var id: String { bundleID }
 	let bundleID: String
 	let name: String
 	let isDebuggable: Bool
+}
+
+struct DevContainerEntry: Identifiable, Equatable, Sendable {
+	var id: String { name }
+	let name: String
+	let isDirectory: Bool
+	let size: Int64
+}
+
+/// Caches Developer Tools data in memory (and persists key sections in UserDefaults)
+/// so reopening pages shows saved values immediately without re-fetching or flashing empty spinners.
+@MainActor
+final class DevToolsCache: ObservableObject {
+	static let shared = DevToolsCache()
+
+	private enum Keys {
+		static let installedApps = "Quill.DevTools.installedApps"
+		static let conditionGroups = "Quill.DevTools.conditionGroups"
+		static let activeCondition = "Quill.DevTools.activeCondition"
+		static let deviceSummary = "Quill.DevTools.deviceSummary"
+		static let lastLatitude = "Quill.DevTools.lastLatitude"
+		static let lastLongitude = "Quill.DevTools.lastLongitude"
+		static let lastLocationStatus = "Quill.DevTools.lastLocationStatus"
+	}
+
+	private let defaults = UserDefaults.standard
+
+	@Published var installedApps: [DevInstalledApp] = [] {
+		didSet { _save(installedApps, key: Keys.installedApps) }
+	}
+	@Published var processes: [DevRunningProcess] = []
+	@Published var energySamples: [UInt32: DevEnergySample] = [:]
+	@Published var crashReports: [String] = []
+	@Published var conditionGroups: [DevConditionGroup] = [] {
+		didSet { _save(conditionGroups, key: Keys.conditionGroups) }
+	}
+	@Published var activeCondition: String? {
+		didSet { defaults.set(activeCondition, forKey: Keys.activeCondition) }
+	}
+	@Published var deviceSummary: DevDeviceSummary? {
+		didSet {
+			if let deviceSummary {
+				_save(deviceSummary, key: Keys.deviceSummary)
+			}
+		}
+	}
+	@Published var containerApps: [AppDataApp] = []
+	var containerEntries: [String: [DevContainerEntry]] = [:]
+
+	@Published var lastLatitude: String {
+		didSet { defaults.set(lastLatitude, forKey: Keys.lastLatitude) }
+	}
+	@Published var lastLongitude: String {
+		didSet { defaults.set(lastLongitude, forKey: Keys.lastLongitude) }
+	}
+	@Published var lastLocationStatus: String? {
+		didSet { defaults.set(lastLocationStatus, forKey: Keys.lastLocationStatus) }
+	}
+
+	private init() {
+		lastLatitude = defaults.string(forKey: Keys.lastLatitude) ?? "37.3346"
+		lastLongitude = defaults.string(forKey: Keys.lastLongitude) ?? "-122.0090"
+		lastLocationStatus = defaults.string(forKey: Keys.lastLocationStatus)
+		activeCondition = defaults.string(forKey: Keys.activeCondition)
+		installedApps = _load([DevInstalledApp].self, key: Keys.installedApps) ?? []
+		conditionGroups = _load([DevConditionGroup].self, key: Keys.conditionGroups) ?? []
+		deviceSummary = _load(DevDeviceSummary.self, key: Keys.deviceSummary)
+	}
+
+	private func _save<T: Encodable>(_ value: T, key: String) {
+		if let data = try? JSONEncoder().encode(value) {
+			defaults.set(data, forKey: key)
+		}
+	}
+
+	private func _load<T: Decodable>(_ type: T.Type, key: String) -> T? {
+		guard let data = defaults.data(forKey: key) else { return nil }
+		return try? JSONDecoder().decode(type, from: data)
+	}
 }
 
 /// Ensures a checked continuation is resumed exactly once even if a blocking C call finishes after timeout.
@@ -84,12 +163,19 @@ private final class _OnceContinuation<T: Sendable>: @unchecked Sendable {
 	}
 }
 
-/// Serializes Developer Disk Image checks/downloads/mounts so two views never race.
+/// Serializes Developer Disk Image checks/downloads/mounts so two views never race,
+/// and caches the mounted flag so repeat actions don't open an extra tunnel round-trip.
 actor DevDiskImageCoordinator {
 	static let shared = DevDiskImageCoordinator()
 	private var activeTask: Task<Void, Error>?
+	private var isMounted = false
+
+	func invalidate() {
+		isMounted = false
+	}
 
 	func ensureMounted() async throws {
+		if isMounted { return }
 		if let existing = activeTask {
 			return try await existing.value
 		}
@@ -97,7 +183,7 @@ actor DevDiskImageCoordinator {
 			#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)
 			throw JITError.unsupported
 			#else
-			if try await !DevTunnelRunner.run(timeout: 15, { try JITTunnel().isDiskImageMounted() }) {
+			if try await !DevTunnelRunner.run(timeout: 12, { try JITTunnel().isDiskImageMounted() }) {
 				try await JITDiskImage.downloadIfNeeded()
 				do {
 					try await DevTunnelRunner.run(timeout: 60) { try JITTunnel().mountDiskImage() }
@@ -111,6 +197,7 @@ actor DevDiskImageCoordinator {
 		activeTask = task
 		defer { activeTask = nil }
 		try await task.value
+		isMounted = true
 	}
 }
 
@@ -142,7 +229,7 @@ enum DevTunnelRunner {
 
 	/// Runs blocking tunnel work with an optional timeout (pass `nil` for long-running user-stopped streams).
 	static func run<T: Sendable>(
-		timeout: TimeInterval? = 20,
+		timeout: TimeInterval? = 15,
 		_ work: @escaping @Sendable () throws -> T
 	) async throws -> T {
 		_ = _configuredTimeout
@@ -162,19 +249,26 @@ enum DevTunnelRunner {
 	static func prepare() async throws {
 		_ = _configuredTimeout
 		guard JITAvailability.isSupported else { throw JITError.unsupported }
-		guard FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile()) else {
+		let pairingPath = HeartbeatManager.pairingFile()
+		let (hasPairing, vpnOn) = await Task.detached(priority: .userInitiated) {
+			(FileManager.default.fileExists(atPath: pairingPath), VPNConnector.isVPNOn())
+		}.value
+		guard hasPairing else {
 			throw JITError.noPairingFile
 		}
 		// Fast-fail if no loopback VPN is switched on and Auto-VPN isn't configured.
-		let vpnOn = VPNConnector.isVPNOn()
 		if !vpnOn && !VPNConnector.isEnabled && !LoopbackVPN.isEnabled {
 			throw JITError.unreachable("No VPN tunnel is active. Turn on WireGuard or LocalDevVPN first (Settings → Installation → Setup).")
 		}
-		try await VPNConnector.ensureConnected(timeout: 15)
+		try await VPNConnector.ensureConnected(timeout: 12)
 	}
 
 	static func ensureDiskImageMounted() async throws {
 		try await DevDiskImageCoordinator.shared.ensureMounted()
+	}
+
+	static func invalidateDiskImage() async {
+		await DevDiskImageCoordinator.shared.invalidate()
 	}
 }
 

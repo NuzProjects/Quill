@@ -73,7 +73,7 @@ struct DeveloperToolsView: View {
 // MARK: - XCUITest Runner
 
 private struct XCUITestRunnerView: View {
-	@State private var _apps: [DevInstalledApp] = []
+	@ObservedObject private var _cache = DevToolsCache.shared
 	@State private var _selectedBundleID = ""
 	@State private var _configPath = ""
 	@State private var _arguments = ""
@@ -83,12 +83,16 @@ private struct XCUITestRunnerView: View {
 	@State private var _status: String?
 	@State private var _failure: String?
 
+	private var _debuggableApps: [DevInstalledApp] {
+		_cache.installedApps.filter(\.isDebuggable)
+	}
+
 	var body: some View {
 		NBList(.localized("XCUITest Runner")) {
 			NBSection(.localized("Runner Bundle")) {
-				if !_apps.isEmpty {
+				if !_debuggableApps.isEmpty {
 					Picker(.localized("Installed App"), selection: $_selectedBundleID) {
-						ForEach(_apps) { app in
+						ForEach(_debuggableApps) { app in
 							Text("\(app.name) (\(app.bundleID))").tag(app.bundleID)
 						}
 					}
@@ -146,13 +150,22 @@ private struct XCUITestRunnerView: View {
 				}
 			}
 		}
-		.task { await _loadApps() }
+		.task {
+			_selectDefaultIfNeeded()
+			if _cache.installedApps.isEmpty { await _loadApps() }
+		}
 		.refreshable { await _loadApps() }
 		.alert(.localized("Couldn't Launch Runner"), isPresented: Binding(get: { _failure != nil }, set: { if !$0 { _failure = nil } })) {
 			Button(.localized("OK"), role: .cancel) {}
 		} message: {
 			Text(_failure ?? "")
 		}
+	}
+
+	private func _selectDefaultIfNeeded() {
+		guard _selectedBundleID.isEmpty else { return }
+		_selectedBundleID = _debuggableApps.first(where: { $0.bundleID.localizedCaseInsensitiveContains("xctrunner") || $0.bundleID.localizedCaseInsensitiveContains("uitest") })?.bundleID
+			?? _debuggableApps.first?.bundleID ?? ""
 	}
 
 	private func _loadApps() async {
@@ -162,16 +175,12 @@ private struct XCUITestRunnerView: View {
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
-			let list = try await DevTunnelRunner.run { try JITTunnel().developerApps() }
-			_apps = list.filter(\.isDebuggable)
-			if _selectedBundleID.isEmpty {
-				_selectedBundleID = _apps.first(where: { $0.bundleID.localizedCaseInsensitiveContains("xctrunner") || $0.bundleID.localizedCaseInsensitiveContains("uitest") })?.bundleID
-					?? _apps.first?.bundleID ?? ""
-			}
+			_cache.installedApps = try await DevTunnelRunner.run { try JITTunnel().developerApps() }
+			_selectDefaultIfNeeded()
 		} catch JITError.pairingRefused {
 			PairingHealth.offer()
 		} catch {
-			_status = error.localizedDescription
+			if _cache.installedApps.isEmpty { _status = error.localizedDescription }
 		}
 		#endif
 	}
@@ -212,7 +221,7 @@ private struct XCUITestRunnerView: View {
 
 private struct LaunchWithArgsView: View {
 	@ObservedObject private var _presets = SigningPresets.shared
-	@State private var _apps: [DevInstalledApp] = []
+	@ObservedObject private var _cache = DevToolsCache.shared
 	@State private var _bundleID = ""
 	@State private var _arguments = ""
 	@State private var _environment = ""
@@ -227,9 +236,9 @@ private struct LaunchWithArgsView: View {
 	var body: some View {
 		NBList(.localized("Launch with Args & Env")) {
 			NBSection(.localized("App")) {
-				if !_apps.isEmpty {
+				if !_cache.installedApps.isEmpty {
 					Picker(.localized("Installed App"), selection: $_bundleID) {
-						ForEach(_apps) { app in
+						ForEach(_cache.installedApps) { app in
 							Text("\(app.name)\(app.isDebuggable ? "" : " (non-debug)")").tag(app.bundleID)
 						}
 					}
@@ -290,12 +299,24 @@ private struct LaunchWithArgsView: View {
 				}
 			}
 		}
-		.task { await _loadApps() }
+		.task {
+			_selectDefaultIfNeeded()
+			if _cache.installedApps.isEmpty { await _loadApps() }
+		}
 		.refreshable { await _loadApps() }
 		.alert(.localized("Couldn't Launch App"), isPresented: Binding(get: { _failure != nil }, set: { if !$0 { _failure = nil } })) {
 			Button(.localized("OK"), role: .cancel) {}
 		} message: {
 			Text(_failure ?? "")
+		}
+	}
+
+	private func _selectDefaultIfNeeded() {
+		if _bundleID.isEmpty, let first = _cache.installedApps.first(where: \.isDebuggable) ?? _cache.installedApps.first {
+			_bundleID = first.bundleID
+			let cfg = _presets.launchConfig(for: first.bundleID)
+			_arguments = cfg.arguments
+			_environment = cfg.environment
 		}
 	}
 
@@ -306,17 +327,12 @@ private struct LaunchWithArgsView: View {
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
-			_apps = try await DevTunnelRunner.run { try JITTunnel().developerApps() }
-			if _bundleID.isEmpty, let first = _apps.first(where: \.isDebuggable) ?? _apps.first {
-				_bundleID = first.bundleID
-				let cfg = _presets.launchConfig(for: first.bundleID)
-				_arguments = cfg.arguments
-				_environment = cfg.environment
-			}
+			_cache.installedApps = try await DevTunnelRunner.run { try JITTunnel().developerApps() }
+			_selectDefaultIfNeeded()
 		} catch JITError.pairingRefused {
 			PairingHealth.offer()
 		} catch {
-			_status = error.localizedDescription
+			if _cache.installedApps.isEmpty { _status = error.localizedDescription }
 		}
 		#endif
 	}
@@ -366,6 +382,7 @@ private struct LiveConsoleView: View {
 	@State private var _pidText = ""
 	@State private var _minLevel = "All"
 	@State private var _isStreaming = false
+	@State private var _isConnecting = false
 	@State private var _stopFlag: DevStreamStopFlag?
 	@State private var _error: String?
 
@@ -377,9 +394,19 @@ private struct LiveConsoleView: View {
 	var body: some View {
 		NBList(.localized("Live Console")) {
 			NBSection(.localized("Controls")) {
-				Button(_isStreaming ? String.localized("Stop Streaming") : String.localized("Start Streaming"), systemImage: _isStreaming ? "stop.fill" : "play.fill") {
+				Button {
 					if _isStreaming { _stop() } else { _start() }
+				} label: {
+					HStack {
+						Label(
+							_isConnecting ? String.localized("Connecting…") : (_isStreaming ? String.localized("Stop Streaming") : String.localized("Start Streaming")),
+							systemImage: _isStreaming ? "stop.fill" : "play.fill"
+						)
+						Spacer()
+						if _isConnecting { ProgressView() }
+					}
 				}
+				.disabled(_isConnecting)
 				Button(.localized("Export Logs"), systemImage: "square.and.arrow.up") { _export() }
 					.disabled(_entries.isEmpty)
 				Button(.localized("Clear"), systemImage: "trash", role: .destructive) { _entries.removeAll() }
@@ -439,16 +466,21 @@ private struct LiveConsoleView: View {
 	}
 
 	private func _start() {
-		guard !_isStreaming else { return }
+		guard !_isStreaming, !_isConnecting else { return }
 		_error = nil
 		let flag = DevStreamStopFlag()
 		_stopFlag = flag
+		_isConnecting = true
 		_isStreaming = true
 		let targetPID = UInt32(_pidText.trimmingCharacters(in: .whitespaces))
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		Task {
 			do {
 				try await DevTunnelRunner.prepare()
+				await MainActor.run {
+					if _stopFlag === flag { _isConnecting = false }
+				}
+				guard !flag.isStopped else { return }
 				try await DevTunnelRunner.run(timeout: nil) {
 					try JITTunnel().streamLogs(
 						pid: targetPID,
@@ -470,12 +502,14 @@ private struct LiveConsoleView: View {
 				if _stopFlag === flag { _error = error.localizedDescription }
 			}
 			if _stopFlag === flag {
+				_isConnecting = false
 				_isStreaming = false
 				_stopFlag = nil
 			}
 		}
 		#else
 		_error = JITError.unsupported.localizedDescription
+		_isConnecting = false
 		_isStreaming = false
 		_stopFlag = nil
 		#endif
@@ -484,6 +518,7 @@ private struct LiveConsoleView: View {
 	private func _stop() {
 		_stopFlag?.stop()
 		_stopFlag = nil
+		_isConnecting = false
 		_isStreaming = false
 	}
 
@@ -502,8 +537,7 @@ private struct LiveConsoleView: View {
 // MARK: - Process & Energy Monitor
 
 private struct ProcessMonitorView: View {
-	@State private var _processes: [DevRunningProcess] = []
-	@State private var _energy: [UInt32: DevEnergySample] = [:]
+	@ObservedObject private var _cache = DevToolsCache.shared
 	@State private var _appsOnly = true
 	@State private var _search = ""
 	@State private var _isLoading = false
@@ -513,7 +547,7 @@ private struct ProcessMonitorView: View {
 	@State private var _loadError: String?
 
 	private var visible: [DevRunningProcess] {
-		_processes.filter { proc in
+		_cache.processes.filter { proc in
 			if _appsOnly && !proc.isApplication { return false }
 			if _search.isEmpty { return true }
 			return proc.name.localizedCaseInsensitiveContains(_search) || String(proc.pid).contains(_search)
@@ -549,7 +583,7 @@ private struct ProcessMonitorView: View {
 				}
 			}
 
-			if let _loadError {
+			if let _loadError, _cache.processes.isEmpty {
 				Section {
 					QuillEmptyState(title: .localized("Can't Read Processes"), systemImage: "exclamationmark.triangle", message: _loadError) {
 						Button(.localized("Try Again")) { Task { await _load() } }
@@ -557,7 +591,7 @@ private struct ProcessMonitorView: View {
 				}
 			} else {
 				NBSection(.localized("Running"), secondary: visible.isEmpty ? nil : "\(visible.count)") {
-					if _isLoading {
+					if _isLoading && _cache.processes.isEmpty {
 						ProgressView().frame(maxWidth: .infinity)
 					} else if visible.isEmpty {
 						Text(.localized("No matching processes."))
@@ -573,7 +607,7 @@ private struct ProcessMonitorView: View {
 										.font(.caption.monospacedDigit())
 										.foregroundStyle(.secondary)
 								}
-								if let sample = _energy[proc.pid] {
+								if let sample = _cache.energySamples[proc.pid] {
 									Text("Energy: \(DeveloperToolsRules.formatEnergy(sample.total)) (CPU \(DeveloperToolsRules.formatEnergy(sample.cpu)), Net \(DeveloperToolsRules.formatEnergy(sample.networking)))")
 										.font(.caption2)
 										.foregroundStyle(.orange)
@@ -581,15 +615,19 @@ private struct ProcessMonitorView: View {
 							}
 							.swipeActions {
 								Button("SIGKILL", role: .destructive) { Task { await _signal(9, pid: proc.pid) } }
-								Button("SIGTERM") { Task { await _signal(15, pid: proc.pid) } }.tint(.orange)
+									.disabled(_isWorking)
+								Button("SIGTERM") { Task { await _signal(15, pid: proc.pid) } }
+									.tint(.orange)
+									.disabled(_isWorking)
 							}
 						}
 					}
 				}
 			}
 		}
-		.disabled(_isWorking)
-		.task { await _load() }
+		.task {
+			if _cache.processes.isEmpty { await _load() }
+		}
 		.refreshable { await _load() }
 	}
 
@@ -601,13 +639,18 @@ private struct ProcessMonitorView: View {
 		do {
 			try await DevTunnelRunner.prepare()
 			try await DevTunnelRunner.ensureDiskImageMounted()
-			_processes = try await DevTunnelRunner.run { try JITTunnel().runningProcesses() }
+			_cache.processes = try await DevTunnelRunner.run { try JITTunnel().runningProcesses() }
 			_loadError = nil
 		} catch JITError.pairingRefused {
 			_loadError = JITError.pairingRefused.localizedDescription
 			PairingHealth.offer()
 		} catch {
-			_loadError = error.localizedDescription
+			await DevTunnelRunner.invalidateDiskImage()
+			if _cache.processes.isEmpty {
+				_loadError = error.localizedDescription
+			} else {
+				_message = error.localizedDescription
+			}
 		}
 		#else
 		_loadError = JITError.unsupported.localizedDescription
@@ -624,9 +667,10 @@ private struct ProcessMonitorView: View {
 			try await DevTunnelRunner.prepare()
 			try await DevTunnelRunner.ensureDiskImageMounted()
 			let samples = try await DevTunnelRunner.run { try JITTunnel().sampleEnergy(pids: pids) }
-			for s in samples { _energy[s.pid] = s }
+			for s in samples { _cache.energySamples[s.pid] = s }
 			_message = nil
 		} catch {
+			await DevTunnelRunner.invalidateDiskImage()
 			_message = error.localizedDescription
 		}
 		#endif
@@ -652,13 +696,15 @@ private struct ProcessMonitorView: View {
 // MARK: - Crash Reports & Sysdiagnose
 
 private struct CrashReportsView: View {
-	@State private var _files: [String] = []
+	@ObservedObject private var _cache = DevToolsCache.shared
 	@State private var _isLoading = false
-	@State private var _isWorking = false
+	@State private var _activeReport: String?
 	@State private var _isCapturing = false
 	@State private var _loadError: String?
 	@State private var _failure: String?
 	@State private var _confirmDelete: String?
+
+	private var _isWorking: Bool { _activeReport != nil }
 
 	var body: some View {
 		NBList(.localized("Crash Reports")) {
@@ -677,29 +723,33 @@ private struct CrashReportsView: View {
 				Text(.localized("Sysdiagnose captures a full iOS diagnostic archive and can take a few minutes."))
 			}
 
-			if let _loadError {
+			if let _loadError, _cache.crashReports.isEmpty {
 				Section {
 					QuillEmptyState(title: .localized("Can't Read Reports"), systemImage: "exclamationmark.triangle", message: _loadError) {
 						Button(.localized("Try Again")) { Task { await _load() } }
 					}
 				}
 			} else {
-				NBSection(.localized("Device Reports"), secondary: _files.isEmpty ? nil : "\(_files.count)") {
-					if _isLoading {
+				NBSection(.localized("Device Reports"), secondary: _cache.crashReports.isEmpty ? nil : "\(_cache.crashReports.count)") {
+					if _isLoading && _cache.crashReports.isEmpty {
 						ProgressView().frame(maxWidth: .infinity)
-					} else if _files.isEmpty {
+					} else if _cache.crashReports.isEmpty {
 						Text(.localized("No crash reports found on this device."))
 							.font(.footnote)
 							.foregroundStyle(.secondary)
 					} else {
-						ForEach(_files, id: \.self) { name in
+						ForEach(_cache.crashReports, id: \.self) { name in
 							Button {
 								Task { await _export(name) }
 							} label: {
-								Label(name, systemImage: "doc.text")
-									.foregroundStyle(.primary)
-									.lineLimit(1)
-									.truncationMode(.middle)
+								HStack {
+									Label(name, systemImage: "doc.text")
+										.foregroundStyle(.primary)
+										.lineLimit(1)
+										.truncationMode(.middle)
+									Spacer()
+									if _activeReport == name { ProgressView() }
+								}
 							}
 							.disabled(_isWorking)
 							.swipeActions {
@@ -712,7 +762,9 @@ private struct CrashReportsView: View {
 				}
 			}
 		}
-		.task { await _load() }
+		.task {
+			if _cache.crashReports.isEmpty { await _load() }
+		}
 		.refreshable { await _load() }
 		.confirmationDialog(
 			.localized("Delete this crash report?"),
@@ -739,13 +791,17 @@ private struct CrashReportsView: View {
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
-			_files = try await DevTunnelRunner.run { try JITTunnel().listCrashReports() }
+			_cache.crashReports = try await DevTunnelRunner.run { try JITTunnel().listCrashReports() }
 			_loadError = nil
 		} catch JITError.pairingRefused {
 			_loadError = JITError.pairingRefused.localizedDescription
 			PairingHealth.offer()
 		} catch {
-			_loadError = error.localizedDescription
+			if _cache.crashReports.isEmpty {
+				_loadError = error.localizedDescription
+			} else {
+				_failure = error.localizedDescription
+			}
 		}
 		#else
 		_loadError = JITError.unsupported.localizedDescription
@@ -754,8 +810,8 @@ private struct CrashReportsView: View {
 
 	private func _export(_ name: String) async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeReport = name
+		defer { _activeReport = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
@@ -771,13 +827,13 @@ private struct CrashReportsView: View {
 
 	private func _delete(_ name: String) async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeReport = name
+		defer { _activeReport = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
 			try await DevTunnelRunner.run { try JITTunnel().removeCrashReport(name: name) }
-			_files.removeAll { $0 == name }
+			_cache.crashReports.removeAll { $0 == name }
 		} catch {
 			_failure = error.localizedDescription
 		}
@@ -806,6 +862,7 @@ private struct CrashReportsView: View {
 private struct PacketCaptureView: View {
 	@State private var _maxPackets = 500
 	@State private var _isRecording = false
+	@State private var _isConnecting = false
 	@State private var _stopFlag: DevStreamStopFlag?
 	@State private var _status: String?
 	@State private var _failure: String?
@@ -816,10 +873,20 @@ private struct PacketCaptureView: View {
 				Stepper(value: $_maxPackets, in: 50...5000, step: 50) {
 					Text(String(format: .localized("Limit: %lld packets"), _maxPackets))
 				}
-				.disabled(_isRecording)
-				Button(_isRecording ? String.localized("Stop & Export") : String.localized("Start Capture"), systemImage: _isRecording ? "stop.fill" : "record.circle") {
+				.disabled(_isRecording || _isConnecting)
+				Button {
 					if _isRecording { _stopFlag?.stop() } else { _start() }
+				} label: {
+					HStack {
+						Label(
+							_isConnecting ? String.localized("Connecting…") : (_isRecording ? String.localized("Stop & Export") : String.localized("Start Capture")),
+							systemImage: _isRecording ? "stop.fill" : "record.circle"
+						)
+						Spacer()
+						if _isConnecting { ProgressView() }
+					}
 				}
+				.disabled(_isConnecting)
 			} footer: {
 				Text(.localized("Records traffic from the paired device via pcapd and exports a standard .pcap file compatible with Wireshark."))
 			}
@@ -840,17 +907,25 @@ private struct PacketCaptureView: View {
 	}
 
 	private func _start() {
-		guard !_isRecording else { return }
+		guard !_isRecording, !_isConnecting else { return }
 		let flag = DevStreamStopFlag()
 		_stopFlag = flag
+		_isConnecting = true
 		_isRecording = true
-		_status = .localized("Capturing packets…")
+		_status = .localized("Connecting to device…")
 		let limit = _maxPackets
 		let url = FileManager.default.temporaryDirectory.appendingPathComponent("quill-capture.pcap")
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		Task {
 			do {
 				try await DevTunnelRunner.prepare()
+				await MainActor.run {
+					if _stopFlag === flag {
+						_isConnecting = false
+						_status = .localized("Capturing packets…")
+					}
+				}
+				guard !flag.isStopped else { return }
 				let count = try await DevTunnelRunner.run(timeout: nil) {
 					try JITTunnel().capturePackets(to: url, maxPackets: limit, shouldStop: { flag.isStopped })
 				}
@@ -869,12 +944,14 @@ private struct PacketCaptureView: View {
 				}
 			}
 			if _stopFlag === flag {
+				_isConnecting = false
 				_isRecording = false
 				_stopFlag = nil
 			}
 		}
 		#else
 		_failure = JITError.unsupported.localizedDescription
+		_isConnecting = false
 		_isRecording = false
 		_stopFlag = nil
 		#endif
@@ -884,11 +961,11 @@ private struct PacketCaptureView: View {
 // MARK: - Location Simulation
 
 private struct LocationSimulationView: View {
-	@State private var _latitude = "37.3346"
-	@State private var _longitude = "-122.0090"
-	@State private var _isWorking = false
-	@State private var _status: String?
+	@ObservedObject private var _cache = DevToolsCache.shared
+	@State private var _activeAction: String?
 	@State private var _failure: String?
+
+	private var _isWorking: Bool { _activeAction != nil }
 
 	private let _presets: [(String, String, String)] = [
 		("Cupertino", "37.3346", "-122.0090"),
@@ -900,16 +977,28 @@ private struct LocationSimulationView: View {
 	var body: some View {
 		NBList(.localized("Location Simulation")) {
 			NBSection(.localized("Coordinates")) {
-				TextField(.localized("Latitude"), text: $_latitude)
+				TextField(.localized("Latitude"), text: $_cache.lastLatitude)
 					.keyboardType(.numbersAndPunctuation)
-				TextField(.localized("Longitude"), text: $_longitude)
+				TextField(.localized("Longitude"), text: $_cache.lastLongitude)
 					.keyboardType(.numbersAndPunctuation)
-				Button(.localized("Set Simulated Location"), systemImage: "location.fill") {
+				Button {
 					Task { await _set() }
+				} label: {
+					HStack {
+						Label(.localized("Set Simulated Location"), systemImage: "location.fill")
+						Spacer()
+						if _activeAction == "set" { ProgressView() }
+					}
 				}
 				.disabled(_isWorking)
-				Button(.localized("Clear Simulation"), systemImage: "location.slash", role: .destructive) {
+				Button(role: .destructive) {
 					Task { await _clear() }
+				} label: {
+					HStack {
+						Label(.localized("Clear Simulation"), systemImage: "location.slash")
+						Spacer()
+						if _activeAction == "clear" { ProgressView() }
+					}
 				}
 				.disabled(_isWorking)
 			}
@@ -917,8 +1006,8 @@ private struct LocationSimulationView: View {
 			NBSection(.localized("Presets")) {
 				ForEach(_presets, id: \.0) { preset in
 					Button {
-						_latitude = preset.1
-						_longitude = preset.2
+						_cache.lastLatitude = preset.1
+						_cache.lastLongitude = preset.2
 					} label: {
 						HStack {
 							Text(preset.0).foregroundStyle(.primary)
@@ -931,9 +1020,9 @@ private struct LocationSimulationView: View {
 				}
 			}
 
-			if let _status {
+			if let status = _cache.lastLocationStatus {
 				NBSection(.localized("Status")) {
-					Text(_status)
+					Text(status)
 						.font(.footnote)
 						.foregroundStyle(.secondary)
 				}
@@ -948,22 +1037,23 @@ private struct LocationSimulationView: View {
 
 	private func _set() async {
 		guard !_isWorking else { return }
-		guard let lat = Double(_latitude.trimmingCharacters(in: .whitespaces)),
-		      let lon = Double(_longitude.trimmingCharacters(in: .whitespaces)) else {
+		guard let lat = Double(_cache.lastLatitude.trimmingCharacters(in: .whitespaces)),
+		      let lon = Double(_cache.lastLongitude.trimmingCharacters(in: .whitespaces)) else {
 			_failure = .localized("Enter valid decimal latitude and longitude.")
 			return
 		}
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeAction = "set"
+		defer { _activeAction = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
 			try await DevTunnelRunner.ensureDiskImageMounted()
 			try await DevTunnelRunner.run { try JITTunnel().setSimulatedLocation(latitude: lat, longitude: lon) }
-			_status = "Simulated location set to \(lat), \(lon)."
+			_cache.lastLocationStatus = "Simulated location set to \(lat), \(lon)."
 		} catch JITError.pairingRefused {
 			PairingHealth.offer()
 		} catch {
+			await DevTunnelRunner.invalidateDiskImage()
 			_failure = error.localizedDescription
 		}
 		#else
@@ -973,17 +1063,18 @@ private struct LocationSimulationView: View {
 
 	private func _clear() async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeAction = "clear"
+		defer { _activeAction = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
 			try await DevTunnelRunner.ensureDiskImageMounted()
 			try await DevTunnelRunner.run { try JITTunnel().clearSimulatedLocation() }
-			_status = .localized("Simulated location cleared.")
+			_cache.lastLocationStatus = .localized("Simulated location cleared.")
 		} catch JITError.pairingRefused {
 			PairingHealth.offer()
 		} catch {
+			await DevTunnelRunner.invalidateDiskImage()
 			_failure = error.localizedDescription
 		}
 		#else
@@ -995,19 +1086,26 @@ private struct LocationSimulationView: View {
 // MARK: - Condition Inducer
 
 private struct ConditionInducerView: View {
-	@State private var _groups: [DevConditionGroup] = []
-	@State private var _activeProfile: String?
+	@ObservedObject private var _cache = DevToolsCache.shared
 	@State private var _isLoading = false
-	@State private var _isWorking = false
+	@State private var _activeAction: String?
 	@State private var _loadError: String?
 	@State private var _status: String?
 	@State private var _failure: String?
 
+	private var _isWorking: Bool { _activeAction != nil }
+
 	var body: some View {
 		NBList(.localized("Network & Conditions")) {
 			Section {
-				Button(.localized("Disable Active Condition"), systemImage: "xmark.circle", role: .destructive) {
+				Button(role: .destructive) {
 					Task { await _disable() }
+				} label: {
+					HStack {
+						Label(.localized("Disable Active Condition"), systemImage: "xmark.circle")
+						Spacer()
+						if _activeAction == "disable" { ProgressView() }
+					}
 				}
 				.disabled(_isWorking)
 			}
@@ -1020,16 +1118,16 @@ private struct ConditionInducerView: View {
 				}
 			}
 
-			if _isLoading {
+			if _isLoading && _cache.conditionGroups.isEmpty {
 				ProgressView().frame(maxWidth: .infinity)
-			} else if let _loadError {
+			} else if let _loadError, _cache.conditionGroups.isEmpty {
 				Section {
 					QuillEmptyState(title: .localized("Can't Load Conditions"), systemImage: "exclamationmark.triangle", message: _loadError) {
 						Button(.localized("Try Again")) { Task { await _load() } }
 					}
 				}
 			} else {
-				ForEach(_groups) { group in
+				ForEach(_cache.conditionGroups) { group in
 					NBSection(group.identifier) {
 						ForEach(group.profiles) { profile in
 							Button {
@@ -1043,7 +1141,9 @@ private struct ConditionInducerView: View {
 											.foregroundStyle(.secondary)
 									}
 									Spacer()
-									if _activeProfile == profile.identifier {
+									if _activeAction == profile.identifier {
+										ProgressView()
+									} else if _cache.activeCondition == profile.identifier {
 										Image(systemName: "checkmark").foregroundStyle(.tint)
 									}
 								}
@@ -1054,7 +1154,9 @@ private struct ConditionInducerView: View {
 				}
 			}
 		}
-		.task { await _load() }
+		.task {
+			if _cache.conditionGroups.isEmpty { await _load() }
+		}
 		.refreshable { await _load() }
 		.alert(.localized("Conditions"), isPresented: Binding(get: { _failure != nil }, set: { if !$0 { _failure = nil } })) {
 			Button(.localized("OK"), role: .cancel) {}
@@ -1071,13 +1173,18 @@ private struct ConditionInducerView: View {
 		do {
 			try await DevTunnelRunner.prepare()
 			try await DevTunnelRunner.ensureDiskImageMounted()
-			_groups = try await DevTunnelRunner.run { try JITTunnel().availableConditions() }
+			_cache.conditionGroups = try await DevTunnelRunner.run { try JITTunnel().availableConditions() }
 			_loadError = nil
 		} catch JITError.pairingRefused {
 			_loadError = JITError.pairingRefused.localizedDescription
 			PairingHealth.offer()
 		} catch {
-			_loadError = error.localizedDescription
+			await DevTunnelRunner.invalidateDiskImage()
+			if _cache.conditionGroups.isEmpty {
+				_loadError = error.localizedDescription
+			} else {
+				_failure = error.localizedDescription
+			}
 		}
 		#else
 		_loadError = JITError.unsupported.localizedDescription
@@ -1086,16 +1193,17 @@ private struct ConditionInducerView: View {
 
 	private func _enable(group: String, profile: String) async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeAction = profile
+		defer { _activeAction = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
 			try await DevTunnelRunner.ensureDiskImageMounted()
 			try await DevTunnelRunner.run { try JITTunnel().enableCondition(groupIdentifier: group, profileIdentifier: profile) }
-			_activeProfile = profile
+			_cache.activeCondition = profile
 			_status = "Enabled \(profile)."
 		} catch {
+			await DevTunnelRunner.invalidateDiskImage()
 			_failure = error.localizedDescription
 		}
 		#endif
@@ -1103,16 +1211,17 @@ private struct ConditionInducerView: View {
 
 	private func _disable() async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeAction = "disable"
+		defer { _activeAction = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
 			try await DevTunnelRunner.ensureDiskImageMounted()
 			try await DevTunnelRunner.run { try JITTunnel().disableCondition() }
-			_activeProfile = nil
+			_cache.activeCondition = nil
 			_status = .localized("Condition disabled.")
 		} catch {
+			await DevTunnelRunner.invalidateDiskImage()
 			_failure = error.localizedDescription
 		}
 		#endif
@@ -1122,28 +1231,54 @@ private struct ConditionInducerView: View {
 // MARK: - Diagnostics & Screenshot
 
 private struct DeviceDiagnosticsView: View {
-	@State private var _summary: DevDeviceSummary?
+	@ObservedObject private var _cache = DevToolsCache.shared
 	@State private var _isLoading = false
-	@State private var _isWorking = false
+	@State private var _activeAction: String?
 	@State private var _loadError: String?
 	@State private var _status: String?
 	@State private var _failure: String?
 	@State private var _confirmRestart = false
 
+	private var _isWorking: Bool { _activeAction != nil }
+
 	var body: some View {
 		NBList(.localized("Diagnostics")) {
 			NBSection(.localized("Actions")) {
-				Button(.localized("Take Screenshot"), systemImage: "camera") {
+				Button {
 					Task { await _screenshot() }
+				} label: {
+					HStack {
+						Label(.localized("Take Screenshot"), systemImage: "camera")
+						Spacer()
+						if _activeAction == "screenshot" { ProgressView() }
+					}
 				}
-				Button(.localized("Reveal Developer Mode"), systemImage: "eye") {
+				Button {
 					Task { await _revealDevMode() }
+				} label: {
+					HStack {
+						Label(.localized("Reveal Developer Mode"), systemImage: "eye")
+						Spacer()
+						if _activeAction == "reveal" { ProgressView() }
+					}
 				}
-				Button(.localized("Enable Developer Mode"), systemImage: "hammer") {
+				Button {
 					Task { await _enableDevMode() }
+				} label: {
+					HStack {
+						Label(.localized("Enable Developer Mode"), systemImage: "hammer")
+						Spacer()
+						if _activeAction == "enable" { ProgressView() }
+					}
 				}
-				Button(.localized("Restart Device"), systemImage: "arrow.clockwise", role: .destructive) {
+				Button(role: .destructive) {
 					_confirmRestart = true
+				} label: {
+					HStack {
+						Label(.localized("Restart Device"), systemImage: "arrow.clockwise")
+						Spacer()
+						if _activeAction == "restart" { ProgressView() }
+					}
 				}
 			}
 			.disabled(_isWorking)
@@ -1156,15 +1291,15 @@ private struct DeviceDiagnosticsView: View {
 				}
 			}
 
-			if _isLoading {
+			if _isLoading && _cache.deviceSummary == nil {
 				ProgressView().frame(maxWidth: .infinity)
-			} else if let _loadError {
+			} else if let _loadError, _cache.deviceSummary == nil {
 				Section {
 					QuillEmptyState(title: .localized("Can't Read Diagnostics"), systemImage: "exclamationmark.triangle", message: _loadError) {
 						Button(.localized("Try Again")) { Task { await _load() } }
 					}
 				}
-			} else if let summary = _summary {
+			} else if let summary = _cache.deviceSummary {
 				if let kernel = summary.kernelName {
 					NBSection(.localized("Kernel")) {
 						Text(kernel)
@@ -1188,7 +1323,9 @@ private struct DeviceDiagnosticsView: View {
 				}
 			}
 		}
-		.task { await _load() }
+		.task {
+			if _cache.deviceSummary == nil { await _load() }
+		}
 		.refreshable { await _load() }
 		.confirmationDialog(.localized("Restart this device now?"), isPresented: $_confirmRestart, titleVisibility: .visible) {
 			Button(.localized("Restart"), role: .destructive) {
@@ -1209,13 +1346,17 @@ private struct DeviceDiagnosticsView: View {
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
-			_summary = try await DevTunnelRunner.run { try JITTunnel().deviceSummary() }
+			_cache.deviceSummary = try await DevTunnelRunner.run { try JITTunnel().deviceSummary() }
 			_loadError = nil
 		} catch JITError.pairingRefused {
 			_loadError = JITError.pairingRefused.localizedDescription
 			PairingHealth.offer()
 		} catch {
-			_loadError = error.localizedDescription
+			if _cache.deviceSummary == nil {
+				_loadError = error.localizedDescription
+			} else {
+				_failure = error.localizedDescription
+			}
 		}
 		#else
 		_loadError = JITError.unsupported.localizedDescription
@@ -1224,8 +1365,8 @@ private struct DeviceDiagnosticsView: View {
 
 	private func _screenshot() async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeAction = "screenshot"
+		defer { _activeAction = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
@@ -1235,6 +1376,7 @@ private struct DeviceDiagnosticsView: View {
 			try data.write(to: url, options: .atomic)
 			UIActivityViewController.show(activityItems: [url])
 		} catch {
+			await DevTunnelRunner.invalidateDiskImage()
 			_failure = error.localizedDescription
 		}
 		#endif
@@ -1242,8 +1384,8 @@ private struct DeviceDiagnosticsView: View {
 
 	private func _revealDevMode() async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeAction = "reveal"
+		defer { _activeAction = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
@@ -1257,8 +1399,8 @@ private struct DeviceDiagnosticsView: View {
 
 	private func _enableDevMode() async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeAction = "enable"
+		defer { _activeAction = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
@@ -1272,8 +1414,8 @@ private struct DeviceDiagnosticsView: View {
 
 	private func _restart() async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeAction = "restart"
+		defer { _activeAction = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
@@ -1288,21 +1430,21 @@ private struct DeviceDiagnosticsView: View {
 // MARK: - Container File Browser
 
 private struct ContainerBrowserAppsView: View {
-	@State private var _apps: [AppDataApp] = []
+	@ObservedObject private var _cache = DevToolsCache.shared
 	@State private var _isLoading = false
 	@State private var _error: String?
 
 	var body: some View {
 		NBList(.localized("Container Browser")) {
-			if _isLoading {
+			if _isLoading && _cache.containerApps.isEmpty {
 				ProgressView().frame(maxWidth: .infinity)
-			} else if let _error {
+			} else if let _error, _cache.containerApps.isEmpty {
 				Section {
 					QuillEmptyState(title: .localized("Can't Read Your Apps"), systemImage: "exclamationmark.triangle", message: _error) {
 						Button(.localized("Try Again")) { Task { await _load() } }
 					}
 				}
-			} else if _apps.isEmpty {
+			} else if _cache.containerApps.isEmpty {
 				Section {
 					QuillEmptyState(title: .localized("No Apps"), systemImage: "square.dashed", message: .localized("None of your installed apps let their files be read.")) {
 						EmptyView()
@@ -1310,7 +1452,7 @@ private struct ContainerBrowserAppsView: View {
 				}
 			} else {
 				Section {
-					ForEach(_apps, id: \.bundleID) { app in
+					ForEach(_cache.containerApps, id: \.bundleID) { app in
 						NavigationLink(destination: ContainerDirectoryView(app: app, path: "")) {
 							VStack(alignment: .leading, spacing: 2) {
 								Text(app.name)
@@ -1323,7 +1465,9 @@ private struct ContainerBrowserAppsView: View {
 				}
 			}
 		}
-		.task { await _load() }
+		.task {
+			if _cache.containerApps.isEmpty { await _load() }
+		}
 		.refreshable { await _load() }
 	}
 
@@ -1334,13 +1478,13 @@ private struct ContainerBrowserAppsView: View {
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
-			_apps = try await DevTunnelRunner.run { try JITTunnel().appDataApps() }
+			_cache.containerApps = try await DevTunnelRunner.run { try JITTunnel().appDataApps() }
 			_error = nil
 		} catch JITError.pairingRefused {
 			_error = JITError.pairingRefused.localizedDescription
 			PairingHealth.offer()
 		} catch {
-			_error = error.localizedDescription
+			if _cache.containerApps.isEmpty { _error = error.localizedDescription }
 		}
 		#else
 		_error = JITError.unsupported.localizedDescription
@@ -1352,27 +1496,24 @@ private struct ContainerDirectoryView: View {
 	let app: AppDataApp
 	let path: String
 
-	struct Entry: Identifiable {
-		var id: String { name }
-		let name: String
-		let isDirectory: Bool
-		let size: Int64
-	}
-
-	@State private var _entries: [Entry] = []
+	@ObservedObject private var _cache = DevToolsCache.shared
+	@State private var _entries: [DevContainerEntry] = []
 	@State private var _isLoading = false
-	@State private var _isWorking = false
+	@State private var _activeFile: String?
 	@State private var _error: String?
 	@State private var _failure: String?
-	@State private var _renameTarget: Entry?
-	@State private var _deleteTarget: Entry?
+	@State private var _renameTarget: DevContainerEntry?
+	@State private var _deleteTarget: DevContainerEntry?
 	@State private var _newName = ""
+
+	private var _cacheKey: String { "\(app.bundleID):\(path)" }
+	private var _isWorking: Bool { _activeFile != nil }
 
 	var body: some View {
 		NBList(path.isEmpty ? app.name : URL(fileURLWithPath: path).lastPathComponent) {
-			if _isLoading {
+			if _isLoading && _entries.isEmpty {
 				ProgressView().frame(maxWidth: .infinity)
-			} else if let _error {
+			} else if let _error, _entries.isEmpty {
 				Section {
 					QuillEmptyState(title: .localized("Can't Open Folder"), systemImage: "exclamationmark.triangle", message: _error) {
 						Button(.localized("Try Again")) { Task { await _load() } }
@@ -1395,15 +1536,19 @@ private struct ContainerDirectoryView: View {
 								}
 							} else {
 								Button {
-									Task { await _export(full) }
+									Task { await _export(full, name: entry.name) }
 								} label: {
 									HStack {
 										Label(entry.name, systemImage: "doc")
 											.foregroundStyle(.primary)
 										Spacer()
-										Text(DeveloperToolsRules.formatByteCount(entry.size))
-											.font(.caption)
-											.foregroundStyle(.secondary)
+										if _activeFile == entry.name {
+											ProgressView()
+										} else {
+											Text(DeveloperToolsRules.formatByteCount(entry.size))
+												.font(.caption)
+												.foregroundStyle(.secondary)
+										}
 									}
 								}
 								.disabled(_isWorking)
@@ -1423,7 +1568,13 @@ private struct ContainerDirectoryView: View {
 				}
 			}
 		}
-		.task { await _load() }
+		.task {
+			if let cached = _cache.containerEntries[_cacheKey] {
+				_entries = cached
+			} else {
+				await _load()
+			}
+		}
 		.refreshable { await _load() }
 		.alert(.localized("Rename"), isPresented: Binding(get: { _renameTarget != nil }, set: { if !$0 { _renameTarget = nil } })) {
 			TextField(.localized("New Name"), text: $_newName)
@@ -1461,36 +1612,42 @@ private struct ContainerDirectoryView: View {
 			let bundleID = app.bundleID
 			let access = app.access
 			let dir = path
-			_entries = try await DevTunnelRunner.run {
+			let loaded = try await DevTunnelRunner.run {
 				let tunnel = try JITTunnel()
 				let files = try tunnel.appFiles(of: bundleID, access: access)
 				let names = try files.list(dir)
 				let fetchInfo = names.count <= 60
-				return names.compactMap { name -> Entry? in
+				return names.compactMap { name -> DevContainerEntry? in
 					let full = dir.isEmpty ? name : "\(dir)/\(name)"
 					let info = fetchInfo ? (try? files.info(full)) : nil
-					return Entry(name: name, isDirectory: info?.isDirectory ?? false, size: info?.size ?? 0)
+					return DevContainerEntry(name: name, isDirectory: info?.isDirectory ?? false, size: info?.size ?? 0)
 				}.sorted {
 					if $0.isDirectory != $1.isDirectory { return $0.isDirectory }
 					return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
 				}
 			}
+			_entries = loaded
+			_cache.containerEntries[_cacheKey] = loaded
 			_error = nil
 		} catch JITError.pairingRefused {
 			_error = JITError.pairingRefused.localizedDescription
 			PairingHealth.offer()
 		} catch {
-			_error = error.localizedDescription
+			if _entries.isEmpty {
+				_error = error.localizedDescription
+			} else {
+				_failure = error.localizedDescription
+			}
 		}
 		#else
 		_error = JITError.unsupported.localizedDescription
 		#endif
 	}
 
-	private func _export(_ full: String) async {
+	private func _export(_ full: String, name: String) async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeFile = name
+		defer { _activeFile = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
@@ -1511,8 +1668,8 @@ private struct ContainerDirectoryView: View {
 
 	private func _delete(_ full: String, name: String) async {
 		guard !_isWorking else { return }
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeFile = name
+		defer { _activeFile = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()
@@ -1524,20 +1681,21 @@ private struct ContainerDirectoryView: View {
 				try files.remove(full)
 			}
 			_entries.removeAll { $0.name == name }
+			_cache.containerEntries[_cacheKey] = _entries
 		} catch {
 			_failure = error.localizedDescription
 		}
 		#endif
 	}
 
-	private func _rename(_ target: Entry) async {
+	private func _rename(_ target: DevContainerEntry) async {
 		guard !_isWorking else { return }
 		let trimmed = _newName.trimmingCharacters(in: .whitespacesAndNewlines)
 		guard !trimmed.isEmpty, trimmed != target.name else { return }
 		let oldFull = path.isEmpty ? target.name : "\(path)/\(target.name)"
 		let newFull = path.isEmpty ? trimmed : "\(path)/\(trimmed)"
-		_isWorking = true
-		defer { _isWorking = false }
+		_activeFile = target.name
+		defer { _activeFile = nil }
 		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 		do {
 			try await DevTunnelRunner.prepare()

@@ -14,28 +14,23 @@ struct UpdatesView: View {
 				if let latest = updater.latest {
 					LabeledContent("Latest Release") {
 						Text(QuillUpdater.displayName(latest))
-							.contentTransition(.numericText())
 					}
 					if let date = latest.published_at.flatMap(ISO8601DateFormatter().date(from:)) {
 						LabeledContent("Published") {
 							Text(date.formatted(date: .abbreviated, time: .shortened))
-								.contentTransition(.numericText())
 						}
 					}
 				}
 			}
-			.animation(.smooth(duration: 0.35), value: updater.latest?.id)
 
 			NBSection(.localized("What's New")) {
 				if updater.updateAvailable, let notes = updater.releaseNotes {
 					ReleaseNotesView(markdown: notes, spacing: 18)
 						.padding(.vertical, 6)
 						.id(updater.latest?.id)
-						.transition(.opacity)
 				}
 				Button("What's New in This Version", systemImage: "sparkles") { showWhatsNew = true }
 			}
-			.animation(.smooth(duration: 0.35), value: updater.latest?.id)
 
 			Section {
 				Toggle(isOn: Binding(
@@ -57,8 +52,6 @@ struct UpdatesView: View {
 				} label: {
 					HStack {
 						Label(_installTitle, systemImage: "arrow.down.circle")
-							.contentTransition(.numericText())
-							.animation(.smooth(duration: 0.35), value: _installTitle)
 						Spacer()
 						if updater.phase == .downloading || updater.phase == .signing { ProgressView() }
 					}
