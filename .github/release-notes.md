@@ -8,6 +8,10 @@
   * Safer C-string marshaling, proper error reporting for packet capture, log streams, and sysdiagnose, and cleaner Battery / MobileGestalt value formatting
   * Guarded all tunnel actions against double-taps, added `PairingHealth` recovery when pairing is refused, and validated GPS coordinate ranges
 
+**Fixed:**
+* **Source notifications** no longer get skipped for 3 hours if a check was already running or offline, no longer mark items as seen if posting the notification fails, and now run in parallel with GitHub/revocation checks during background refresh so they don't time out
+* Background refresh is now rescheduled when leaving the app and logs notification/refresh failures to Developer Logs
+
 **Also included from 1.4.6:**
 * **Developer Tools** (`Settings → Advanced → Developer Tools`): Launch XCUITest Runner, Launch with Args & Env, Live Console, Process & Energy Monitor, Crash Reports & Sysdiagnose, Packet Capture (`.pcap`), Location Simulation, Network & Thermal Conditions, Diagnostics & Screenshot, and Container File Browser
 * **Selective extension provisioning on free Apple IDs**, **`.xctest` identifier rewriting**, **automatic `.dSYM` stripping**, **Custom Plist & Entitlements editor**, **Mach-O Inspector**, and **per-app signing presets**

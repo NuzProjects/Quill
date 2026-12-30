@@ -56,6 +56,11 @@ enum SourceUpdateChecker {
 		let apps = signed.map { $0 as AppInfoPresentable } + imported.map { $0 as AppInfoPresentable }
 		guard !apps.isEmpty || SourceNews.isEnabled else { return true }
 		let repositories = await UpdateManager.shared.checkForUpdates(sources: sources, localApps: apps)
+		// Don't start the 3-hour cooldown if the check was skipped (already checking) or offline.
+		guard !repositories.isEmpty else {
+			DevLog.shared.log(.warning, "Source check returned no repositories (skipped or offline).", category: "Notifications")
+			return false
+		}
 		defaults.set(Date(), forKey: lastCheckKey)
 		let updates = UpdateManager.shared.updates.values.sorted { $0.appName < $1.appName }
 		await _notify(updates)
@@ -70,7 +75,10 @@ enum SourceUpdateChecker {
 		guard !fresh.isEmpty else { return }
 		let center = UNUserNotificationCenter.current()
 		let settings = await center.notificationSettings()
-		guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
+		guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+			DevLog.shared.log(.warning, "Skipped source update notification (permission: \(settings.authorizationStatus.rawValue)).", category: "Notifications")
+			return
+		}
 		let content = UNMutableNotificationContent()
 		if fresh.count == 1, let update = fresh.first {
 			content.title = "\(update.appName) has an update"
@@ -85,6 +93,9 @@ enum SourceUpdateChecker {
 			try await center.add(UNNotificationRequest(identifier: "source-updates-\(UUID().uuidString)", content: content, trigger: nil))
 			fresh.forEach { notified.insert("\($0.localUUID):\($0.remoteVersion)") }
 			UserDefaults.standard.set(Array(notified), forKey: notifiedKey)
-		} catch {}
+			DevLog.shared.log(.info, "Sent source update notification for \(fresh.count) app(s).", category: "Notifications")
+		} catch {
+			DevLog.shared.error(error, while: "Scheduling source update notification", category: "Notifications")
+		}
 	}
 }

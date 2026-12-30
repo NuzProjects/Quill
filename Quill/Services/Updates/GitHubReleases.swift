@@ -146,16 +146,23 @@ final class GitHubReleases: ObservableObject {
 	static func schedule() {
 		let request = BGAppRefreshTaskRequest(identifier: refreshID)
 		request.earliestBeginDate = Date(timeIntervalSinceNow: 1800)
-		try? BGTaskScheduler.shared.submit(request)
+		do {
+			try BGTaskScheduler.shared.submit(request)
+		} catch {
+			DevLog.shared.error(error, while: "Scheduling background refresh", category: "Notifications")
+		}
 	}
 	static func register() {
 		BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshID, using: nil) { task in
 			let work = Task { @MainActor in
 				schedule()
-				let success = await shared.check(force: true)
-				await SourceUpdateChecker.check()
-				await Storage.shared.checkAllRevocationsInBackground()
-				task.setTaskCompleted(success: success)
+				DevLog.shared.log(.info, "Background refresh started.", category: "Notifications")
+				async let githubSuccess = shared.check(force: true)
+				async let sourceSuccess = SourceUpdateChecker.check(force: true)
+				async let revocationCheck: Void = Storage.shared.checkAllRevocationsInBackground()
+				let (ghOK, srcOK, _) = await (githubSuccess, sourceSuccess, revocationCheck)
+				DevLog.shared.log(.info, "Background refresh finished (github: \(ghOK), sources: \(srcOK)).", category: "Notifications")
+				task.setTaskCompleted(success: ghOK || srcOK)
 			}
 			task.expirationHandler = { work.cancel() }
 		}
