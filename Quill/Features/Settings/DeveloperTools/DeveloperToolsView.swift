@@ -18,8 +18,8 @@ struct DeveloperToolsView: View {
 				}
 			} else {
 				NBSection(.localized("Tunnel Status")) {
-					LabeledContent(.localized("Pairing File"), value: _hasPairing ? .localized("Ready") : .localized("Missing"))
-					LabeledContent(.localized("VPN Tunnel"), value: _isVPNOn ? .localized("On") : .localized("Off"))
+					LabeledContent(.localized("Pairing File"), value: _hasPairing ? String.localized("Ready") : String.localized("Missing"))
+					LabeledContent(.localized("VPN Tunnel"), value: _isVPNOn ? String.localized("On") : String.localized("Off"))
 					LabeledContent(.localized("Developer Disk Image"), value: _ddiStatusText)
 					Button {
 						Task { await _mountDDI() }
@@ -374,7 +374,7 @@ private struct LiveConsoleView: View {
 		NBList(.localized("Live Console")) {
 			NBSection(.localized("Controls")) {
 				HStack {
-					Button(_isStreaming ? .localized("Stop") : .localized("Start"), systemImage: _isStreaming ? "stop.fill" : "play.fill") {
+					Button(_isStreaming ? String.localized("Stop") : String.localized("Start"), systemImage: _isStreaming ? "stop.fill" : "play.fill") {
 						if _isStreaming { _stop() } else { _start() }
 					}
 					Spacer()
@@ -705,7 +705,7 @@ private struct PacketCaptureView: View {
 				Stepper(value: $_maxPackets, in: 50...5000, step: 50) {
 					Text(String(format: .localized("Limit: %lld packets"), _maxPackets))
 				}
-				Button(_isRecording ? .localized("Stop & Export") : .localized("Start Capture"), systemImage: _isRecording ? "stop.fill" : "record.circle") {
+				Button(_isRecording ? String.localized("Stop & Export") : String.localized("Start Capture"), systemImage: _isRecording ? "stop.fill" : "record.circle") {
 					if _isRecording { _stopFlag?.stop() } else { _start() }
 				}
 			} footer: {

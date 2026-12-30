@@ -17,10 +17,10 @@ struct SigningInspectorView: View {
 			} else if let info = _machO {
 				NBSection(.localized("Binary")) {
 					LabeledContent(.localized("Architectures"), value: info.architectures.joined(separator: ", "))
-					LabeledContent(.localized("Minimum iOS"), value: info.minimumOS ?? .localized("Unknown"))
-					LabeledContent(.localized("SDK Version"), value: info.sdkVersion ?? .localized("Unknown"))
-					LabeledContent(.localized("Encrypted"), value: info.isEncrypted ? .localized("Yes") : .localized("No"))
-					LabeledContent(.localized("Code Signature"), value: info.hasCodeSignature ? .localized("Present") : .localized("None"))
+					LabeledContent(.localized("Minimum iOS"), value: info.minimumOS ?? String.localized("Unknown"))
+					LabeledContent(.localized("SDK Version"), value: info.sdkVersion ?? String.localized("Unknown"))
+					LabeledContent(.localized("Encrypted"), value: info.isEncrypted ? String.localized("Yes") : String.localized("No"))
+					LabeledContent(.localized("Code Signature"), value: info.hasCodeSignature ? String.localized("Present") : String.localized("None"))
 				}
 
 				if !info.rpaths.isEmpty {

@@ -439,7 +439,7 @@ extension SigningView {
 					}
 				} label: {
 					LabeledContent(.localized("Preset")) {
-						Text(SigningPresets.shared.preset(for: id) != nil ? .localized("Saved") : .localized("Default"))
+						Text(SigningPresets.shared.preset(for: id) != nil ? String.localized("Saved") : String.localized("Default"))
 					}
 				}
 			}
