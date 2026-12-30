@@ -66,6 +66,7 @@ struct QuillApp: App {
 					WidgetDataWriter.shared.refresh()
 					AutoRefresher.shared.scheduleReminders()
 					AutoRefresher.schedule()
+					GitHubReleases.schedule()
 				}
 				if phase == .active {
 					LoopbackVPN.shared.startIfEnabled()

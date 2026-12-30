@@ -12,6 +12,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - **Developer Tools UI** now matches Quill's Setup, App Data, and JIT screens (`Setup` status rows with pairing sheet and `DeviceVPNButton`, `QuillEmptyState` empty/error screens, `.nbReadableWidth()`, consistent alerts and confirmation dialogs)
 - **Developer Tools stability**: serialized Developer Disk Image mount coordinator, batched Live Console (`os_trace_relay`) updates, safer C-string marshaling, proper error propagation for streaming/capture operations, cleaner Battery/MobileGestalt formatting, double-tap guards, and `PairingHealth` recovery
 
+### Fixed
+- **Source notifications**: prevented the 3-hour cooldown from locking out future checks when `UpdateManager.checkForUpdates` returned empty (busy/offline), deferred saving `SourceNews` seen state until notification delivery succeeds, ran source checks concurrently with GitHub and revocation checks in `BGAppRefreshTask`, rescheduled refresh on entering background, and added `DevLog` diagnostics
+
 ## [1.4.6 Beta 1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta1) - 2026-12-29
 
 ### New

@@ -26,7 +26,10 @@ enum SourceNews {
 		guard isEnabled, !repositories.isEmpty else { return }
 		let center = UNUserNotificationCenter.current()
 		let status = await center.notificationSettings().authorizationStatus
-		guard status == .authorized || status == .provisional else { return }
+		guard status == .authorized || status == .provisional else {
+			DevLog.shared.log(.warning, "Skipped source news notification (permission: \(status.rawValue)).", category: "Notifications")
+			return
+		}
 
 		var seen = UserDefaults.standard.dictionary(forKey: seenKey) as? [String: [String]] ?? [:]
 		// A removed source is forgotten; one that failed to load keeps what it had.
@@ -51,14 +54,22 @@ enum SourceNews {
 			changed.append(source.name ?? "A source")
 			for item in fresh where !names.contains(item.name) { names.append(item.name) }
 		}
-		UserDefaults.standard.set(seen, forKey: seenKey)
-		guard !names.isEmpty else { return }
+		guard !names.isEmpty else {
+			UserDefaults.standard.set(seen, forKey: seenKey)
+			return
+		}
 
 		let content = UNMutableNotificationContent()
 		content.title = changed.count == 1 ? "\(changed[0]) has updates" : "\(changed.count) sources have updates"
 		content.body = names.prefix(3).joined(separator: ", ") + (names.count > 3 ? " and \(names.count - 3) more" : "")
 		content.sound = .default
 		content.userInfo = ["sourceNews": true]
-		try? await center.add(UNNotificationRequest(identifier: "source-news-\(UUID().uuidString)", content: content, trigger: nil))
+		do {
+			try await center.add(UNNotificationRequest(identifier: "source-news-\(UUID().uuidString)", content: content, trigger: nil))
+			UserDefaults.standard.set(seen, forKey: seenKey)
+			DevLog.shared.log(.info, "Sent source news notification for \(names.count) item(s).", category: "Notifications")
+		} catch {
+			DevLog.shared.error(error, while: "Scheduling source news notification", category: "Notifications")
+		}
 	}
 }
