@@ -62,6 +62,54 @@ struct DevInstalledApp: Identifiable, Equatable, Sendable {
 	let isDebuggable: Bool
 }
 
+/// Serializes Developer Disk Image checks/downloads/mounts so two views never race.
+actor DevDiskImageCoordinator {
+	static let shared = DevDiskImageCoordinator()
+	private var activeTask: Task<Void, Error>?
+
+	func ensureMounted() async throws {
+		if let existing = activeTask {
+			return try await existing.value
+		}
+		let task = Task<Void, Error> {
+			#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)
+			throw JITError.unsupported
+			#else
+			if try await !DevTunnelRunner.run({ try JITTunnel().isDiskImageMounted() }) {
+				try await JITDiskImage.downloadIfNeeded()
+				do {
+					try await DevTunnelRunner.run { try JITTunnel().mountDiskImage() }
+				} catch {
+					JITDiskImage.remove()
+					throw JITError.diskImage(error.localizedDescription)
+				}
+			}
+			#endif
+		}
+		activeTask = task
+		defer { activeTask = nil }
+		try await task.value
+	}
+}
+
+/// Thread-safe stop flag used by streaming tunnel operations (`os_trace_relay`, `pcapd`).
+final class DevStreamStopFlag: @unchecked Sendable {
+	private let lock = NSLock()
+	private var stopped = false
+
+	func stop() {
+		lock.lock()
+		stopped = true
+		lock.unlock()
+	}
+
+	var isStopped: Bool {
+		lock.lock()
+		defer { lock.unlock() }
+		return stopped
+	}
+}
+
 /// Shared helper to run blocking `idevice` work on a dedicated thread.
 enum DevTunnelRunner {
 	static func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
@@ -81,23 +129,51 @@ enum DevTunnelRunner {
 	}
 
 	static func ensureDiskImageMounted() async throws {
-		#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)
-		throw JITError.unsupported
-		#else
-		if try await !run({ try JITTunnel().isDiskImageMounted() }) {
-			try await JITDiskImage.downloadIfNeeded()
-			do {
-				try await run { try JITTunnel().mountDiskImage() }
-			} catch {
-				JITDiskImage.remove()
-				throw JITError.diskImage(error.localizedDescription)
-			}
-		}
-		#endif
+		try await DevDiskImageCoordinator.shared.ensureMounted()
 	}
 }
 
 #if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
+private func _withCStringArray<R>(_ strings: [String], _ body: (UnsafePointer<UnsafePointer<CChar>?>?, UInt) throws -> R) rethrows -> R {
+	var allocated: [UnsafeMutablePointer<CChar>] = []
+	allocated.reserveCapacity(strings.count)
+	for string in strings {
+		if let dup = strdup(string) {
+			allocated.append(dup)
+		}
+	}
+	defer {
+		for ptr in allocated { free(ptr) }
+	}
+	let constPointers: [UnsafePointer<CChar>?] = allocated.map { UnsafePointer($0) }
+	if constPointers.isEmpty {
+		return try body(nil, 0)
+	}
+	return try constPointers.withUnsafeBufferPointer { buffer in
+		try body(buffer.baseAddress, UInt(buffer.count))
+	}
+}
+
+private func _formatPlistValue(_ value: Any) -> String {
+	if let number = value as? NSNumber {
+		if CFGetTypeID(number) == CFBooleanGetTypeID() {
+			return number.boolValue ? String.localized("Yes") : String.localized("No")
+		}
+		return number.stringValue
+	}
+	if let string = value as? String { return string }
+	if let date = value as? Date {
+		return date.formatted(date: .abbreviated, time: .shortened)
+	}
+	if let data = value as? Data {
+		return "\(data.count) bytes"
+	}
+	if let array = value as? [Any] {
+		return array.map(_formatPlistValue).joined(separator: ", ")
+	}
+	return String(describing: value)
+}
+
 extension JITTunnel {
 	// MARK: - Installed apps (all user apps, flagging debuggable ones)
 
@@ -174,6 +250,9 @@ extension JITTunnel {
 		killExisting: Bool = false,
 		disableMemoryLimit: Bool = false
 	) throws -> UInt64 {
+		let cleanID = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+		guard !cleanID.isEmpty else { throw JITError.device("Enter a bundle identifier first.") }
+
 		let server = try _remoteServer()
 		defer { remote_server_free(server) }
 
@@ -184,24 +263,17 @@ extension JITTunnel {
 		guard let processControl else { throw JITError.device("Couldn't connect to process control.") }
 		defer { process_control_free(processControl) }
 
-		let cArgs = arguments.map { strdup($0) }
-		let cEnv = environment.map { strdup($0) }
-		defer {
-			cArgs.forEach { free($0) }
-			cEnv.forEach { free($0) }
-		}
-
 		var pid: UInt64 = 0
-		try Self.check("Couldn't launch \(bundleID)") {
-			cEnv.map { $0.map { UnsafePointer($0) } }.withUnsafeBufferPointer { envBuf in
-				cArgs.map { $0.map { UnsafePointer($0) } }.withUnsafeBufferPointer { argBuf in
+		try Self.check("Couldn't launch \(cleanID)") {
+			_withCStringArray(environment) { envPtr, envCount in
+				_withCStringArray(arguments) { argPtr, argCount in
 					process_control_launch_app(
 						processControl,
-						bundleID,
-						envBuf.isEmpty ? nil : envBuf.baseAddress,
-						UInt(envBuf.count),
-						argBuf.isEmpty ? nil : argBuf.baseAddress,
-						UInt(argBuf.count),
+						cleanID,
+						envPtr,
+						envCount,
+						argPtr,
+						argCount,
 						startSuspended,
 						killExisting,
 						&pid
@@ -259,7 +331,7 @@ extension JITTunnel {
 
 	func streamLogs(
 		pid: UInt32?,
-		onEntry: @escaping (DeveloperToolsRules.LogEntry) -> Void,
+		onBatch: @escaping ([DeveloperToolsRules.LogEntry]) -> Void,
 		shouldStop: @escaping () -> Bool
 	) throws {
 		var client: OpaquePointer?
@@ -284,10 +356,21 @@ extension JITTunnel {
 		defer { os_trace_relay_receiver_free(receiver) }
 
 		var nextID = 1
+		var buffer: [DeveloperToolsRules.LogEntry] = []
+		buffer.reserveCapacity(64)
+		var lastFlush = Date()
+
 		while !shouldStop() {
 			var logPtr: UnsafeMutablePointer<OsTraceLog>?
 			if let error = os_trace_relay_next(receiver, &logPtr) {
-				idevice_error_free(error)
+				let detail = Self.consume(error)
+				if !buffer.isEmpty {
+					onBatch(buffer)
+					buffer.removeAll(keepingCapacity: true)
+				}
+				if nextID == 1 && !shouldStop() {
+					throw JITError.device("Log stream ended early: \(detail)")
+				}
 				break
 			}
 			guard let logPtr else { continue }
@@ -298,9 +381,15 @@ extension JITTunnel {
 			let imageName = log.image_name.map { URL(fileURLWithPath: String(cString: $0)).lastPathComponent } ?? ""
 			let filename = log.filename.map { URL(fileURLWithPath: String(cString: $0)).lastPathComponent } ?? ""
 			let subsystem = log.label?.pointee.subsystem.map { String(cString: $0) }
+			let timestamp: Date
+			if log.timestamp > 0 {
+				timestamp = Date(timeIntervalSince1970: TimeInterval(log.timestamp))
+			} else {
+				timestamp = Date()
+			}
 			let entry = DeveloperToolsRules.LogEntry(
 				id: nextID,
-				timestamp: Date(timeIntervalSince1970: TimeInterval(log.timestamp)),
+				timestamp: timestamp,
 				pid: log.pid,
 				level: DeveloperToolsRules.levelName(log.level),
 				process: filename.isEmpty ? imageName : filename,
@@ -308,7 +397,18 @@ extension JITTunnel {
 				message: message
 			)
 			nextID += 1
-			onEntry(entry)
+			buffer.append(entry)
+
+			let now = Date()
+			if buffer.count >= 40 || now.timeIntervalSince(lastFlush) >= 0.15 {
+				onBatch(buffer)
+				buffer.removeAll(keepingCapacity: true)
+				lastFlush = now
+			}
+		}
+
+		if !buffer.isEmpty {
+			onBatch(buffer)
 		}
 	}
 
@@ -353,7 +453,7 @@ extension JITTunnel {
 		try Self.check("Couldn't download \(name)") {
 			crash_report_client_pull(client, name, &bytes, &length)
 		}
-		guard let bytes else { return Data() }
+		guard let bytes, length > 0 else { return Data() }
 		defer { idevice_data_free(bytes, UInt(length)) }
 		return Data(bytes: bytes, count: length)
 	}
@@ -374,6 +474,9 @@ extension JITTunnel {
 	// MARK: - Location Simulation
 
 	func setSimulatedLocation(latitude: Double, longitude: Double) throws {
+		guard (-90...90).contains(latitude), (-180...180).contains(longitude) else {
+			throw JITError.device("Latitude must be between -90 and 90, and longitude between -180 and 180.")
+		}
 		let server = try _remoteServer()
 		defer { remote_server_free(server) }
 
@@ -549,7 +652,7 @@ extension JITTunnel {
 			}
 		}
 
-		Thread.sleep(forTimeInterval: duration)
+		Thread.sleep(forTimeInterval: max(0.5, duration))
 
 		var samplesPtr: UnsafeMutablePointer<IdeviceEnergySample>?
 		var count: UInt = 0
@@ -585,7 +688,9 @@ extension JITTunnel {
 		guard let client else { throw JITError.device("Couldn't start packet capture.") }
 		defer { pcapd_client_free(client) }
 
-		FileManager.default.createFile(atPath: url.path, contents: DeveloperToolsRules.pcapGlobalHeader())
+		guard FileManager.default.createFile(atPath: url.path, contents: DeveloperToolsRules.pcapGlobalHeader()) else {
+			throw JITError.device("Couldn't create capture file.")
+		}
 		let handle = try FileHandle(forWritingTo: url)
 		defer { try? handle.close() }
 		try handle.seekToEnd()
@@ -594,7 +699,11 @@ extension JITTunnel {
 		while count < maxPackets && !shouldStop() {
 			var packetPtr: UnsafeMutablePointer<DevicePacketHandle>?
 			if let error = pcapd_next_packet(client, &packetPtr) {
-				idevice_error_free(error)
+				let detail = Self.consume(error)
+				if count == 0 && !shouldStop() {
+					try? FileManager.default.removeItem(at: url)
+					throw JITError.device("Packet capture failed: \(detail)")
+				}
 				break
 			}
 			guard let packetPtr else { continue }
@@ -606,7 +715,7 @@ extension JITTunnel {
 			let post = Int(pkt.frame_post_length)
 			let total = Int(pkt.data_len)
 			let payloadLen = max(0, total - pre - post)
-			guard payloadLen > 0, pre + payloadLen <= total else { continue }
+			guard payloadLen > 0, pre >= 0, pre + payloadLen <= total else { continue }
 			let payload = Data(bytes: dataPtr.advanced(by: pre), count: payloadLen)
 			try handle.write(contentsOf: DeveloperToolsRules.pcapPacketRecord(seconds: pkt.seconds, microseconds: pkt.microseconds, payload: payload))
 			count += 1
@@ -643,20 +752,22 @@ extension JITTunnel {
 			if diagnostics_relay_client_gasguage(diag, &batteryPlist) == nil, let batteryPlist {
 				defer { plist_free(batteryPlist) }
 				if let dict = Self.dictionary(from: batteryPlist) {
-					for (k, v) in dict { battery[k] = String(describing: v) }
+					for (k, v) in dict where !(v is [String: Any]) {
+						battery[k] = _formatPlistValue(v)
+					}
 				}
 			}
 			let keys = ["ProductType", "ProductVersion", "BuildVersion", "HWModelStr", "DeviceClass", "ChipID", "DieId", "CPUArchitecture", "TotalDiskCapacity"]
-			let cKeys = keys.map { strdup($0) }
-			defer { cKeys.forEach { free($0) } }
 			var gestaltPlist: plist_t?
-			let res = cKeys.map { $0.map { UnsafePointer($0) } }.withUnsafeBufferPointer { buf in
-				diagnostics_relay_client_mobilegestalt(diag, buf.baseAddress, UInt(buf.count), &gestaltPlist)
+			let res = _withCStringArray(keys) { ptr, count in
+				diagnostics_relay_client_mobilegestalt(diag, ptr, count, &gestaltPlist)
 			}
 			if res == nil, let gestaltPlist {
 				defer { plist_free(gestaltPlist) }
 				if let dict = Self.dictionary(from: gestaltPlist) {
-					for (k, v) in dict { gestalt[k] = String(describing: v) }
+					for (k, v) in dict where !(v is [String: Any]) {
+						gestalt[k] = _formatPlistValue(v)
+					}
 				}
 			} else if let res {
 				idevice_error_free(res)
@@ -734,20 +845,28 @@ extension JITTunnel {
 
 		let filename = preferredName.map { String(cString: $0) } ?? "sysdiagnose.tar.gz"
 		let dest = directory.appendingPathComponent(filename)
-		FileManager.default.createFile(atPath: dest.path, contents: nil)
+		guard FileManager.default.createFile(atPath: dest.path, contents: nil) else {
+			throw JITError.device("Couldn't create sysdiagnose output file.")
+		}
 		let output = try FileHandle(forWritingTo: dest)
 		defer { try? output.close() }
 
+		var totalBytes = 0
 		while true {
 			var chunk: UnsafeMutablePointer<UInt8>?
 			var chunkLen: UInt = 0
 			if let error = sysdiagnose_stream_next(stream, &chunk, &chunkLen) {
-				idevice_error_free(error)
+				let detail = Self.consume(error)
+				if totalBytes == 0 {
+					try? FileManager.default.removeItem(at: dest)
+					throw JITError.device("Sysdiagnose failed: \(detail)")
+				}
 				break
 			}
 			guard let chunk, chunkLen > 0 else { break }
 			defer { idevice_data_free(chunk, chunkLen) }
 			try output.write(contentsOf: Data(bytes: chunk, count: Int(chunkLen)))
+			totalBytes += Int(chunkLen)
 		}
 		return dest
 	}
