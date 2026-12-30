@@ -1,7 +1,7 @@
 ## Update 1.4.6 Beta 4
 
 **Changed:**
-* **Instant preloaded numbers:** removed the rolling/count-up odometer animation on expiration pills (`NBRollingText`), certificate validity rings, Library counts, and Updates labels so numbers display immediately instead of blurring from `0`
+* **Preloaded numbers (animation kept):** `NBRollingText` now starts preloaded with the real value instead of `0` when opening a page, while keeping the rolling/blur animation whenever a number actually changes (also kept all rolling transitions in Certificate rings, Library counts, and Updates)
 * **Developer Tools caching:** added `DevToolsCache` to save installed apps, running processes, energy samples, crash reports, condition profiles, active condition, device diagnostics, container browser listings, and location coordinates/status so reopening pages shows saved data right away
 
 **Fixed:**

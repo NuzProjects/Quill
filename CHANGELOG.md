@@ -9,7 +9,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 ## [1.4.6 Beta 4](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta4) - 2026-12-30
 
 ### Changed
-- **Instant preloaded numbers**: removed rolling odometer animations on `NBRollingText`, `CertificateValidityRing`, `LibraryView` grid headers, `UpdatesView`, and `View+numericRoll` helpers so pills and counters display immediately
+- **Preloaded numbers (animation kept)**: `NBRollingText` starts preloaded with the real value instead of `0` on appear, keeping the rolling/blur transition when values actually change (all `View+numericRoll`, `CertificateValidityRing`, `LibraryView`, and `UpdatesView` animations kept)
 - **Developer Tools caching**: added `DevToolsCache` (persisting apps, condition profiles, diagnostics, and location coordinates in `UserDefaults`) and cached disk image mount state in `DevDiskImageCoordinator`
 
 ### Fixed
