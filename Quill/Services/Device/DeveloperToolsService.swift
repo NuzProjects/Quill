@@ -62,6 +62,28 @@ struct DevInstalledApp: Identifiable, Equatable, Sendable {
 	let isDebuggable: Bool
 }
 
+/// Ensures a checked continuation is resumed exactly once even if a blocking C call finishes after timeout.
+private final class _OnceContinuation<T: Sendable>: @unchecked Sendable {
+	private let lock = NSLock()
+	private var resumed = false
+	private let continuation: CheckedContinuation<T, Error>
+
+	init(_ continuation: CheckedContinuation<T, Error>) {
+		self.continuation = continuation
+	}
+
+	func resume(_ result: Result<T, Error>) {
+		lock.lock()
+		guard !resumed else {
+			lock.unlock()
+			return
+		}
+		resumed = true
+		lock.unlock()
+		continuation.resume(with: result)
+	}
+}
+
 /// Serializes Developer Disk Image checks/downloads/mounts so two views never race.
 actor DevDiskImageCoordinator {
 	static let shared = DevDiskImageCoordinator()
@@ -75,10 +97,10 @@ actor DevDiskImageCoordinator {
 			#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)
 			throw JITError.unsupported
 			#else
-			if try await !DevTunnelRunner.run({ try JITTunnel().isDiskImageMounted() }) {
+			if try await !DevTunnelRunner.run(timeout: 15, { try JITTunnel().isDiskImageMounted() }) {
 				try await JITDiskImage.downloadIfNeeded()
 				do {
-					try await DevTunnelRunner.run { try JITTunnel().mountDiskImage() }
+					try await DevTunnelRunner.run(timeout: 60) { try JITTunnel().mountDiskImage() }
 				} catch {
 					JITDiskImage.remove()
 					throw JITError.diskImage(error.localizedDescription)
@@ -110,22 +132,45 @@ final class DevStreamStopFlag: @unchecked Sendable {
 	}
 }
 
-/// Shared helper to run blocking `idevice` work on a dedicated thread.
+/// Shared helper to run blocking `idevice` work on a dedicated thread with a timeout so UI never spins forever.
 enum DevTunnelRunner {
-	static func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
-		try await withCheckedThrowingContinuation { continuation in
+	private static let _configuredTimeout: Void = {
+		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
+		idevice_set_global_timeout(12)
+		#endif
+	}()
+
+	/// Runs blocking tunnel work with an optional timeout (pass `nil` for long-running user-stopped streams).
+	static func run<T: Sendable>(
+		timeout: TimeInterval? = 20,
+		_ work: @escaping @Sendable () throws -> T
+	) async throws -> T {
+		_ = _configuredTimeout
+		return try await withCheckedThrowingContinuation { continuation in
+			let gate = _OnceContinuation(continuation)
+			if let timeout {
+				DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) {
+					gate.resume(.failure(JITError.unreachable("Timed out waiting for your device. Make sure your VPN is connected and Wi-Fi is on, then try again.")))
+				}
+			}
 			Thread.detachNewThread {
-				continuation.resume(with: Result { try work() })
+				gate.resume(Result { try work() })
 			}
 		}
 	}
 
 	static func prepare() async throws {
+		_ = _configuredTimeout
 		guard JITAvailability.isSupported else { throw JITError.unsupported }
 		guard FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile()) else {
 			throw JITError.noPairingFile
 		}
-		try await VPNConnector.ensureConnected()
+		// Fast-fail if no loopback VPN is switched on and Auto-VPN isn't configured.
+		let vpnOn = VPNConnector.isVPNOn()
+		if !vpnOn && !VPNConnector.isEnabled && !LoopbackVPN.isEnabled {
+			throw JITError.unreachable("No VPN tunnel is active. Turn on WireGuard or LocalDevVPN first (Settings → Installation → Setup).")
+		}
+		try await VPNConnector.ensureConnected(timeout: 15)
 	}
 
 	static func ensureDiskImageMounted() async throws {

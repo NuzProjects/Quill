@@ -4,17 +4,6 @@ import IDeviceSwift
 
 /// Settings → Advanced → Developer Tools: on-device Xcode replacements over the paired loopback tunnel.
 struct DeveloperToolsView: View {
-	@Environment(\.scenePhase) private var _scenePhase
-	@State private var _hasPairing = FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile())
-	@State private var _isVPNOn = VPNConnector.isVPNOn()
-	@State private var _ddiMounted: Bool?
-	@State private var _isMounting = false
-	@State private var _isChecking = false
-	@State private var _isPairing = false
-	@State private var _isImportingPairing = false
-	@State private var _isChoosingPairing = false
-	@State private var _failure: String?
-
 	var body: some View {
 		NBList(.localized("Developer Tools")) {
 			if !JITAvailability.isSupported {
@@ -22,54 +11,6 @@ struct DeveloperToolsView: View {
 					Text(JITError.unsupported.localizedDescription)
 				}
 			} else {
-				NBSection(.localized("Setup")) {
-					Button {
-						if OnDevicePairing.isSupported {
-							_isChoosingPairing = true
-						} else {
-							_isImportingPairing = true
-						}
-					} label: {
-						_statusRow(
-							title: .localized("Pairing File"),
-							detail: _hasPairing ? String.localized("Added") : String.localized("Not paired yet"),
-							isDone: _hasPairing,
-							showChevron: true
-						)
-					}
-					.confirmationDialog(.localized("Pairing File"), isPresented: $_isChoosingPairing) {
-						Button(.localized("Pair Without a Computer")) { _isPairing = true }
-						Button(.localized("Import Pairing File")) { _isImportingPairing = true }
-					}
-
-					_statusRow(
-						title: .localized("VPN Tunnel"),
-						detail: _isVPNOn ? String.localized("On") : String.localized("Off"),
-						isDone: _isVPNOn
-					)
-
-					Button {
-						Task { await _mountDDI() }
-					} label: {
-						HStack(spacing: 12) {
-							_statusRow(
-								title: .localized("Developer Disk Image"),
-								detail: _ddiDetail,
-								isDone: _ddiMounted == true
-							)
-							Spacer()
-							if _isMounting {
-								ProgressView()
-							}
-						}
-					}
-					.disabled(_isMounting)
-
-					DeviceVPNButton()
-				} footer: {
-					Text(.localized("Uses the same pairing file and loopback VPN as idevice installs and Built-in JIT. Most launch, debug, and simulation tools need the developer disk image mounted."))
-				}
-
 				NBSection(.localized("Launch & Test")) {
 					NavigationLink(destination: XCUITestRunnerView()) {
 						_toolRow(.localized("Launch XCUITest Runner"), detail: .localized("Run an installed test runner"), systemImage: "checkmark.diamond")
@@ -107,67 +48,15 @@ struct DeveloperToolsView: View {
 					NavigationLink(destination: ContainerBrowserAppsView()) {
 						_toolRow(.localized("Container File Browser"), detail: .localized("Browse, rename and delete files"), systemImage: "folder")
 					}
+				} footer: {
+					Text(.localized("Uses your pairing file and VPN from Settings → Installation → Setup. Mounts the developer disk image automatically when needed."))
 				}
 			}
 		}
-		.task { await _refreshStatus() }
-		.refreshable { await _refreshStatus() }
-		.onChange(of: _scenePhase) { phase in
-			if phase == .active { Task { await _refreshStatus() } }
-		}
-		.onDevicePairing(isPresented: $_isPairing) { Task { await _refreshStatus() } }
-		.sheet(isPresented: $_isImportingPairing) {
-			FileImporterRepresentableView(
-				allowedContentTypes: [.xmlPropertyList, .plist, .mobiledevicepairing],
-				onDocumentsPicked: { urls in
-					guard let url = urls.first else { return }
-					FR.movePairing(url)
-					Task { await _refreshStatus() }
-				}
-			)
-			.ignoresSafeArea()
-		}
-		.alert(.localized("Developer Tools"), isPresented: Binding(get: { _failure != nil }, set: { if !$0 { _failure = nil } })) {
-			Button(.localized("OK"), role: .cancel) {}
-		} message: {
-			Text(_failure ?? "")
-		}
-	}
-
-	private var _ddiDetail: String {
-		if _isMounting { return .localized("Mounting…") }
-		guard let mounted = _ddiMounted else { return _isChecking ? .localized("Checking…") : .localized("Tap to mount") }
-		return mounted ? .localized("Mounted") : .localized("Not mounted · Tap to mount")
-	}
-
-	private func _statusRow(title: String, detail: String, isDone: Bool, showChevron: Bool = false) -> some View {
-		HStack(spacing: 12) {
-			Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
-				.font(.title3)
-				.foregroundStyle(isDone ? Color.green : Color.secondary)
-			VStack(alignment: .leading, spacing: 2) {
-				Text(title)
-					.foregroundStyle(.primary)
-				Text(detail)
-					.font(.footnote)
-					.foregroundStyle(.secondary)
-			}
-			if showChevron {
-				Spacer()
-				Image(systemName: "chevron.right")
-					.font(.footnote.weight(.semibold))
-					.foregroundStyle(Color(uiColor: .tertiaryLabel))
-			}
-		}
-		.contentShape(Rectangle())
 	}
 
 	private func _toolRow(_ title: String, detail: String, systemImage: String) -> some View {
-		HStack(spacing: 12) {
-			Image(systemName: systemImage)
-				.font(.body)
-				.foregroundStyle(.tint)
-				.frame(width: 24)
+		Label {
 			VStack(alignment: .leading, spacing: 2) {
 				Text(title)
 					.foregroundStyle(.primary)
@@ -175,41 +64,8 @@ struct DeveloperToolsView: View {
 					.font(.footnote)
 					.foregroundStyle(.secondary)
 			}
-		}
-	}
-
-	private func _refreshStatus() async {
-		_hasPairing = FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile())
-		_isVPNOn = VPNConnector.isVPNOn()
-		#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
-		guard _hasPairing, _isVPNOn, !_isChecking else {
-			if !_hasPairing || !_isVPNOn { _ddiMounted = nil }
-			return
-		}
-		_isChecking = true
-		defer { _isChecking = false }
-		do {
-			_ddiMounted = try await DevTunnelRunner.run { try JITTunnel().isDiskImageMounted() }
-		} catch JITError.pairingRefused {
-			_ddiMounted = nil
-		} catch {
-			_ddiMounted = nil
-		}
-		#endif
-	}
-
-	private func _mountDDI() async {
-		guard !_isMounting else { return }
-		_isMounting = true
-		defer { _isMounting = false }
-		do {
-			try await DevTunnelRunner.prepare()
-			try await DevTunnelRunner.ensureDiskImageMounted()
-			_ddiMounted = true
-		} catch JITError.pairingRefused {
-			PairingHealth.offer()
-		} catch {
-			_failure = error.localizedDescription
+		} icon: {
+			Image(systemName: systemImage)
 		}
 	}
 }
@@ -540,7 +396,7 @@ private struct LiveConsoleView: View {
 					.pickerStyle(.menu)
 				}
 			} footer: {
-				Text(.localized("Streams live device logs over os_trace_relay in batches so scrolling stays smooth. Keeps the newest 800 entries."))
+				Text(.localized("Streams live device logs over os_trace_relay in batches so scrolling stays smooth. Keeps the newest 300 entries."))
 			}
 
 			if let _error {
@@ -574,7 +430,6 @@ private struct LiveConsoleView: View {
 							}
 							Text(entry.message)
 								.font(.system(.caption, design: .monospaced))
-								.textSelection(.enabled)
 						}
 					}
 				}
@@ -594,15 +449,15 @@ private struct LiveConsoleView: View {
 		Task {
 			do {
 				try await DevTunnelRunner.prepare()
-				try await DevTunnelRunner.run {
+				try await DevTunnelRunner.run(timeout: nil) {
 					try JITTunnel().streamLogs(
 						pid: targetPID,
 						onBatch: { batch in
 							DispatchQueue.main.async {
 								guard _stopFlag === flag else { return }
 								_entries.append(contentsOf: batch)
-								if _entries.count > 800 {
-									_entries.removeFirst(_entries.count - 800)
+								if _entries.count > 300 {
+									_entries.removeFirst(_entries.count - 300)
 								}
 							}
 						},
@@ -937,7 +792,7 @@ private struct CrashReportsView: View {
 		do {
 			try await DevTunnelRunner.prepare()
 			let dir = FileManager.default.temporaryDirectory
-			let file = try await DevTunnelRunner.run { try JITTunnel().captureSysdiagnose(to: dir) }
+			let file = try await DevTunnelRunner.run(timeout: 180) { try JITTunnel().captureSysdiagnose(to: dir) }
 			UIActivityViewController.show(activityItems: [file])
 		} catch {
 			_failure = error.localizedDescription
@@ -996,7 +851,7 @@ private struct PacketCaptureView: View {
 		Task {
 			do {
 				try await DevTunnelRunner.prepare()
-				let count = try await DevTunnelRunner.run {
+				let count = try await DevTunnelRunner.run(timeout: nil) {
 					try JITTunnel().capturePackets(to: url, maxPackets: limit, shouldStop: { flag.isStopped })
 				}
 				if _stopFlag === flag {
@@ -1609,9 +1464,11 @@ private struct ContainerDirectoryView: View {
 			_entries = try await DevTunnelRunner.run {
 				let tunnel = try JITTunnel()
 				let files = try tunnel.appFiles(of: bundleID, access: access)
-				return try files.list(dir).compactMap { name -> Entry? in
+				let names = try files.list(dir)
+				let fetchInfo = names.count <= 60
+				return names.compactMap { name -> Entry? in
 					let full = dir.isEmpty ? name : "\(dir)/\(name)"
-					let info = try? files.info(full)
+					let info = fetchInfo ? (try? files.info(full)) : nil
 					return Entry(name: name, isDirectory: info?.isDirectory ?? false, size: info?.size ?? 0)
 				}.sorted {
 					if $0.isDirectory != $1.isDirectory { return $0.isDirectory }

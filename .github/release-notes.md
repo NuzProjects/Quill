@@ -1,11 +1,12 @@
 ## Update 1.4.6 Beta 2
 
 **Changed:**
-* **Developer Tools UI** now matches the rest of Quill: `Setup` status rows (`Pairing File`, `VPN Tunnel`, `Developer Disk Image`) with on-device pairing and import sheets, `QuillEmptyState` for empty and error screens, readable width on iPad, consistent `NBSection` footers, and confirmation dialogs for destructive actions
+* **Developer Tools UI** now matches the rest of Quill: clean Apple-style `Label` icons matching Settings, `QuillEmptyState` for empty and error screens, consistent `NBSection` footers, and confirmation dialogs for destructive actions (Setup section removed from Developer Tools — it uses `Settings → Installation → Setup`)
 * **Developer Tools stability:**
+  * Added timeouts (`idevice_set_global_timeout(12)` + continuation timeout gates) and fast VPN checks so tools never spin forever when disconnected
   * Serialized Developer Disk Image checks and mounts so concurrent tool screens never race
-  * Batched Live Console (`os_trace_relay`) log updates so high-volume logs don't freeze scrolling (newest 800 entries)
-  * Safer C-string marshaling, proper error reporting for packet capture, log streams, and sysdiagnose, and cleaner Battery / MobileGestalt value formatting
+  * Batched Live Console (`os_trace_relay`) log updates (newest 300 entries, text selection disabled while streaming so scrolling doesn't freeze)
+  * Faster Container Browser loading for large folders, safer C-string marshaling, proper error reporting for packet capture/log streams/sysdiagnose, and cleaner Battery / MobileGestalt value formatting
   * Guarded all tunnel actions against double-taps, added `PairingHealth` recovery when pairing is refused, and validated GPS coordinate ranges
 
 **Fixed:**
