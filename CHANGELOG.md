@@ -6,6 +6,12 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.6 Beta 3](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta3) - 2026-12-30
+
+### Changed
+- **Developer Tools UI**: removed the duplicate Setup section (uses `Settings → Installation → Setup` and mounts the developer disk image automatically when needed) and switched tool rows to native Apple-style `Label` icons matching Settings
+- **Developer Tools stability**: added `idevice_set_global_timeout(12)` and `_OnceContinuation` timeout gates, fast-failed when no VPN is active, capped Live Console at 300 entries without per-row text selection while streaming, removed the 20s timeout on active Packet Capture, and skipped per-file `files.info()` round-trips in Container Browser folders over 60 items
+
 ## [1.4.6 Beta 2](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta2) - 2026-12-30
 
 ### Changed
