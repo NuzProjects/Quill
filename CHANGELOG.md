@@ -6,7 +6,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
-## [1.4.6](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6) - 2026-12-29
+## [1.4.6 Beta 1](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta1) - 2026-12-29
 
 ### New
 - **Developer Tools** (`Settings → Advanced → Developer Tools`): Launch XCUITest Runner, Launch with Args & Env, Live Console (`os_trace_relay`), Process & Energy Monitor, Crash Reports & Sysdiagnose, Packet Capture (`.pcap`), Location Simulation, Network & Thermal Conditions, Diagnostics & Screenshot, AMFI Developer Mode actions, and Container File Browser (with delete/rename)

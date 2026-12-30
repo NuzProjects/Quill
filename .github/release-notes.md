@@ -1,4 +1,4 @@
-## Update 1.4.6
+## Update 1.4.6 Beta 1
 
 **New:**
 * **Developer Tools** (`Settings → Advanced → Developer Tools`): on-device tools over the paired loopback tunnel, including:
@@ -15,3 +15,5 @@
 * Bundle identifier rewriting now includes `.xctest` bundles alongside `.app` and `.appex`
 * Signing automatically strips `*.dSYM` and `*.bcsymbolmap` debug artifacts (including inside `PlugIns/`) by default, with a toggle under `Properties → Removal`
 * Zsign now updates `application-identifier` for nested bundles that carry their own `embedded.mobileprovision`
+
+This beta hasn't been tested on a device.
