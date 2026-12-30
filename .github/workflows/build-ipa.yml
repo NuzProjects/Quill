@@ -28,6 +28,10 @@ on:
         description: Only delete past workflow runs and their artifacts (skips the build)
         type: boolean
         default: false
+      publish_from_run_id:
+        description: Only publish a GitHub release from an existing Build IPA run's Quill-iPhone-IPA artifact (skips the build)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -81,8 +85,71 @@ jobs:
             [ -n "$id" ] || continue
             gh api -X DELETE "repos/$GH_REPO/actions/runs/$id" || echo "Could not delete $id"
           done < runs.txt
+  publish-from-run:
+    if: inputs.publish_from_run_id != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download built IPA artifact and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.publish_from_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p packages
+          gh run download "$RUN_ID" -R "$GH_REPO" -n Quill-iPhone-IPA -D packages
+          test -f packages/Quill.ipa
+          cp packages/Quill.ipa packages/Feather.ipa
+          LABEL="$(sed -n 's/^QUILL_VERSION_LABEL=//p' Quill.xcconfig)"
+          SLUG="$(echo "$LABEL" | tr '[:upper:]' '[:lower:]' | sed -E 's/ beta ?/-beta/; s/ /-/g')"
+          TAG="v${SLUG}"
+          if gh release view "$TAG" -R "$GH_REPO" >/dev/null 2>&1; then
+            echo "A release tagged $TAG already exists."
+            exit 1
+          fi
+          PRERELEASE=""
+          case "$LABEL" in *[Bb]eta*) PRERELEASE="--prerelease" ;; esac
+          gh release create "$TAG" packages/Quill.ipa packages/Feather.ipa \
+            -R "$GH_REPO" --target "$GITHUB_SHA" \
+            --title "Update $LABEL" --notes-file .github/release-notes.md $PRERELEASE
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "LABEL=$LABEL" >> "$GITHUB_ENV"
+      - name: Add the release to the AltStore source
+        if: "!contains(env.LABEL, 'Beta')"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^QUILL_PROJECT_VERSION=//p' Quill.xcconfig)"
+          DATE="$(gh release view "$TAG" -R "$GH_REPO" --json publishedAt --jq .publishedAt)"
+          SIZE="$(stat -c%s packages/Quill.ipa)"
+          URL="https://github.com/$GH_REPO/releases/download/$TAG/Quill.ipa"
+          git fetch origin main
+          git checkout -B source-update origin/main
+          python3 - "$VERSION" "$DATE" "$SIZE" "$URL" <<'PY'
+          import json, sys
+          version, date, size, url = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+          with open("source.json") as f:
+              data = json.load(f)
+          versions = [v for v in data["apps"][0]["versions"] if v["version"] != version]
+          versions.insert(0, {"version": version, "date": date, "size": size, "downloadURL": url})
+          data["apps"][0]["versions"] = versions
+          with open("source.json", "w") as f:
+              f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source.json
+          git diff --cached --quiet && exit 0
+          git commit -m "AltStore source lists Quill $VERSION"
+          git push origin HEAD:main
   build:
-    if: inputs.delete_beta_releases != true && inputs.clear_run_history != true
+    if: inputs.delete_beta_releases != true && inputs.clear_run_history != true && inputs.publish_from_run_id == ''
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     permissions:
