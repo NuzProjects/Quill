@@ -1,24 +1,17 @@
 import SwiftUI
 
 extension View {
-	/// The rolling digit animation Apple uses for changing numbers: the old digits
-	/// slide up and out while the new ones come in from below (reversed when the
-	/// number goes down on iOS 17+). Pair with `.animation(_:value:)` or `withAnimation`.
-	@ViewBuilder
+	/// Kept for call-site compatibility; renders numbers immediately without rolling transitions.
 	func numericRoll(_ value: Double) -> some View {
-		if #available(iOS 17, *) {
-			contentTransition(.numericText(value: value))
-		} else {
-			contentTransition(.numericText())
-		}
+		self
 	}
 
 	func numericRoll<V: BinaryInteger>(_ value: V) -> some View {
-		numericRoll(Double(value))
+		self
 	}
 
-	/// `numericRoll` plus the animation that drives it whenever `value` changes.
+	/// Kept for call-site compatibility; renders numbers immediately without animating on appear.
 	func animatedNumber<V: BinaryInteger>(_ value: V) -> some View {
-		numericRoll(value).animation(.snappy, value: value)
+		self
 	}
 }

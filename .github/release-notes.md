@@ -1,15 +1,15 @@
-## Update 1.4.6 Beta 3
+## Update 1.4.6 Beta 4
 
 **Changed:**
-* **Developer Tools UI**: removed the duplicate Setup section (uses `Settings → Installation → Setup` and mounts the developer disk image automatically when needed) and switched tool rows to clean Apple-style `Label` icons matching Settings
-* **Developer Tools stability:**
-  * Added timeouts (`idevice_set_global_timeout(12)` + continuation timeout gates) and fast VPN checks so tools never spin forever when disconnected
-  * Batched Live Console (`os_trace_relay`) log updates (newest 300 entries, text selection disabled while streaming so scrolling doesn't freeze)
-  * `Packet Capture` no longer cuts off at 20s while recording
-  * Faster Container Browser loading for large folders (skips per-file `stat` round-trips above 60 items)
+* **Instant preloaded numbers:** removed the rolling/count-up odometer animation on expiration pills (`NBRollingText`), certificate validity rings, Library counts, and Updates labels so numbers display immediately instead of blurring from `0`
+* **Developer Tools caching:** added `DevToolsCache` to save installed apps, running processes, energy samples, crash reports, condition profiles, active condition, device diagnostics, container browser listings, and location coordinates/status so reopening pages shows saved data right away
 
-**Also included from 1.4.6 Beta 2:**
+**Fixed:**
+* **Location Simulation & Developer Tools freezes:** moved blocking VPN/socket checks (`isTunnelUp`, `isVPNOn`) off the main thread in `VPNConnector` and `DevTunnelRunner.prepare()`, tightened connection timeout to 12s, and cached the Developer Disk Image mount state so repeat actions skip redundant tunnel checks
+* **Glitchy buttons:** added per-action inline `ProgressView` spinners across Location Simulation, Network & Conditions, Diagnostics, Crash Reports, and Container Browser, added `Connecting…` state to Live Console and Packet Capture to prevent overlapping streams, and kept Process Monitor scrollable while sending signals
+
+**Also included from 1.4.6 Beta 2 & 3:**
+* Developer Tools duplicate Setup section removed and Apple-style `Label` icons matching Settings
 * Source notifications cooldown fix, concurrent background refresh checks, background rescheduling, and `DevLog` diagnostics
-* Serialized Developer Disk Image mount coordinator, safer C-string marshaling, clean Battery/MobileGestalt formatting, double-tap guards, and `PairingHealth` recovery
 
 This beta hasn't been tested on a device.

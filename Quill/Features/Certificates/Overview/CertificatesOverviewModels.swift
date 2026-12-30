@@ -141,13 +141,12 @@ struct CertificateValidityRing: View {
 				.trim(from: 0, to: fraction)
 				.stroke(_color, style: StrokeStyle(lineWidth: _lineWidth, lineCap: .round))
 				.rotationEffect(.degrees(-90))
-				.animation(.snappy, value: fraction)
 			if showsLabel {
 				VStack(spacing: 0) {
 					Text(_value)
 						.font(.system(size: size * 0.26, weight: .bold, design: .rounded))
+						.monospacedDigit()
 						.foregroundStyle(_color)
-						.animatedNumber(Int(_value) ?? 0)
 					Text(_unit)
 						.font(.system(size: max(size * 0.11, 9), weight: .semibold))
 						.foregroundStyle(Color(uiColor: .secondaryLabel))

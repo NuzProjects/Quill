@@ -506,7 +506,7 @@ extension LibraryView {
 			Text(count.description)
 				.font(.subheadline.weight(.semibold))
 				.foregroundStyle(.secondary)
-				.contentTransition(.numericText())
+				.monospacedDigit()
 		}
 		.padding(.top, 8)
 		.accessibilityElement(children: .combine)
