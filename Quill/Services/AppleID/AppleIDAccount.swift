@@ -261,7 +261,7 @@ enum AppleIDAccount {
 		let profile: Data
 	}
 
-	static func provision(_ cert: CertificatePair, bundleIdentifier original: String) async throws -> Provisioned {
+	private static func _authenticatedServices(for cert: CertificatePair) async throws -> (services: DeveloperServices, record: AppleIDRecord, uuid: String) {
 		guard let uuid = cert.uuid, var record = _load(uuid) else { throw AppleIDAccountError.missingAccount }
 
 		let anisette = AnisetteProvider(state: record.anisette) { state in
@@ -286,7 +286,38 @@ enum AppleIDAccount {
 			_save(record, uuid: uuid)
 			services = DeveloperServices(lookup: lookup, adsid: login.adsid, token: token.token, teamID: record.teamID)
 		}
+		return (services, record, uuid)
+	}
 
+	static func listRegisteredBundleIDs(_ cert: CertificatePair) async throws -> [DeveloperBundleID] {
+		let (services, _, _) = try await _authenticatedServices(for: cert)
+		return try await services.listBundleIDs()
+	}
+
+	static func provision(_ cert: CertificatePair, bundleIdentifier original: String) async throws -> Provisioned {
+		let (services, record, _) = try await _authenticatedServices(for: cert)
+		return try await _provisionSingle(cert, services: services, record: record, bundleIdentifier: original, updateCertExpiry: true)
+	}
+
+	/// Provisions profiles for one or more kept extension bundle identifiers in a single authenticated session.
+	static func provisionExtensions(_ cert: CertificatePair, bundleIdentifiers: [String]) async throws -> [String: Provisioned] {
+		guard !bundleIdentifiers.isEmpty else { return [:] }
+		let (services, record, _) = try await _authenticatedServices(for: cert)
+		var results: [String: Provisioned] = [:]
+		for extID in bundleIdentifiers {
+			let provisioned = try await _provisionSingle(cert, services: services, record: record, bundleIdentifier: extID, updateCertExpiry: false)
+			results[extID] = provisioned
+		}
+		return results
+	}
+
+	private static func _provisionSingle(
+		_ cert: CertificatePair,
+		services: DeveloperServices,
+		record: AppleIDRecord,
+		bundleIdentifier original: String,
+		updateCertExpiry: Bool
+	) async throws -> Provisioned {
 		let suffix = "." + record.teamID
 		let identifier = original.hasSuffix(suffix) ? original : original + suffix
 		let name = "Feather " + identifier.map { $0.isLetter || $0.isNumber ? String($0) : " " }.joined()
@@ -316,7 +347,7 @@ enum AppleIDAccount {
 			!devices.contains(where: { $0.uppercased() == udid.uppercased() }) {
 			throw AppleIDAccountError.deviceNotInProfile(udid: udid, reason: registrationProblem)
 		}
-		if let profileExpiry = profileExpiration(of: profile) {
+		if updateCertExpiry, let profileExpiry = profileExpiration(of: profile) {
 			await MainActor.run {
 				cert.expiration = profileExpiry
 				Storage.shared.saveContext()

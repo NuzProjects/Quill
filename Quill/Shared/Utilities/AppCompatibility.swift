@@ -93,7 +93,13 @@ enum AppCompatibility {
 	}
 
 	/// Everything worth knowing before signing: the app, the device, the certificate and the Apple ID's App ID budget.
-	static func issues(for app: AppInfoPresentable, certificate: CertificatePair?, identifier: String?, appMegabytes: Double?) -> [Issue] {
+	static func issues(
+		for app: AppInfoPresentable,
+		certificate: CertificatePair?,
+		identifier: String?,
+		appMegabytes: Double?,
+		keptExtensions: Set<String> = []
+	) -> [Issue] {
 		var result: [Issue] = []
 		let bundle = Storage.shared.getAppDirectory(for: app)
 		if let bundle, let info = NSDictionary(contentsOf: bundle.appendingPathComponent("Info.plist")) as? [String: Any] {
@@ -120,17 +126,19 @@ enum AppCompatibility {
 				result.append(.deviceNotInProfile(name))
 			}
 			if let bundle, extensionsAreRemoved(for: certificate) {
-				let extensions = appExtensions(in: bundle)
-				if !extensions.isEmpty { result.append(.extensionsRemoved(extensions)) }
+				let stripped = appExtensions(in: bundle).filter { !keptExtensions.contains($0) }
+				if !stripped.isEmpty { result.append(.extensionsRemoved(stripped)) }
 			}
 			if let marker = AppleIDAccount.marker(for: certificate), let identifier, !identifier.isEmpty {
 				let suffix = "." + marker.teamID
 				let full = identifier.hasSuffix(suffix) ? identifier : identifier + suffix
-				if !AppIDUsage.isKnown(full, teamID: marker.teamID) {
+				let keptCount = bundle.map { appExtensions(in: $0).filter { keptExtensions.contains($0) }.count } ?? 0
+				let newSlotsNeeded = (AppIDUsage.isKnown(full, teamID: marker.teamID) ? 0 : 1) + keptCount
+				if newSlotsNeeded > 0 {
 					let recent = AppIDUsage.recent(teamID: marker.teamID)
 					if recent.count >= AppIDUsage.weeklyLimit, let oldest = recent.first {
 						result.append(.appIDLimitReached(nextSlot: oldest.addingTimeInterval(7 * 86400)))
-					} else if recent.count >= AppIDUsage.weeklyLimit - 3 {
+					} else if recent.count + newSlotsNeeded >= AppIDUsage.weeklyLimit - 2 {
 						result.append(.appIDLimitClose(used: recent.count))
 					}
 				}

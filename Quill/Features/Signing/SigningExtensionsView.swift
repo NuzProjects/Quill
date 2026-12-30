@@ -13,16 +13,53 @@ struct SigningExtensionsView: View {
 	}
 
 	@State private var _items: [Item]?
+	@State private var _registeredIDs: [DeveloperBundleID]?
+	@State private var _isLoadingBudget = false
+	@State private var _budgetError: String?
 
 	var app: AppInfoPresentable
 	@Binding var removed: [String]
-	/// The certificate is a free Apple ID one, so every extension goes.
+	@Binding var kept: [String]
+	var certificate: CertificatePair?
+	/// The certificate is a free Apple ID one, so extensions are removed unless explicitly kept.
 	var autoRemoved: Bool
 	/// The certificate's profile is for one app ID, so extensions may not install.
 	var profileIsExplicit: Bool
 
 	var body: some View {
 		NBList(.localized("App Extensions")) {
+			if autoRemoved, let cert = certificate, let marker = AppleIDAccount.marker(for: cert) {
+				let used = AppIDUsage.recent(teamID: marker.teamID).count
+				let remaining = max(0, AppIDUsage.weeklyLimit - used)
+				NBSection(.localized("Apple ID App IDs")) {
+					LabeledContent(.localized("Used this week"), value: "\(used) / \(AppIDUsage.weeklyLimit)")
+					LabeledContent(.localized("Estimated spare"), value: "\(remaining)")
+					if let nextSlot = AppIDUsage.nextSlot(teamID: marker.teamID), used >= AppIDUsage.weeklyLimit {
+						LabeledContent(.localized("Next slot resets"), value: nextSlot.formatted(.relative(presentation: .named)))
+					}
+					Button {
+						Task { await _loadRegistered(cert) }
+					} label: {
+						HStack {
+							Label(.localized("Load Registered App IDs"), systemImage: "list.bullet")
+							Spacer()
+							if _isLoadingBudget { ProgressView() }
+						}
+					}
+					.disabled(_isLoadingBudget)
+					if let _budgetError {
+						Text(_budgetError).font(.caption).foregroundStyle(.red)
+					}
+					if let ids = _registeredIDs {
+						ForEach(ids) { item in
+							Text(item.identifier).font(.caption.monospaced()).textSelection(.enabled)
+						}
+					}
+				} footer: {
+					Text(.localized("Each extension you keep on a free Apple ID uses one extra App ID slot from Apple's 10/week limit. Re-signing an already registered ID is free."))
+				}
+			}
+
 			if let items = _items {
 				if items.isEmpty {
 					Text(.localized("This app has no extensions."))
@@ -42,7 +79,6 @@ struct SigningExtensionsView: View {
 									}
 								}
 							}
-							.disabled(autoRemoved)
 						}
 					} header: {
 						Text(.localized("Keep when signing"))
@@ -59,22 +95,44 @@ struct SigningExtensionsView: View {
 
 	private func keepBinding(_ item: Item) -> Binding<Bool> {
 		Binding(
-			get: { !autoRemoved && !removed.contains(item.folder) },
+			get: {
+				if autoRemoved {
+					return kept.contains(item.folder)
+				}
+				return !removed.contains(item.folder)
+			},
 			set: { keep in
-				removed.removeAll { $0 == item.folder }
-				if !keep { removed.append(item.folder) }
+				if autoRemoved {
+					kept.removeAll { $0 == item.folder }
+					removed.removeAll { $0 == item.folder }
+					if keep { kept.append(item.folder) }
+				} else {
+					removed.removeAll { $0 == item.folder }
+					if !keep { removed.append(item.folder) }
+				}
 			}
 		)
 	}
 
 	private var footer: String {
 		if autoRemoved {
-			return .localized("Free Apple ID accounts can't sign app extensions without using up more App IDs, so Quill removes them when signing. Sign with a paid or imported certificate to keep them.")
+			return .localized("Free Apple ID accounts remove extensions by default to save App IDs. Turn on a specific extension (such as a widget) if you have spare App IDs available — Quill will provision and embed its own profile.")
 		}
 		if profileIsExplicit {
 			return .localized("Quill keeps the extensions you leave on. This certificate's profile is for one app ID, so iOS may refuse to install the app with them. If it does, turn them off or use a wildcard (*) certificate.")
 		}
 		return .localized("Quill keeps the extensions you leave on. Turn one off to remove it from the signed app.")
+	}
+
+	private func _loadRegistered(_ cert: CertificatePair) async {
+		_isLoadingBudget = true
+		_budgetError = nil
+		defer { _isLoadingBudget = false }
+		do {
+			_registeredIDs = try await AppleIDAccount.listRegisteredBundleIDs(cert)
+		} catch {
+			_budgetError = error.localizedDescription
+		}
 	}
 
 	private func _load() async {

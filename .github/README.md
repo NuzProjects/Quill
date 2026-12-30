@@ -54,6 +54,8 @@ Quill runs on iOS and iPadOS 16 or later.
 - **My iPhone** lists the sideloaded apps actually installed, with their real expiry dates.
 - **App Data** backs up and restores the saves of installed apps.
 - **Built-in JIT** for emulators signed with an Apple ID or development certificate.
+- **Developer Tools** (`Settings → Advanced → Developer Tools`): on-device XCUITest runner launcher, custom launch args & env vars, live console (`os_trace_relay`), process & energy monitor, crash reports & sysdiagnose, `.pcap` packet capture, GPS location simulation, network/thermal condition inducer, diagnostics & screenshots, and container file browsing.
+- **Power-user signing:** selective extension provisioning on free Apple IDs (with App ID budget & registered App ID list), `.xctest` identifier rewriting, automatic `.dSYM` stripping, raw `Info.plist`/entitlements overrides, Mach-O inspector, and per-app signing presets.
 - **Install on Another Device** with a QR code, or open an app in LiveContainer.
 
 **Everything else**

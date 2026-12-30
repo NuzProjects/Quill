@@ -162,6 +162,20 @@ final class AppFiles {
 	func makeDirectory(_ path: String) {
 		if let error = afc_make_directory(client, "/" + path) { idevice_error_free(error) }
 	}
+
+	/// Deletes a file or directory tree inside the app container.
+	func remove(_ path: String) throws {
+		try JITTunnel.check("Couldn't delete \(path)") {
+			afc_remove_path_and_contents(client, "/" + path)
+		}
+	}
+
+	/// Renames or moves a file or directory inside the app container.
+	func rename(from source: String, to target: String) throws {
+		try JITTunnel.check("Couldn't rename \(source)") {
+			afc_rename_path(client, "/" + source, "/" + target)
+		}
+	}
 }
 
 #endif
