@@ -6,6 +6,21 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- **Developer Tools** is tidier: shorter names, four groups, and a screen for each tool that works the same way. Launching a test runner is now part of Launch App, and crash reports open like folders
+
+### Fixed
+- **Location** and **Network & Temperature** ended the moment they started, because Quill closed the connection that keeps them on. They now last until you stop them or close Quill
+- **Screenshots** used a service that iOS 17 removed
+- **Live Console** could freeze Quill on a busy device, and a filter lost its matches as other lines came in
+- **Packet Capture** files were marked as the wrong type, so Wireshark couldn't read them properly
+- **Crash Reports** listed folders as reports that couldn't be opened
+- **App Files** showed every folder as a file when there were more than 60 items, and couldn't open apps that only share their documents
+- **Sysdiagnose** gave up after three minutes and could save a cut-off file. It now shows its progress
+- **Launch App** cleared your arguments while you typed an app's ID
+- A dropped connection no longer deletes the downloaded developer disk image
+- Closing a process checks it's still the same one, and turning on Developer Mode asks before it restarts your device
+
 ## [1.4.6 Beta 4](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta4) - 2026-12-30
 
 ### Changed

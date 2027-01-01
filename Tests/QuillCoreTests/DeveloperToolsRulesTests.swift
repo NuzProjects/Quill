@@ -73,16 +73,47 @@ final class DeveloperToolsRulesTests: XCTestCase {
 		XCTAssertEqual(Array(record[16..<20]), [0x45, 0x00, 0x00, 0x14])
 	}
 
-	func testDTXHeaderRoundTripAndFrame() {
-		let frame = DeveloperToolsRules.dtxFrame(identifier: 7, channelCode: 2, expectsReply: true)
-		let decoded = DeveloperToolsRules.DTXHeader.decode(frame)
-		XCTAssertNotNil(decoded)
-		XCTAssertEqual(decoded?.identifier, 7)
-		XCTAssertEqual(decoded?.channelCode, 2)
-		XCTAssertEqual(decoded?.expectsReply, 1)
-		XCTAssertEqual(decoded?.length, 16)
-		XCTAssertEqual(frame.count, 48)
-		XCTAssertNil(DeveloperToolsRules.DTXHeader.decode(Data(repeating: 0, count: 32)))
+	func testPCAPUsesEthernetAndFixesIPv6Frames() {
+		// The link type is the last field of the header.
+		XCTAssertEqual(Array(DeveloperToolsRules.pcapGlobalHeader()[20..<24]), [1, 0, 0, 0])
+
+		let added = Data([0xBE, 0xEF, 0xBE, 0xEF, 0xBE, 0xEF, 0xBE, 0xEF, 0xBE, 0xEF, 0xBE, 0xEF, 0x08, 0x00])
+		let v4 = added + Data([0x45, 0x01])
+		XCTAssertEqual(DeveloperToolsRules.fixedEthernetFrame(v4), v4)
+		let v6 = DeveloperToolsRules.fixedEthernetFrame(added + Data([0x60, 0x01]))
+		XCTAssertEqual(Array(v6.suffix(4)), [0x86, 0xDD, 0x60, 0x01])
+		XCTAssertEqual(v6.count, 16)
+		// A real Ethernet frame is left alone.
+		let real = Data(repeating: 0x11, count: 14) + Data([0x60])
+		XCTAssertEqual(DeveloperToolsRules.fixedEthernetFrame(real), real)
+	}
+
+	func testCoordinates() {
+		let tokyo = DeveloperToolsRules.Coordinate(latitude: 35.6762, longitude: 139.6503)
+		XCTAssertEqual(DeveloperToolsRules.coordinate(latitude: " 35.6762", longitude: "139.6503 "), tokyo)
+		XCTAssertEqual(DeveloperToolsRules.coordinate(latitude: "35,6762", longitude: "139,6503"), tokyo)
+		XCTAssertEqual(DeveloperToolsRules.coordinate(latitude: "35.6762, 139.6503", longitude: "-122"), tokyo)
+		XCTAssertNil(DeveloperToolsRules.coordinate(latitude: "91", longitude: "0"))
+		XCTAssertNil(DeveloperToolsRules.coordinate(latitude: "0", longitude: "181"))
+		XCTAssertNil(DeveloperToolsRules.coordinate(latitude: "nan", longitude: "0"))
+		XCTAssertNil(DeveloperToolsRules.coordinate(latitude: "", longitude: "0"))
+	}
+
+	func testConditionTitles() {
+		XCTAssertEqual(DeveloperToolsRules.conditionTitle("SlowNetworkCondition"), "Slow Network")
+		XCTAssertEqual(DeveloperToolsRules.conditionTitle("ThermalCondition"), "Thermal")
+		XCTAssertEqual(DeveloperToolsRules.conditionTitle("SlowNetwork100PctLoss"), "Slow Network 100 Pct Loss")
+		XCTAssertEqual(DeveloperToolsRules.conditionTitle("GPUPerformanceState"), "GPU Performance State")
+		XCTAssertEqual(DeveloperToolsRules.conditionTitle("Condition"), "Condition")
+	}
+
+	func testBattery() {
+		let registry: [String: Any] = ["DesignCapacity": 4000, "NominalChargeCapacity": 3600, "CycleCount": 210, "Temperature": 3050]
+		XCTAssertEqual(DeveloperToolsRules.battery(from: registry), .init(health: 90, cycles: 210, temperature: 30.5))
+		// The gas gauge nests its values one level down.
+		let gauge: [String: Any] = ["GasGauge": ["DesignCapacity": 100, "FullChargeCapacity": 104, "CycleCount": 1]]
+		XCTAssertEqual(DeveloperToolsRules.battery(from: gauge), .init(health: 100, cycles: 1, temperature: nil))
+		XCTAssertEqual(DeveloperToolsRules.battery(from: [:]), .init())
 	}
 
 	func testInspectMachO64() {
