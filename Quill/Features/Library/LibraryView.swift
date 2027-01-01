@@ -9,6 +9,7 @@ struct LibraryView: View {
 	@State private var _selectedInfoAppPresenting: AnyApp?
 	@State private var _selectedSigningAppPresenting: AnyApp?
 	@State private var _selectedInstallAppPresenting: AnyApp?
+	@State private var _selectedLiveContainerAppPresenting: AnyApp?
 	@State private var _isImportingPresenting = false
 	@State private var _isGitHubPresenting = false
 	@State private var _isDownloadingPresenting = false
@@ -271,6 +272,11 @@ struct LibraryView: View {
 				SigningView(app: app.base, replacementUUID: app.replacementUUID, preferredIdentifier: app.preferredIdentifier)
 					.compatNavigationTransition(id: app.base.uuid ?? "", ns: _namespace)
 			}
+			.sheet(item: $_selectedLiveContainerAppPresenting) { app in
+				LiveContainerInfoView(app: app.base)
+					.presentationDetents([.medium, .large])
+					.presentationDragIndicator(.visible)
+			}
 			.sheet(isPresented: $_isGitHubPresenting) { GitHubImportView() }
 			.sheet(isPresented: $_isImportingPresenting) {
 				FileImporterRepresentableView(
@@ -375,6 +381,7 @@ extension LibraryView {
 			selectedInfoAppPresenting: $_selectedInfoAppPresenting,
 			selectedSigningAppPresenting: $_selectedSigningAppPresenting,
 			selectedInstallAppPresenting: $_selectedInstallAppPresenting,
+			selectedLiveContainerAppPresenting: $_selectedLiveContainerAppPresenting,
 			selectedAppUUIDs: $_selectedAppUUIDs
 		)
 		.compatMatchedTransitionSource(id: app.uuid ?? "", ns: _namespace)

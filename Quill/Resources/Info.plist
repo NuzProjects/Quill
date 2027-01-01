@@ -129,6 +129,7 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>localdevvpn</string>
+		<string>livecontainer</string>
 	</array>
 	<key>NSBonjourServices</key>
 	<array>
