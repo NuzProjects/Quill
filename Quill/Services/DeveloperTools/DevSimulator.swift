@@ -20,8 +20,8 @@ final class DevSimulator: ObservableObject {
 	@Published private(set) var locationNotice: String?
 	@Published private(set) var conditionNotice: String?
 
-	private var _location: LocationSession?
-	private var _condition: ConditionSession?
+	private var _locationSession: LocationSession?
+	private var _conditionSession: ConditionSession?
 	private var _monitor: Task<Void, Never>?
 
 	private init() {}
@@ -30,9 +30,9 @@ final class DevSimulator: ObservableObject {
 
 	func setLocation(_ new: DeveloperToolsRules.Coordinate) async throws {
 		locationNotice = nil
-		if let session = _location {
+		if let session = _locationSession {
 			if (try? await DevTunnelRunner.run(timeout: 10) { try session.set(new) }) != nil {
-				if _location === session { coordinate = new }
+				if _locationSession === session { coordinate = new }
 				return
 			}
 			_endLocation(session)
@@ -42,13 +42,13 @@ final class DevSimulator: ObservableObject {
 			try session.set(new)
 			return session
 		}
-		_location = session
+		_locationSession = session
 		coordinate = new
 		_update()
 	}
 
 	func clearLocation() async {
-		guard let session = _location else { return }
+		guard let session = _locationSession else { return }
 		// Closing the connection ends it even if this fails.
 		_ = try? await DevTunnelRunner.run(timeout: 10) { try session.clear() }
 		_endLocation(session)
@@ -56,8 +56,8 @@ final class DevSimulator: ObservableObject {
 
 	private func _endLocation(_ session: LocationSession, notice: String? = nil) {
 		session.close()
-		guard _location === session else { return }
-		_location = nil
+		guard _locationSession === session else { return }
+		_locationSession = nil
 		coordinate = nil
 		locationNotice = notice
 		_update()
@@ -74,21 +74,21 @@ final class DevSimulator: ObservableObject {
 			try session.enable(new)
 			return session
 		}
-		_condition = session
+		_conditionSession = session
 		condition = new
 		_update()
 	}
 
 	func clearCondition() async {
-		guard let session = _condition else { return }
+		guard let session = _conditionSession else { return }
 		_ = try? await DevTunnelRunner.run(timeout: 10) { try session.disable() }
 		_endCondition(session)
 	}
 
 	private func _endCondition(_ session: ConditionSession, notice: String? = nil) {
 		session.close()
-		guard _condition === session else { return }
-		_condition = nil
+		guard _conditionSession === session else { return }
+		_conditionSession = nil
 		condition = nil
 		conditionNotice = notice
 		_update()
@@ -97,7 +97,7 @@ final class DevSimulator: ObservableObject {
 	// MARK: Keeping it going
 
 	private func _update() {
-		let isActive = _location != nil || _condition != nil
+		let isActive = _locationSession != nil || _conditionSession != nil
 		BackgroundAudioManager.shared.setHeld(isActive)
 		if !isActive {
 			_monitor?.cancel()
@@ -117,11 +117,11 @@ final class DevSimulator: ObservableObject {
 	/// say something is on when it isn't.
 	private func _check() async {
 		let notice = String.localized("Stopped because the connection to your device was lost.")
-		if let session = _location {
+		if let session = _locationSession {
 			let works = (try? await DevTunnelRunner.run(timeout: 20) { try session.refresh() }) != nil
 			if !works { _endLocation(session, notice: notice) }
 		}
-		if let session = _condition {
+		if let session = _conditionSession {
 			let works = (try? await DevTunnelRunner.run(timeout: 20) { try session.ping() }) != nil
 			if !works { _endCondition(session, notice: notice) }
 		}
