@@ -9,6 +9,7 @@ struct LibraryCellView: View {
 	@ObservedObject private var updateManager = UpdateManager.shared
 	@ObservedObject private var sourceUpdater = SourceAppUpdater.shared
 	@ObservedObject private var liveContainer = LiveContainerHandoff.shared
+	@AppStorage("Quill.liveContainerExplainerSeen") private var _lcExplainerSeen = false
 	@State private var _signedUpdateConfirmation: AppUpdate?
 	@State private var _isSignedUpdateConfirmationPresented = false
 	@State private var _installProblem: InstallProblem?
@@ -26,6 +27,7 @@ struct LibraryCellView: View {
 	@Binding var selectedInfoAppPresenting: AnyApp?
 	@Binding var selectedSigningAppPresenting: AnyApp?
 	@Binding var selectedInstallAppPresenting: AnyApp?
+	@Binding var selectedLiveContainerAppPresenting: AnyApp?
 	@Binding var selectedAppUUIDs: Set<String>
 
 	private var _isSelected: Bool {
@@ -70,7 +72,7 @@ struct LibraryCellView: View {
 					)
 
 					if github.busy.contains(app.uuid ?? "") { ProgressView().accessibilityLabel("Updating app") }
-					if liveContainer.busy.contains(app.uuid ?? "") { ProgressView().accessibilityLabel("Preparing app for LiveContainer") }
+					if liveContainer.isActive(app) { ProgressView().accessibilityLabel("Preparing app for LiveContainer") }
 					if !isEditing {
 						_buttonActions(for: app)
 					}
@@ -189,7 +191,7 @@ extension LibraryCellView {
 							.padding(8)
 							.background(.ultraThinMaterial, in: Circle())
 							.accessibilityLabel("Updating app")
-					} else if liveContainer.busy.contains(app.uuid ?? "") {
+					} else if liveContainer.isActive(app) {
 						ProgressView()
 							.padding(8)
 							.background(.ultraThinMaterial, in: Circle())
@@ -288,10 +290,14 @@ extension LibraryCellView {
 				ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
 			}
 		}
-		Button(.localized("Open in LiveContainer"), systemImage: "square.stack") {
-			liveContainer.open(app)
+		Button(.localized("Run in LiveContainer"), systemImage: "square.stack") {
+			if LiveContainerHandoff.isInstalled && _lcExplainerSeen {
+				liveContainer.open(app)
+			} else {
+				selectedLiveContainerAppPresenting = AnyApp(base: app)
+			}
 		}
-		.disabled(!liveContainer.busy.isEmpty)
+		.disabled(liveContainer.isActive(app))
 		Button(.localized("Share IPA"), systemImage: "square.and.arrow.up") {
 			selectedInstallAppPresenting = AnyApp(base: app, archive: true, share: true)
 		}

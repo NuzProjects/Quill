@@ -8,22 +8,80 @@ import Vapor
 @MainActor
 final class LiveContainerHandoff: ObservableObject {
 	static let shared = LiveContainerHandoff()
-	private static let _website = "https://github.com/LiveContainer/LiveContainer"
+	static let website = "https://github.com/LiveContainer/LiveContainer"
+	static let releasesURL = URL(string: "\(website)/releases")!
 
-	/// UUIDs of the apps being packed.
+	/// Whether LiveContainer is installed and can receive a hand-off. Needs `livecontainer`
+	/// in LSApplicationQueriesSchemes (Info.plist) or this always returns false.
+	static var isInstalled: Bool {
+		guard let url = URL(string: "livecontainer://") else { return false }
+		return UIApplication.shared.canOpenURL(url)
+	}
+
+	/// UUIDs of the app being packed right now.
 	@Published private(set) var busy: Set<String> = []
+	/// UUIDs waiting their turn, in order. LiveContainer installs one at a time, so extra
+	/// taps queue and start when the user returns to Quill from LiveContainer.
+	@Published private(set) var queued: [String] = []
 
+	private var _pending: [AppInfoPresentable] = []
 	private var _server: Application?
 	private var _workDir: URL?
 	private var _session = UUID()
 	private var _backgroundTask = UIBackgroundTaskIdentifier.invalid
 
-	private init() {}
+	private init() {
+		NotificationCenter.default.addObserver(
+			forName: UIApplication.didBecomeActiveNotification,
+			object: nil,
+			queue: .main
+		) { [weak self] _ in
+			Task { @MainActor in self?._pump() }
+		}
+	}
+
+	/// Opens LiveContainer's releases so the person can install it.
+	static func getLiveContainer() {
+		UIApplication.shared.open(releasesURL)
+	}
+
+	/// Whether `app` is currently being packed or waiting in the queue.
+	func isActive(_ app: AppInfoPresentable) -> Bool {
+		let id = app.uuid ?? ""
+		return busy.contains(id) || queued.contains(id)
+	}
 
 	func open(_ app: AppInfoPresentable) {
+		guard Self.isInstalled else {
+			_offerGetLiveContainer()
+			return
+		}
+
 		let id = app.uuid ?? ""
-		// One at a time: LiveContainer ignores a second install while one is running.
-		guard busy.isEmpty else { return }
+		guard !isActive(app) else { return }
+
+		// LiveContainer installs one app at a time. If one is already going, wait until the
+		// person comes back to Quill (didBecomeActive) before starting the next.
+		if busy.isEmpty && _pending.isEmpty {
+			_start(app)
+		} else {
+			_pending.append(app)
+			queued.append(id)
+		}
+	}
+
+	private func _pump() {
+		guard busy.isEmpty, !_pending.isEmpty else { return }
+		// The previous hand-off has finished (LiveContainer returned us to the foreground);
+		// tear down any lingering server before starting the next.
+		_stop()
+		let next = _pending.removeFirst()
+		queued.removeAll { $0 == (next.uuid ?? "") }
+		_start(next)
+	}
+
+	private func _start(_ app: AppInfoPresentable) {
+		let id = app.uuid ?? ""
 		busy.insert(id)
 
 		Task {
@@ -43,6 +101,19 @@ final class LiveContainerHandoff: ObservableObject {
 		}
 	}
 
+	private func _offerGetLiveContainer() {
+		let alert = UIAlertController(
+			title: .localized("LiveContainer Isn't Installed"),
+			message: .localized("LiveContainer runs apps without installing them, so they don't count against Apple's 3-app limit. Install it, then try again."),
+			preferredStyle: .alert
+		)
+		alert.addAction(UIAlertAction(title: .localized("Get LiveContainer"), style: .default) { _ in
+			Self.getLiveContainer()
+		})
+		alert.addAction(UIAlertAction(title: .localized("Cancel"), style: .cancel))
+		UIApplication.topViewController()?.present(alert, animated: true)
+	}
+
 	private func _serve(_ ipa: URL, name: String) async throws {
 		_stop()
 		_workDir = ipa.deletingLastPathComponent()
@@ -59,10 +130,7 @@ final class LiveContainerHandoff: ObservableObject {
 
 		guard await UIApplication.shared.open(link) else {
 			_stop()
-			UIAlertController.showAlertWithOk(
-				title: .localized("LiveContainer Isn't Installed"),
-				message: String.localized("Install LiveContainer first, then try again. You can get it from:") + "\n" + Self._website
-			)
+			_offerGetLiveContainer()
 			return
 		}
 
