@@ -160,7 +160,10 @@ jobs:
           submodules: recursive
           fetch-depth: 0
       - name: Apply Zsign patches
-        run: for patch in patches/zsign-*.patch; do git -C Zsign apply "../$patch"; done
+        run: |
+          set -e
+          for patch in patches/zsign-*.patch; do git -C Zsign apply "../$patch"; done
+          for patch in patches/idevicekitten-*.patch; do git -C IDeviceKitten apply "../$patch"; done
       - name: Select Xcode
         run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer

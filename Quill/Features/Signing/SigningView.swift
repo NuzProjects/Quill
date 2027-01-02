@@ -220,6 +220,8 @@ extension SigningView {
 					}
 					if _isDownloadingIcon { ProgressView() }
 				}
+				.accessibilityElement(children: .ignore)
+				.accessibilityLabel(String.localized("Change App Icon"))
 			}
 			.alert(.localized("Icon from a Link"), isPresented: $_isIconLinkPresenting) {
 				TextField("https://", text: $_iconLink)
@@ -234,6 +236,15 @@ extension SigningView {
 
 			_editCell(.name)
 			_editCell(.identifier)
+			if let identifier = _certificateIdentifier, identifier != _effectiveIdentifier {
+				Button {
+					_temporaryOptions.appIdentifier = identifier
+				} label: {
+					LabeledContent(.localized("Use Certificate's Identifier")) {
+						Text(identifier)
+					}
+				}
+			}
 			_editCell(.version)
 			Picker(selection: $_temporaryOptions.appCategory) {
 				Text(.localized("Automatic")).tag(Options.AppCategory?.none)
@@ -562,6 +573,20 @@ extension SigningView {
 	private var _extensionsWillBeRemoved: Bool {
 		guard _temporaryOptions.signingOption == .default, let cert = _selectedCert() else { return false }
 		return AppCompatibility.extensionsAreRemoved(for: cert)
+	}
+
+	/// The one app ID the selected certificate's profile was made for, if it isn't a wildcard.
+	private var _certificateIdentifier: String? {
+		guard
+			_temporaryOptions.signingOption == .default,
+			let cert = _selectedCert(),
+			!AppleIDAccount.isAppleID(cert),
+			let profile = Storage.shared.getProvisionFileDecoded(for: cert),
+			AppCompatibility.profileIsExplicit(profile),
+			let value = profile.Entitlements?["application-identifier"]?.value as? String,
+			let dot = value.firstIndex(of: ".")
+		else { return nil }
+		return String(value[value.index(after: dot)...])
 	}
 
 	private var _profileIsExplicit: Bool {

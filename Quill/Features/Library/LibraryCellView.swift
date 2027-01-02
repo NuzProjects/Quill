@@ -61,6 +61,8 @@ struct LibraryCellView: View {
 								.font(.title2)
 						}
 						.buttonStyle(.borderless)
+						.accessibilityLabel(String(format: .localized("Select %@"), app.name ?? .localized("Unknown")))
+						.accessibilityAddTraits(_isSelected ? .isSelected : [])
 					}
 
 					_appIcon(for: app)
@@ -205,6 +207,11 @@ extension LibraryCellView {
 				.lineLimit(2)
 				.multilineTextAlignment(.center)
 				.frame(maxWidth: .infinity)
+				// The tile's tap, for VoiceOver.
+				.accessibilityAddTraits(isEditing && _isSelected ? [.isButton, .isSelected] : .isButton)
+				.accessibilityAction {
+					if isEditing { _toggleSelection() } else { selectedInfoAppPresenting = AnyApp(base: app) }
+				}
 
 			if !isEditing {
 				_buttonActions(for: app)
@@ -213,8 +220,6 @@ extension LibraryCellView {
 		}
 		.frame(maxWidth: .infinity, alignment: .top)
 		.accessibilityElement(children: .contain)
-		.accessibilityLabel(app.name ?? .localized("Unknown"))
-		.accessibilityAddTraits(isEditing && _isSelected ? .isSelected : [])
 	}
 
 	private func _appIcon(for app: AppInfoPresentable, size: CGFloat = 57) -> some View {

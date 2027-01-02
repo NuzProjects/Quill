@@ -115,6 +115,7 @@ struct SigningFieldView: View {
 				if _text == value {
 					Image(systemName: "checkmark")
 						.font(.body.weight(.semibold))
+						.accessibilityLabel(String.localized("Selected"))
 				}
 			}
 			.contentShape(Rectangle())

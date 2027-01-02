@@ -91,6 +91,8 @@ struct Options: Codable, Equatable {
 	/// Raw entitlement key/value overrides merged during signing (when no custom entitlements file is picked).
 	var customEntitlementsOverrides: [String: String]
 	var mergeEntitlements: Bool
+	/// Optional, so options saved by earlier versions still load.
+	var uniqueKeychainGroup: Bool?
 
 	var experiment_supportLiquidGlass: Bool
 	var experiment_disableLiquidGlass: Bool

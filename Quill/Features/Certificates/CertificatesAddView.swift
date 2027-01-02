@@ -124,6 +124,7 @@ extension CertificatesAddView {
 				if file != nil {
 					Image(systemName: "checkmark")
 						.font(.body.weight(.semibold))
+						.accessibilityLabel(String.localized("Chosen"))
 				}
 			}
 		}

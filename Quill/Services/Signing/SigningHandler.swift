@@ -139,6 +139,10 @@ final class SigningHandler: NSObject {
 			try await _applyCustomEntitlementsOverrides(in: movedAppPath)
 		}
 
+		if _options.uniqueKeychainGroup == true, _options.signingOption == .default {
+			try await _applyUniqueKeychainGroup(to: movedAppPath)
+		}
+
 		// Stop here if the person cancelled while Quill was preparing the app, before the slow signing step.
 		if let progressID, await SigningProgress.shared.isCancelled(progressID) { throw CancellationError() }
 
@@ -474,6 +478,39 @@ extension SigningHandler {
 			dict[trimmed] = DeveloperToolsRules.parsePlistValue(rawValue)
 		}
 		let data = try PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0)
+		let url = _uniqueWorkDir.appendingPathComponent(UUID().uuidString).appendingPathExtension("plist")
+		try data.write(to: url, options: .atomic)
+		_options.appEntitlementsFile = url
+	}
+
+	private func _applyUniqueKeychainGroup(to app: URL) async throws {
+		let override = _provisionOverride
+		let provisionURL: URL? = await MainActor.run {
+			override ?? self.appCertificate.flatMap { Storage.shared.getFile(.provision, from: $0) }
+		}
+		// Read from disk: the identifier may have changed since signing started.
+		guard
+			let provisionURL,
+			let decoded = CertificateReader(provisionURL).decoded,
+			let team = decoded.TeamIdentifier.first,
+			let profile = decoded.Entitlements?.mapValues({ $0.value }),
+			let bundleID = NSDictionary(contentsOf: app.appendingPathComponent("Info.plist"))?["CFBundleIdentifier"] as? String
+		else { return }
+
+		var entitlements: [String: Any] = profile
+		if
+			let existing = _options.appEntitlementsFile,
+			let data = try? Data(contentsOf: existing),
+			let parsed = (try? PropertyListSerialization.propertyList(from: data, options: [], format: nil)) as? [String: Any]
+		{
+			entitlements = parsed
+		}
+		let allowed = (profile[KeychainGroups.key] as? [Any] ?? []).compactMap { ($0 as? AnyCodable)?.value as? String ?? $0 as? String }
+		guard let result = KeychainGroups.unique(in: entitlements, allowed: allowed, team: team, bundleID: bundleID) else {
+			Logger.misc.warning("This profile doesn't allow a keychain group for \(bundleID)")
+			return
+		}
+		let data = try PropertyListSerialization.data(fromPropertyList: result, format: .xml, options: 0)
 		let url = _uniqueWorkDir.appendingPathComponent(UUID().uuidString).appendingPathExtension("plist")
 		try data.write(to: url, options: .atomic)
 		_options.appEntitlementsFile = url

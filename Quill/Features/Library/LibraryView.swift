@@ -5,6 +5,7 @@ import NimbleViews
 struct LibraryView: View {
 	@StateObject var downloadManager = DownloadManager.shared
 	@StateObject var updateManager = UpdateManager.shared
+	@ObservedObject private var bulkSigner = BulkSigner.shared
 
 	@State private var _selectedInfoAppPresenting: AnyApp?
 	@State private var _selectedSigningAppPresenting: AnyApp?
@@ -215,6 +216,13 @@ struct LibraryView: View {
 						EmptyView()
 					} else if _editMode.isEditing {
 						Button {
+							_signSelectedApps()
+						} label: {
+							Image(systemName: "signature")
+						}
+						.disabled(_selectedAppUUIDs.isEmpty || bulkSigner.isRunning)
+						.accessibilityLabel(String.localized("Sign"))
+						Button {
 							_bulkDeleteSelectedApps()
 						} label: {
 							Image(systemName: "trash")
@@ -248,6 +256,7 @@ struct LibraryView: View {
 						} label: {
 							Image(systemName: "plus")
 						}
+						.accessibilityLabel(String.localized("Import"))
 					}
 				}
 			}
@@ -533,6 +542,12 @@ extension LibraryView {
 }
 
 extension LibraryView {
+	private func _signSelectedApps() {
+		let apps = _getAllApps().filter { app in app.uuid.map(_selectedAppUUIDs.contains) ?? false }
+		_editMode = .inactive
+		BulkSigner.shared.confirm(apps)
+	}
+
 	private func _bulkDeleteSelectedApps() {
 		let selectedApps = _getAllApps().filter { app in
 			guard let uuid = app.uuid else { return false }

@@ -90,6 +90,8 @@ struct FRAppIconView: View {
 		.task(id: "\(appearance.rawValue)\(selectedColorHex)\(shouldTintIcons)\(shouldChangeIconsBasedOffStyle)") {
 			_load()
 		}
+		// The app's name is always beside it, and the placeholder would be read by its file name.
+		.accessibilityHidden(true)
 		.onDisappear {
 			loader.cancel()
 		}

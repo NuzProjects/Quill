@@ -52,7 +52,10 @@ struct AppearanceTintColorView: View {
 					.onTapGesture {
 						_selectedColorHex = option.hex
 					}
+					.accessibilityElement(children: .ignore)
 					.accessibilityLabel(Text(option.name))
+					.accessibilityAddTraits(_selectedColorHex == option.hex ? [.isButton, .isSelected] : .isButton)
+					.accessibilityAction { _selectedColorHex = option.hex }
 				}
 			}
 			.padding(.horizontal, 16)

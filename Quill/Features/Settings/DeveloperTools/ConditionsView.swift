@@ -68,6 +68,7 @@ struct ConditionsView: View {
 				ProgressView()
 			} else if isOn {
 				Image(systemName: "checkmark").foregroundStyle(.tint)
+					.accessibilityLabel(String.localized("Selected"))
 			}
 		}
 	}

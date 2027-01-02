@@ -1,0 +1,44 @@
+diff --git a/Sources/IDeviceSwift/InstallationProxy/InstallationProxy.swift b/Sources/IDeviceSwift/InstallationProxy/InstallationProxy.swift
+index 62ad145..11d5740 100644
+--- a/Sources/IDeviceSwift/InstallationProxy/InstallationProxy.swift
++++ b/Sources/IDeviceSwift/InstallationProxy/InstallationProxy.swift
+@@ -98,26 +98,27 @@ public class InstallationProxy: Identifiable, ObservableObject {
+ 				throw IDeviceSwiftError(message: "Missing File Handle")
+ 			}
+ 			
+-			let data = try Data(contentsOf: url)
+-			let totalSize = data.count
+-			let chunkSize = 64 * 1024 * 1024 // 67mb
++			// Read a piece at a time: loading a multi-gigabyte IPA whole gets the app killed.
++			let source = try FileHandle(forReadingFrom: url)
++			defer { try? source.close() }
++			let totalSize = Int(try source.seekToEnd())
++			try source.seek(toOffset: 0)
++			let chunkSize = 8 * 1024 * 1024
+ 			var totalBytesWritten = 0
+ 			
+-			guard let rawBuffer = data.withUnsafeBytes({ $0.baseAddress })?.assumingMemoryBound(to: UInt8.self) else {
+-				throw IDeviceSwiftError(message: "Error writing to AFC")
+-			}
+-			
+ 			while totalBytesWritten < totalSize {
+-				let bytesLeft = totalSize - totalBytesWritten
+-				let bytesToWrite = min(chunkSize, bytesLeft)
+-				let writePtr = rawBuffer.advanced(by: totalBytesWritten)
++				guard let chunk = try source.read(upToCount: chunkSize), !chunk.isEmpty else {
++					throw IDeviceSwiftError(message: "Error writing to AFC")
++				}
+ 				
+-				let result = afc_file_write(fileHandle, writePtr, bytesToWrite)
++				let result = chunk.withUnsafeBytes {
++					afc_file_write(fileHandle, $0.bindMemory(to: UInt8.self).baseAddress, chunk.count)
++				}
+ 				if result != nil {
+ 					throw IDeviceSwiftError(result)
+ 				}
+ 				
+-				totalBytesWritten += bytesToWrite
++				totalBytesWritten += chunk.count
+ 				
+ 				let progress = Double(totalBytesWritten) / Double(totalSize)
+ 				try await self._updateUploadProgress(with: progress)

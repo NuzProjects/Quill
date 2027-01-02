@@ -6,6 +6,19 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### New
+- **Pin sources** to keep them at the top of the list
+- **Sign several apps at once**: select them in the Library and tap the signature button
+- **Export Libraries** (Get Info) saves or shares the dylibs and frameworks inside an app
+- **Separate Keychain** signing option, so other apps signed with the same certificate can't read an app's saved logins
+- **Use Certificate's Identifier** on the signing screen, when the profile is made for one app ID
+
+### Changed
+- VoiceOver now says what icon buttons, install pills, app tiles, selections and download rings are and do
+
+### Fixed
+- Installing a very large app over the on-device connection could close Quill, because the whole file was loaded into memory
+
 ## [1.4.6 Beta 5](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta5) - 2027-01-01
 
 ### Changed
