@@ -49,10 +49,51 @@ extension ServerView {
 struct ServerView: View {
 	@AppStorage("Feather.ipFix") private var _ipFix: Bool = false
 	@AppStorage("Feather.serverMethod") private var _serverMethod: Int = 1
-	private let _serverMethods: [String] = [.localized("Fully Local"), .localized("Semi Local")]
+	private let _serverMethods: [String] = [.localized("Fully Local"), .localized("Semi Local"), .localized("Own Certificate")]
 
 	private let _dataService = NBFetchService()
 	private let _serverPackUrl = ServerPackModel.url
+
+	@Environment(\.scenePhase) private var _scenePhase
+	@State private var _isTrusted = false
+	@State private var _isMade = false
+
+	private var _ownCertificate: some View {
+		Section {
+			LabeledContent(.localized("Certificate")) {
+				Text(_isTrusted ? String.localized("Trusted") : _isMade ? String.localized("Not trusted yet") : String.localized("Not made"))
+			}
+			Button(_isMade ? String.localized("Download Again") : String.localized("Make and Download"), systemImage: "lock.shield") {
+				_run(replacing: false)
+			}
+			if _isMade {
+				Button(.localized("Make a New One"), systemImage: "arrow.clockwise") {
+					_run(replacing: true)
+				}
+			}
+		} footer: {
+			Text(.localized("Experimental. Quill makes the certificate on this device, for this device only.\n\n1. Tap Make and Download, then Allow in Safari.\n2. In Settings, tap Profile Downloaded and install it.\n3. In Settings → General → About → Certificate Trust Settings, turn it on.\n\nTo remove it later, delete the profile in Settings → General → VPN & Device Management."))
+		}
+		.onAppear(perform: _check)
+		.onChange(of: _scenePhase) { phase in
+			if phase == .active { _check() }
+		}
+	}
+
+	private func _check() {
+		_isMade = LocalCertificate.exists
+		_isTrusted = LocalCertificate.isTrusted
+	}
+
+	private func _run(replacing: Bool) {
+		do {
+			if replacing || !LocalCertificate.exists { try LocalCertificate.make() }
+			_check()
+			try LocalCertificate.offerToInstall()
+		} catch {
+			UIAlertController.showAlertWithOk(title: .localized("Error"), message: error.localizedDescription)
+		}
+	}
 
 	var body: some View {
 		Group {
@@ -64,6 +105,10 @@ struct ServerView: View {
 				}
 				Toggle(.localized("Only use localhost address"), systemImage: "lifepreserver", isOn: $_ipFix)
 					.disabled(_serverMethod != 1)
+			}
+
+			if _serverMethod == 2 {
+				_ownCertificate
 			}
 
 			Section {

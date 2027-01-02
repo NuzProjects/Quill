@@ -27,5 +27,9 @@ struct FRExpirationPillView: View {
 			.padding(.vertical, 6)
 			.background(textBackground)
 			.clipShape(Capsule())
+			// Say what the button does, not only the days left it shows.
+			.accessibilityElement(children: .ignore)
+			.accessibilityLabel(title)
+			.accessibilityValue(textLabel == title ? "" : textLabel)
 	}
 }

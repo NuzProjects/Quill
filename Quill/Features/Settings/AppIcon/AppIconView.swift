@@ -82,6 +82,7 @@ extension AppIconView {
 
 				if currentIcon == icon.key {
 					Image(systemName: "checkmark").bold().transition(.scale.combined(with: .opacity))
+						.accessibilityLabel(String.localized("Selected"))
 				}
 			}
 		}

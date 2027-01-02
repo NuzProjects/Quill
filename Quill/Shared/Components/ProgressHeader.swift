@@ -53,6 +53,7 @@ struct ProgressHeaderView: View {
 					ProgressView(value: min(1, max(0, row.failed ? 0 : row.fraction)))
 						.progressViewStyle(.linear)
 						.tint(row.failed ? .red : .accentColor)
+						.accessibilityLabel("\(row.title), \(row.name)")
 					HStack {
 						Text(row.title).font(.caption).foregroundStyle(row.failed ? Color.red : Color.secondary).lineLimit(1)
 						Spacer()

@@ -1,17 +1,22 @@
-## Update 1.4.6 Beta 5
+## Update 1.4.6 Beta 6
 
-**LiveContainer:**
-* The menu item is now **Run in LiveContainer**, with a short explainer of what it does and what won't work
-* Quill checks first and shows **Get LiveContainer** if it isn't installed
-* Extra apps wait in a queue, and each one starts when you come back to Quill
+**New:**
+* **Pin sources** to keep them at the top
+* **Sign several apps at once** from the Library, and **Duplicate App** to install a second copy
+* **Export Libraries** in Get Info
+* Signing options: **Separate Keychain**, **Fix White Icon** and **Inject into Watch App** (watchOS libraries only)
+* **Japanese and Lithuanian** (newer Quill screens stay in English) and a sidebar on iPhone Duo's inner display
+* **Own Certificate** server type (experimental)
 
-**Developer Tools, fixed:**
-* **Location** and **Network & Temperature** now stay on until you stop them or close Quill
-* **Screenshots** work on iOS 17 and later
-* **Live Console** no longer freezes on a busy device, and filters keep their matches
-* **Packet Capture**, **Crash Reports**, **App Files**, **Sysdiagnose** and **Launch App** bugs fixed
+**Changed:**
+* **Featured** sources show right away in Add Source
+* **Sign Over** is now red, like Replace
+* Better VoiceOver labels
 
-**Developer Tools, changed:**
-* Shorter names in four groups. Launching a test runner is now part of Launch App
+**Fixed:**
+* Injected tweaks crashing or not loading on iOS 26.4
+* "Cannot find RSD adapter" staying until Quill was restarted
+* **File Sharing** not showing the app's folder in Files
+* Very large apps closing Quill during on-device install
 
 This beta hasn't been tested on a device.

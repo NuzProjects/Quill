@@ -5,6 +5,7 @@ import NimbleViews
 
 struct SourcesView: View {
 	@ObservedObject private var githubSources = GitHubSources.shared
+	@ObservedObject private var pinned = PinnedSources.shared
 	@StateObject var viewModel = SourcesViewModel.shared
 	@State private var _isAddingPresenting = false
 	@State private var _addingSourceLoading = false
@@ -40,14 +41,17 @@ struct SourcesView: View {
 			|| ($0.name?.localizedCaseInsensitiveContains(_searchText) ?? false)
 			|| ($0.sourceURL?.absoluteString.localizedCaseInsensitiveContains(_searchText) ?? false)
 		}
+		let sorted: [AltSource]
 		switch _sort {
 		case .name:
-			return filtered.sorted { ($0.name ?? "").localizedCaseInsensitiveCompare($1.name ?? "") == .orderedAscending }
+			sorted = filtered.sorted { ($0.name ?? "").localizedCaseInsensitiveCompare($1.name ?? "") == .orderedAscending }
 		case .newest:
-			return filtered.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+			sorted = filtered.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
 		case .oldest:
-			return filtered.sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
+			sorted = filtered.sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
 		}
+		// Pinned first, each group in the chosen order.
+		return sorted.filter { pinned.contains($0.sourceURL) } + sorted.filter { !pinned.contains($0.sourceURL) }
 	}
 
 	private var _filteredRepositories: [GitHubRepository] {
@@ -166,6 +170,7 @@ struct SourcesView: View {
 											SourcesCellView(source: source)
 										}
 									}
+									.accessibilityAddTraits(_selected.contains(source.objectID) ? .isSelected : [])
 								} else {
 									NavigationLink {
 										SourceAppsView(object: [source], viewModel: viewModel)
@@ -251,6 +256,7 @@ struct SourcesView: View {
 						} label: {
 							Image(systemName: "plus")
 						}
+						.accessibilityLabel(String.localized("Add Source"))
 						.disabled(_addingSourceLoading)
 					}
 				}

@@ -134,6 +134,18 @@ final class CertificateResigner: ObservableObject {
 
 	/// A new signature for an installed app, replacing the old copy in the Library.
 	func resign(_ app: Signed, with certificate: CertificatePair) async throws -> Signed {
+		let options = Self.options(resigning: app)
+		let signed: Signed = try await withCheckedThrowingContinuation { continuation in
+			FR.signPackageFile(app, using: options, icon: nil, certificate: certificate, onSigned: { continuation.resume(returning: $0) }) { error in
+				if let error { continuation.resume(throwing: error) }
+			}
+		}
+		if app.uuid != signed.uuid { Storage.shared.deleteApp(for: app) }
+		return signed
+	}
+
+	/// What to sign an already signed copy with again.
+	static func options(resigning app: Signed) -> Options {
 		var options = SigningHistory.shared.options(for: app.uuid) ?? OptionsManager.shared.options
 		options.appIdentifier = app.identifier
 		options.signingOption = .default
@@ -149,14 +161,7 @@ final class CertificateResigner: ObservableObject {
 		if let file = options.appEntitlementsFile, !FileManager.default.fileExists(atPath: file.path) {
 			options.appEntitlementsFile = nil
 		}
-
-		let signed: Signed = try await withCheckedThrowingContinuation { continuation in
-			FR.signPackageFile(app, using: options, icon: nil, certificate: certificate, onSigned: { continuation.resume(returning: $0) }) { error in
-				if let error { continuation.resume(throwing: error) }
-			}
-		}
-		if app.uuid != signed.uuid { Storage.shared.deleteApp(for: app) }
-		return signed
+		return options
 	}
 
 	/// Moves the selected certificate off one that no longer works well.

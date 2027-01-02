@@ -133,6 +133,7 @@ extension SigningTweaksView {
 				}
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
+			.accessibilityAddTraits(isOn ? .isSelected : [])
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)

@@ -164,6 +164,7 @@ struct SourceAppsDetailView: View {
 						.symbolVariant(.none)
 						.fontWeight(.regular)
 				}
+				.accessibilityLabel(String.localized("Share"))
 			}
 		}
 		.fullScreenCover(isPresented: $_isScreenshotPreviewPresented) {
@@ -449,6 +450,13 @@ extension SourceAppsDetailView {
 										.strokeBorder(.gray.opacity(0.3), lineWidth: 1)
 								}
 								.onTapGesture {
+									_selectedScreenshotIndex = index
+									_isScreenshotPreviewPresented = true
+								}
+								.accessibilityElement()
+								.accessibilityLabel(String(format: .localized("Screenshot %ld"), index + 1))
+								.accessibilityAddTraits([.isButton, .isImage])
+								.accessibilityAction {
 									_selectedScreenshotIndex = index
 									_isScreenshotPreviewPresented = true
 								}

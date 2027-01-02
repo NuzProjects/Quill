@@ -220,6 +220,8 @@ extension SigningView {
 					}
 					if _isDownloadingIcon { ProgressView() }
 				}
+				.accessibilityElement(children: .ignore)
+				.accessibilityLabel(String.localized("Change App Icon"))
 			}
 			.alert(.localized("Icon from a Link"), isPresented: $_isIconLinkPresenting) {
 				TextField("https://", text: $_iconLink)

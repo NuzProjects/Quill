@@ -9,6 +9,7 @@ class TweakHandler {
 	private var _urlsToInject: [URL] = []
 	private var _directoriesToCheck: [URL] = []
 	private var _injectedDylibNames: [String] = []
+	private var _injectedDylibs: [URL] = []
 
 	private let _app: URL
 	private var _options: Options
@@ -82,6 +83,44 @@ class TweakHandler {
 		if _options.injectIntoExtensions && !_injectedDylibNames.isEmpty {
 			_injectIntoAllExtensions(dylibNames: _injectedDylibNames)
 		}
+
+		if _options.injectIntoWatch == true {
+			try _injectIntoWatchApps()
+		}
+	}
+
+	/// Puts the libraries built for watchOS into the watch app and its extensions. Others are left
+	/// out, because a watch app won't open with an iPhone library in it.
+	private func _injectIntoWatchApps() throws {
+		let watch = _app.appendingPathComponent("Watch")
+		let apps = ((try? _fileManager.contentsOfDirectory(at: watch, includingPropertiesForKeys: nil)) ?? [])
+			.filter { $0.pathExtension == "app" }
+		let libraries = _injectedDylibs.filter {
+			(try? Data(contentsOf: $0, options: .mappedIfSafe)).map(MachOPlatform.supportsWatch) ?? false
+		}
+		guard !apps.isEmpty, !libraries.isEmpty else {
+			Logger.misc.info("Nothing to inject into a watch app")
+			return
+		}
+
+		for app in apps {
+			let frameworks = app.appendingPathComponent("Frameworks")
+			try _fileManager.createDirectoryIfNeeded(at: frameworks)
+			let plugIns = (try? _fileManager.contentsOfDirectory(at: app.appendingPathComponent("PlugIns"), includingPropertiesForKeys: nil)) ?? []
+			let targets = [(app, "@executable_path/Frameworks/")]
+				+ plugIns.filter { $0.pathExtension == "appex" }.map { ($0, "@executable_path/../../Frameworks/") }
+
+			for library in libraries {
+				let copy = frameworks.appendingPathComponent(library.lastPathComponent)
+				if !_fileManager.fileExists(atPath: copy.path) {
+					try _fileManager.copyItem(at: library, to: copy)
+				}
+				for (bundle, prefix) in targets {
+					guard let executable = Bundle(url: bundle)?.executableURL else { continue }
+					_ = Zsign.injectDyLib(appExecutable: executable.path, with: prefix + library.lastPathComponent)
+				}
+			}
+		}
 	}
 
 	private func _handleExtractedDirectoryContents(at urls: [URL]) async throws {
@@ -138,6 +177,7 @@ class TweakHandler {
 		)
 
 		_injectedDylibNames.append(destinationURL.lastPathComponent)
+		_injectedDylibs.append(destinationURL)
 	}
 
 	private func _handleDylib(framework: URL) async throws {

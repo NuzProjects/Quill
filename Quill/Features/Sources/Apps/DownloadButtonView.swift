@@ -105,5 +105,12 @@ private struct DownloadRingView: View {
 		.onTapGesture {
 			if progress <= 0.75 { cancel() }
 		}
+		.accessibilityElement(children: .ignore)
+		.accessibilityLabel(progress <= 0.75 ? String.localized("Cancel Download") : String.localized("Downloading"))
+		.accessibilityValue("\(Int(progress * 100))%")
+		.accessibilityAddTraits(progress <= 0.75 ? .isButton : [])
+		.accessibilityAction {
+			if progress <= 0.75 { cancel() }
+		}
 	}
 }

@@ -1,0 +1,24 @@
+diff --git a/src/archo.cpp b/src/archo.cpp
+index 0d2b736..802a5b0 100644
+--- a/src/archo.cpp
++++ b/src/archo.cpp
+@@ -337,9 +337,8 @@ bool ZArchO::BuildCodeSignature(ZSignAsset* pSignAsset,
+ 	string strEntitlementsSlot;
+ 	string strDerEntitlementsSlot;
+ 
+-	string strEmptyEntitlements = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict/>\n</plist>\n";
+ 	ZSign::SlotBuildRequirements(strBundleId, pSignAsset->m_strSubjectCN, strRequirementsSlot);
+-	ZSign::SlotBuildEntitlements(IsExecute() ? pSignAsset->m_strEntitleData : strEmptyEntitlements, strEntitlementsSlot);
++	ZSign::SlotBuildEntitlements(IsExecute() ? pSignAsset->m_strEntitleData : "", strEntitlementsSlot);
+ 	ZSign::SlotBuildDerEntitlements(IsExecute() ? pSignAsset->m_strEntitleData : "", strDerEntitlementsSlot);
+ 
+ 	string strRequirementsSlotSHA1;
+@@ -384,7 +383,7 @@ bool ZArchO::BuildCodeSignature(ZSignAsset* pSignAsset,
+ 		}
+ 	}
+ 
+-	if (NULL != strstr(strEntitlementsSlot.data() + 8, "<key>get-task-allow</key>")) {
++	if (strEntitlementsSlot.size() > 8 && NULL != strstr(strEntitlementsSlot.data() + 8, "<key>get-task-allow</key>")) {
+ 		// TODO: Check if get-task-allow is actually set to true
+ 		uExecSegFlags |= CS_EXECSEG_MAIN_BINARY | CS_EXECSEG_ALLOW_UNSIGNED;
+ 	}

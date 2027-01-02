@@ -107,6 +107,9 @@ extension LibraryInfoView {
 			NavigationLink(.localized("Dylibs")) {
 				SigningDylibView(app: app, options: .constant(nil))
 			}
+			NavigationLink(.localized("Export Libraries")) {
+				ExportLibrariesView(app: app)
+			}
 			NavigationLink(.localized("Entitlements")) {
 				if
 					let directory = Storage.shared.getAppDirectory(for: app),

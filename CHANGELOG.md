@@ -6,6 +6,31 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.6 Beta 6](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta6) - 2027-01-02
+
+### New
+- **Pin sources** to keep them at the top of the list
+- **Sign several apps at once**: select them in the Library and tap the signature button
+- **Export Libraries** (Get Info) saves or shares the dylibs and frameworks inside an app
+- **Separate Keychain** signing option, so other apps signed with the same certificate can't read an app's saved logins
+- **Duplicate App** (press and hold an app) signs a second copy that installs next to the first
+- **Fix White Icon** signing option, for apps whose icon comes out blank
+- **Inject into Watch App** signing option, for libraries built for watchOS
+- **Japanese and Lithuanian**, using Feather's translations. Newer Quill screens stay in English
+- The sidebar layout on iPhone Duo's inner display
+- **Own Certificate** server type (experimental): Quill makes the install server's certificate on this device, and you trust it once
+
+### Changed
+- **Featured** sources in Add Source show right away. Quill saves them and loads them in the background, then updates them when you open the sheet
+- **Sign Over** is now a red button, like Replace
+- VoiceOver now says what icon buttons, install pills, app tiles, selections and download rings are and do
+
+### Fixed
+- Installing a very large app over the on-device connection could close Quill, because the whole file was loaded into memory
+- Injected tweaks and libraries were signed as if they were apps, which iOS 26.4 rejects: the app closed on launch or the tweak didn't load
+- After one failed connection, installs kept showing "Cannot find RSD adapter" until you restarted Quill
+- The **File Sharing** signing option now makes the app's folder show up in Files
+
 ## [1.4.6 Beta 5](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta5) - 2027-01-01
 
 ### Changed

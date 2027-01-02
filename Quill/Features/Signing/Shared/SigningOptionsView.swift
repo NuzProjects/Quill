@@ -66,7 +66,36 @@ struct SigningOptionsView: View {
 					isOn: $options.injectIntoExtensions,
 					temporaryValue: temporaryOptions?.injectIntoExtensions
 				)
+
+				_toggle(
+					.localized("Inject into Watch App"),
+					systemImage: "applewatch",
+					isOn: Binding(get: { options.injectIntoWatch ?? false }, set: { options.injectIntoWatch = $0 }),
+					temporaryValue: temporaryOptions.map { $0.injectIntoWatch ?? false }
+				)
 			}
+		}
+
+		Section {
+			_toggle(
+				.localized("Separate Keychain"),
+				systemImage: "key",
+				isOn: Binding(get: { options.uniqueKeychainGroup ?? false }, set: { options.uniqueKeychainGroup = $0 }),
+				temporaryValue: temporaryOptions.map { $0.uniqueKeychainGroup ?? false }
+			)
+		} footer: {
+			Text(.localized("Gives each app its own keychain group, so other apps signed with this certificate can't read its saved logins. Turning it on for an app you already use can sign you out, and apps that share a login may stop doing so."))
+		}
+
+		Section {
+			_toggle(
+				.localized("Fix White Icon"),
+				systemImage: "app.dashed",
+				isOn: Binding(get: { options.fixWhiteIcon ?? false }, set: { options.fixWhiteIcon = $0 }),
+				temporaryValue: temporaryOptions.map { $0.fixWhiteIcon ?? false }
+			)
+		} footer: {
+			Text(.localized("Turn this on if an app's icon comes out blank after installing."))
 		}
 
 		NBSection(.localized("App Features")) {
