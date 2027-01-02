@@ -1,0 +1,51 @@
+name: Temp code scan
+on:
+  push:
+    branches: [claude/project-thread-tsyta6]
+    paths: ['.github/workflows/tmp-scan.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tmp-scan-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: recursive}
+      - name: Patches and deps
+        run: |
+          set -e
+          for patch in patches/zsign-*.patch; do git -C Zsign apply "../$patch"; done
+          for patch in patches/idevicekitten-*.patch; do git -C IDeviceKitten apply "../$patch"; done
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          make deps
+      - name: Install periphery
+        run: |
+          brew install periphery || brew install peripheryapp/periphery/periphery
+          periphery version
+      - name: Build
+        run: |
+          set -o pipefail
+          git config --global http.version HTTP/1.1
+          for a in 1 2; do xcodebuild -resolvePackageDependencies -workspace Quill.xcworkspace -scheme Quill -derivedDataPath "$RUNNER_TEMP/Q" >/dev/null 2>&1 && break; done
+          xcodebuild -workspace Quill.xcworkspace -scheme Quill -configuration Debug \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/Q" \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=YES > "$RUNNER_TEMP/b.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/b.log" | sort -u | head -50; tail -30 "$RUNNER_TEMP/b.log"; exit 1; }
+      - name: Warnings
+        run: |
+          echo "@@WARN"; grep -E 'warning:' "$RUNNER_TEMP/b.log" | grep -v SourcePackages | sed "s|$GITHUB_WORKSPACE/||" | sort -u || true; echo "@@ENDWARN"
+      - name: Periphery
+        run: |
+          IDX=$(ls -d "$RUNNER_TEMP"/Q/Index*/DataStore | head -1)
+          periphery scan --project Quill.xcworkspace --schemes Quill --skip-build --index-store-path "$IDX" \
+            --retain-objc-accessible --retain-codable-properties --relative-results --disable-update-check --format csv > p.csv 2> p.err || true
+          tail -20 p.err
+          echo "@@DEAD"; cat p.csv; echo "@@ENDDEAD"
