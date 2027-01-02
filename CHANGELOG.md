@@ -6,7 +6,10 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.6 Beta 5](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta5) - 2027-01-01
+
 ### Changed
+- **Run in LiveContainer** (was Open in LiveContainer) now explains what it does and what won't work the first time, and offers **Get LiveContainer** if it isn't installed. Choosing several apps queues them, and each starts when you come back to Quill
 - **Developer Tools** is tidier: shorter names, four groups, and a screen for each tool that works the same way. Launching a test runner is now part of Launch App, and crash reports open like folders
 
 ### Fixed

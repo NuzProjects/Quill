@@ -1,15 +1,17 @@
-## Update 1.4.6 Beta 4
+## Update 1.4.6 Beta 5
 
-**Changed:**
-* **Preloaded numbers (animation kept):** `NBRollingText` now starts preloaded with the real value instead of `0` when opening a page, while keeping the rolling/blur animation whenever a number actually changes (also kept all rolling transitions in Certificate rings, Library counts, and Updates)
-* **Developer Tools caching:** added `DevToolsCache` to save installed apps, running processes, energy samples, crash reports, condition profiles, active condition, device diagnostics, container browser listings, and location coordinates/status so reopening pages shows saved data right away
+**LiveContainer:**
+* The menu item is now **Run in LiveContainer**, with a short explainer of what it does and what won't work
+* Quill checks first and shows **Get LiveContainer** if it isn't installed
+* Extra apps wait in a queue, and each one starts when you come back to Quill
 
-**Fixed:**
-* **Location Simulation & Developer Tools freezes:** moved blocking VPN/socket checks (`isTunnelUp`, `isVPNOn`) off the main thread in `VPNConnector` and `DevTunnelRunner.prepare()`, tightened connection timeout to 12s, and cached the Developer Disk Image mount state so repeat actions skip redundant tunnel checks
-* **Glitchy buttons:** added per-action inline `ProgressView` spinners across Location Simulation, Network & Conditions, Diagnostics, Crash Reports, and Container Browser, added `Connecting…` state to Live Console and Packet Capture to prevent overlapping streams, and kept Process Monitor scrollable while sending signals
+**Developer Tools, fixed:**
+* **Location** and **Network & Temperature** now stay on until you stop them or close Quill
+* **Screenshots** work on iOS 17 and later
+* **Live Console** no longer freezes on a busy device, and filters keep their matches
+* **Packet Capture**, **Crash Reports**, **App Files**, **Sysdiagnose** and **Launch App** bugs fixed
 
-**Also included from 1.4.6 Beta 2 & 3:**
-* Developer Tools duplicate Setup section removed and Apple-style `Label` icons matching Settings
-* Source notifications cooldown fix, concurrent background refresh checks, background rescheduling, and `DevLog` diagnostics
+**Developer Tools, changed:**
+* Shorter names in four groups. Launching a test runner is now part of Launch App
 
 This beta hasn't been tested on a device.
