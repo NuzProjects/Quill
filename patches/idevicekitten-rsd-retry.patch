@@ -1,0 +1,44 @@
+diff --git a/Sources/IDeviceSwift/Heartbeat/Heartbeat+start.swift b/Sources/IDeviceSwift/Heartbeat/Heartbeat+start.swift
+index b5c21f4..efbca82 100644
+--- a/Sources/IDeviceSwift/Heartbeat/Heartbeat+start.swift
++++ b/Sources/IDeviceSwift/Heartbeat/Heartbeat+start.swift
+@@ -14,6 +14,7 @@ extension HeartbeatManager {
+ 
+ 	private static var _adapter: AdapterHandle?
+ 	private static var _handshake: RsdHandshakeHandle?
++	private static var _tunnelAttempts = 0
+ 
+ 	var adapter: AdapterHandle? {
+ 		get { Self._adapter }
+@@ -145,14 +146,17 @@ extension HeartbeatManager {
+ 	// MARK: - RSD Tunnel
+ 
+ 	internal func ensureRSDTunnel() -> Bool {
+-		guard !isRestartInProgress else {
+-			return true
+-		}
+-		
+-		isRestartInProgress = true
++		// A caller that had to wait for someone else's attempt shares its result, rather than
++		// replacing a tunnel that is about to be used.
++		let attemptsBefore = Self._tunnelAttempts
+ 		restartLock.lock()
+ 		defer { restartLock.unlock() }
+ 		
++		if Self._tunnelAttempts != attemptsBefore, adapter != nil, handshake != nil {
++			return true
++		}
++		defer { Self._tunnelAttempts += 1 }
++		
+ 		guard let pairingFile = getPairingRsd() else {
+ 			Logger.heartbeat.error("RSD pairing file not found")
+ 			return false
+@@ -206,8 +210,6 @@ extension HeartbeatManager {
+ 		
+ 		rp_pairing_file_free(pairingFile)
+ 		
+-		isRestartInProgress = false
+-		
+ 		return true
+ 	}
+ 

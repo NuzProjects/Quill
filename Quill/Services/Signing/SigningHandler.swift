@@ -212,7 +212,12 @@ final class SigningHandler: NSObject {
 
 extension SigningHandler {
 	private func _modifyDict(using infoDictionary: NSMutableDictionary, with options: Options, to app: URL) async throws {
-		if options.fileSharing { infoDictionary.setObject(true, forKey: "UISupportsDocumentBrowser" as NSCopying) }
+		if options.fileSharing {
+			// The Files app lists an app's folder only when it can also open those files in place.
+			infoDictionary.setObject(true, forKey: "UISupportsDocumentBrowser" as NSCopying)
+			infoDictionary.setObject(true, forKey: "UIFileSharingEnabled" as NSCopying)
+			infoDictionary.setObject(true, forKey: "LSSupportsOpeningDocumentsInPlace" as NSCopying)
+		}
 		if options.itunesFileSharing { infoDictionary.setObject(true, forKey: "UIFileSharingEnabled" as NSCopying) }
 		if options.proMotion { infoDictionary.setObject(true, forKey: "CADisableMinimumFrameDurationOnPhone" as NSCopying) }
 		if options.gameMode { infoDictionary.setObject(true, forKey: "GCSupportsGameMode" as NSCopying)}

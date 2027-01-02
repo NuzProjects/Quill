@@ -23,6 +23,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ### Fixed
 - Installing a very large app over the on-device connection could close Quill, because the whole file was loaded into memory
+- Injected tweaks and libraries were signed as if they were apps, which iOS 26.4 rejects: the app closed on launch or the tweak didn't load
+- After one failed connection, installs kept showing "Cannot find RSD adapter" until you restarted Quill
+- The **File Sharing** signing option now makes the app's folder show up in Files
 
 ## [1.4.6 Beta 5](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta5) - 2027-01-01
 
