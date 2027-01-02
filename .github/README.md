@@ -63,7 +63,7 @@ Quill runs on iOS and iPadOS 16 or later.
 - **Live progress.** Signing, downloads and updates show as they happen.
 - **Home Screen and Lock Screen widgets** for certificates and your Library, plus Control Center controls on iOS 18.
 - **iPad sidebar**, Backup & Transfer, a customizable tab bar, and Developer Logs with one-tap bug reports.
-- **14 languages.**
+- **16 languages.**
 - **No tracking or analytics.** Quill doesn't collect any data.
 
 Widgets need a certificate that covers all app IDs.

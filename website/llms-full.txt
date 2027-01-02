@@ -24,7 +24,7 @@ Sign and install apps on your iPhone and iPad. No computer needed, and it update
 
 An unofficial fork of Feather by Samara, not the official app
 - No computer: Everything happens on your device
-- 14 languages: English plus 13 translations
+- 16 languages: English plus 15 translations
 - Self-updating: New versions install from Settings
 
 ### Everything you need to sideload
