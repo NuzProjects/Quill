@@ -27,7 +27,7 @@ final class ReplacementCoordinator {
 		let apps = (try? Storage.shared.context.fetch(Signed.fetchRequest())) ?? []
 		guard let existing = apps.first(where: { $0.identifier == app.identifier && app.identifier != nil }) ?? apps.first(where: { $0.name?.localizedCaseInsensitiveCompare(app.name ?? "") == .orderedSame }) else { present(AnyApp(base: app)); return }
 		UIAlertController.showAlertWithCancel(title: "Sign Over Existing App?", message: "Use \(existing.identifier ?? "the existing identifier") to replace \(existing.name ?? "this app")? The new IPA keeps its own version.", actions: [
-			UIAlertAction(title: "Sign Over", style: .default) { _ in present(AnyApp(base: app, replacementUUID: existing.uuid, preferredIdentifier: existing.identifier)) },
+			UIAlertAction(title: "Sign Over", style: .destructive) { _ in present(AnyApp(base: app, replacementUUID: existing.uuid, preferredIdentifier: existing.identifier)) },
 			UIAlertAction(title: "Sign Separately", style: .default) { _ in
 				let original = app.identifier ?? "dev.madebynuz.app"
 				let identifier = original == existing.identifier ? original + ".copy" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8) : original
