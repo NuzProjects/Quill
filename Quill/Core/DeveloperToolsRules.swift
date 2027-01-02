@@ -1,6 +1,6 @@
 import Foundation
 
-/// Pure logic for Developer Tools: launch args/env parsing, DTX framing,
+/// Pure logic for Developer Tools: launch args/env parsing, what each screen shows,
 /// log filtering, PCAP serialization, plist value coercion, and Mach-O inspection.
 enum DeveloperToolsRules {
 	// MARK: - Launch Arguments & Environment
@@ -162,8 +162,9 @@ enum DeveloperToolsRules {
 
 	// MARK: - PCAP Serialization
 
-	/// Standard libpcap global header (little-endian, microsecond resolution, DLT_RAW link type = 101).
-	static func pcapGlobalHeader(linkType: UInt32 = 101, snapLen: UInt32 = 65535) -> Data {
+	/// Standard libpcap global header (little-endian, microsecond resolution). The link type is
+	/// Ethernet (1), because idevice puts an Ethernet header on packets that don't have one.
+	static func pcapGlobalHeader(linkType: UInt32 = 1, snapLen: UInt32 = 65535) -> Data {
 		var data = Data()
 		data.appendLE(UInt32(0xA1B2C3D4))
 		data.appendLE(UInt16(2))
@@ -175,6 +176,17 @@ enum DeveloperToolsRules {
 		return data
 	}
 
+	/// The Ethernet header idevice adds always says IPv4. This corrects it for IPv6 packets.
+	static func fixedEthernetFrame(_ frame: Data) -> Data {
+		let bytes = [UInt8](frame.prefix(15))
+		guard
+			bytes.count == 15,
+			bytes[0..<12].elementsEqual([0xBE, 0xEF, 0xBE, 0xEF, 0xBE, 0xEF, 0xBE, 0xEF, 0xBE, 0xEF, 0xBE, 0xEF]),
+			bytes[14] >> 4 == 6
+		else { return frame }
+		return Data(bytes[0..<12]) + Data([0x86, 0xDD]) + frame.dropFirst(14)
+	}
+
 	/// Standard libpcap record header + payload bytes.
 	static func pcapPacketRecord(seconds: UInt32, microseconds: UInt32, payload: Data) -> Data {
 		var data = Data(capacity: 16 + payload.count)
@@ -184,82 +196,6 @@ enum DeveloperToolsRules {
 		data.appendLE(UInt32(payload.count))
 		data.append(payload)
 		return data
-	}
-
-	// MARK: - DTX Framing (testmanagerd)
-
-	/// Minimal DTX message header (`0x1F3D5B79`, 32 bytes) used by `testmanagerd` over RemotePairing RSD.
-	struct DTXHeader: Equatable, Sendable {
-		static let magic: UInt32 = 0x1F3D5B79
-		static let size: Int = 32
-
-		let fragmentId: UInt16
-		let fragmentCount: UInt16
-		let length: UInt32
-		let identifier: UInt32
-		let conversationIndex: UInt32
-		let channelCode: UInt32
-		let expectsReply: UInt32
-
-		func encode() -> Data {
-			var data = Data(capacity: Self.size)
-			data.appendLE(Self.magic)
-			data.appendLE(UInt32(Self.size))
-			data.appendLE(fragmentId)
-			data.appendLE(fragmentCount)
-			data.appendLE(length)
-			data.appendLE(identifier)
-			data.appendLE(conversationIndex)
-			data.appendLE(channelCode)
-			data.appendLE(expectsReply)
-			return data
-		}
-
-		static func decode(_ data: Data) -> DTXHeader? {
-			guard data.count >= size else { return nil }
-			let magic = data.readLE32(at: 0)
-			guard magic == Self.magic else { return nil }
-			return DTXHeader(
-				fragmentId: data.readLE16(at: 8),
-				fragmentCount: data.readLE16(at: 10),
-				length: data.readLE32(at: 12),
-				identifier: data.readLE32(at: 16),
-				conversationIndex: data.readLE32(at: 20),
-				channelCode: data.readLE32(at: 24),
-				expectsReply: data.readLE32(at: 28)
-			)
-		}
-	}
-
-	/// Wraps a payload in a single-fragment DTX frame (`messageType` + `auxiliaryLength` + `totalLength` + payload).
-	static func dtxFrame(
-		identifier: UInt32,
-		channelCode: UInt32 = 0,
-		conversationIndex: UInt32 = 0,
-		expectsReply: Bool = true,
-		messageType: UInt32 = 2,
-		auxiliary: Data = Data(),
-		objectPayload: Data = Data()
-	) -> Data {
-		let payloadHeaderSize = 16
-		let bodyLength = UInt32(payloadHeaderSize + auxiliary.count + objectPayload.count)
-		let totalPayloadLength = UInt64(auxiliary.count + objectPayload.count)
-		let header = DTXHeader(
-			fragmentId: 0,
-			fragmentCount: 1,
-			length: bodyLength,
-			identifier: identifier,
-			conversationIndex: conversationIndex,
-			channelCode: channelCode,
-			expectsReply: expectsReply ? 1 : 0
-		)
-		var out = header.encode()
-		out.appendLE(messageType)
-		out.appendLE(UInt32(auxiliary.count))
-		out.appendLE(totalPayloadLength)
-		out.append(auxiliary)
-		out.append(objectPayload)
-		return out
 	}
 
 	// MARK: - Mach-O Inspector
@@ -402,6 +338,80 @@ enum DeveloperToolsRules {
 		return String(bytes: trimmed, encoding: .utf8)
 	}
 
+	// MARK: - Location
+
+	struct Coordinate: Equatable, Sendable {
+		let latitude: Double
+		let longitude: Double
+	}
+
+	/// Reads typed coordinates. Takes a decimal comma, and a "latitude, longitude" pair pasted into
+	/// the first field. Nil when they aren't a place on Earth.
+	static func coordinate(latitude: String, longitude: String) -> Coordinate? {
+		var first = latitude.trimmingCharacters(in: .whitespacesAndNewlines)
+		var second = longitude.trimmingCharacters(in: .whitespacesAndNewlines)
+		if first.contains("."), first.contains(",") {
+			let parts = first.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+			guard parts.count == 2 else { return nil }
+			first = parts[0]
+			second = parts[1]
+		}
+		guard
+			let lat = Double(first.replacingOccurrences(of: ",", with: ".")),
+			let lon = Double(second.replacingOccurrences(of: ",", with: ".")),
+			(-90...90).contains(lat), (-180...180).contains(lon)
+		else { return nil }
+		return Coordinate(latitude: lat, longitude: lon)
+	}
+
+	// MARK: - Conditions
+
+	/// "SlowNetworkCondition" becomes "Slow Network".
+	static func conditionTitle(_ identifier: String) -> String {
+		var name = identifier
+		if name.hasSuffix("Condition"), name.count > "Condition".count { name.removeLast("Condition".count) }
+		var words = ""
+		var previous: Character?
+		let characters = Array(name)
+		for (index, character) in characters.enumerated() {
+			if let previous, character.isUppercase || (character.isNumber && !previous.isNumber) {
+				let next = index + 1 < characters.count ? characters[index + 1] : nil
+				if previous.isLowercase || (previous.isNumber && !character.isNumber) || next?.isLowercase == true || character.isNumber {
+					words.append(" ")
+				}
+			}
+			words.append(character)
+			previous = character
+		}
+		return words
+	}
+
+	// MARK: - Battery
+
+	struct Battery: Equatable, Sendable {
+		/// What it holds now compared with when it was new, in percent.
+		var health: Int?
+		var cycles: Int?
+		/// In degrees Celsius.
+		var temperature: Double?
+	}
+
+	/// Picks the useful parts out of the battery's IORegistry entry, or the older gas gauge reply.
+	static func battery(from entry: [String: Any]) -> Battery {
+		let source = entry["GasGauge"] as? [String: Any] ?? entry
+		func number(_ keys: String...) -> Double? {
+			keys.lazy.compactMap { (source[$0] as? NSNumber)?.doubleValue }.first
+		}
+		var battery = Battery()
+		if let design = number("DesignCapacity"), design > 0,
+		   let full = number("NominalChargeCapacity", "AppleRawMaxCapacity", "FullChargeCapacity"), full > 0 {
+			battery.health = min(100, Int((full / design * 100).rounded()))
+		}
+		battery.cycles = number("CycleCount").map { Int($0) }
+		battery.temperature = number("Temperature").map { $0 / 100 }
+		return battery
+	}
+
 	// MARK: - Formatting
 
 	static func formatEnergy(_ value: Double) -> String {
@@ -417,11 +427,6 @@ private extension Data {
 	mutating func appendLE<T: FixedWidthInteger>(_ value: T) {
 		var le = value.littleEndian
 		Swift.withUnsafeBytes(of: &le) { append(contentsOf: $0) }
-	}
-
-	func readLE16(at offset: Int) -> UInt16 {
-		let s = startIndex
-		return UInt16(self[s + offset]) | (UInt16(self[s + offset + 1]) << 8)
 	}
 
 	func readLE32(at offset: Int) -> UInt32 {

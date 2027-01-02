@@ -68,6 +68,7 @@ final class AppFiles {
 		let isDirectory: Bool
 		let isFile: Bool
 		let size: Int64
+		let modified: Int64
 	}
 
 	private static let chunk = 1 << 20
@@ -101,11 +102,11 @@ final class AppFiles {
 		}
 		defer { afc_file_info_free(&info) }
 		let type = info.st_ifmt.map { String(cString: $0) }
-		return Entry(isDirectory: type == "S_IFDIR", isFile: type == "S_IFREG", size: Int64(info.size))
+		return Entry(isDirectory: type == "S_IFDIR", isFile: type == "S_IFREG", size: Int64(info.size), modified: info.modified)
 	}
 
 	/// Copies a file off the app, a piece at a time so large saves don't fill memory.
-	func download(_ path: String, to url: URL) throws {
+	func download(_ path: String, to url: URL, onRead: (Int) -> Void = { _ in }) throws {
 		var file: OpaquePointer?
 		try JITTunnel.check("Couldn't open \(path)") {
 			afc_file_open(client, "/" + path, AfcRdOnly, &file)
@@ -129,6 +130,7 @@ final class AppFiles {
 			defer { afc_file_read_data_free(data, length) }
 			if length == 0 { break }
 			try output.write(contentsOf: Data(bytes: data, count: length))
+			onRead(Int(length))
 		}
 	}
 
@@ -161,6 +163,10 @@ final class AppFiles {
 	/// Does nothing when the folder is already there.
 	func makeDirectory(_ path: String) {
 		if let error = afc_make_directory(client, "/" + path) { idevice_error_free(error) }
+	}
+
+	func removeFile(_ path: String) throws {
+		try JITTunnel.check("Couldn't delete \(path)") { afc_remove_path(client, "/" + path) }
 	}
 
 	/// Deletes a file or directory tree inside the app container.
