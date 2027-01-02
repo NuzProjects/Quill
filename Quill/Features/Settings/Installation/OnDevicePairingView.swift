@@ -93,9 +93,9 @@ struct OnDevicePairingView: View {
 				message: .localized("Leave Quill open in the background and stay on Wi-Fi while you do this.")
 			) {
 				VStack(alignment: .leading, spacing: 14) {
-					_instruction(1, .localized("In Settings, scroll to Privacy & Security → Developer Mode"))
-					_instruction(2, .localized("Scroll down and tap Pair with Quill"))
-					_instruction(3, .localized("Type the code from Quill's notification"))
+					SetupStepRow(1, .localized("In Settings, scroll to Privacy & Security → Developer Mode"))
+					SetupStepRow(2, .localized("Scroll down and tap Pair with Quill"))
+					SetupStepRow(3, .localized("Type the code from Quill's notification"))
 				}
 				.padding(.bottom, 16)
 				_mainButton(.localized("Open Settings")) { _openSettings() }
@@ -120,7 +120,7 @@ struct OnDevicePairingView: View {
 					NavigationLink {
 						WireGuardSetupView()
 					} label: {
-						_label(.localized("Set Up WireGuard"))
+						SetupButtonLabel(.localized("Set Up WireGuard"))
 					}
 					.buttonStyle(.borderedProminent)
 					.frame(maxWidth: 320)
@@ -139,26 +139,10 @@ struct OnDevicePairingView: View {
 		}
 	}
 
-	private func _instruction(_ number: Int, _ text: String) -> some View {
-		HStack(alignment: .firstTextBaseline, spacing: 10) {
-			Text(verbatim: "\(number).")
-				.foregroundStyle(.secondary)
-			Text(text)
-				.fixedSize(horizontal: false, vertical: true)
-		}
-		.font(.callout)
-	}
-
 	private func _mainButton(_ title: String, action: @escaping () -> Void) -> some View {
-		Button(action: action) { _label(title) }
+		Button(action: action) { SetupButtonLabel(title) }
 			.buttonStyle(.borderedProminent)
 			.frame(maxWidth: 320)
-	}
-
-	private func _label(_ title: String) -> some View {
-		Text(title)
-			.fontWeight(.semibold)
-			.frame(maxWidth: .infinity)
 	}
 
 	/// Opens the first page of Settings. No link reaches Developer Mode or Wi-Fi on iOS 27: it reads

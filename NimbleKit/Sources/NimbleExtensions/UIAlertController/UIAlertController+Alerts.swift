@@ -55,32 +55,6 @@ extension UIAlertController {
 			actions: actions
 		)
 	}
-	static public func showAlertWithRestart(
-		_ presenter: UIViewController? = UIApplication.topViewController(),
-		_ popoverFromView: UIView? = nil,
-		title: String?,
-		message: String?,
-		style: UIAlertController.Style = .alert
-	) {
-		var actions: [UIAlertAction] = []
-		actions.append(
-			UIAlertAction(title: "Suspend", style: .default) { _ in
-				UIApplication.shared.suspend()
-			}
-		)
-		actions.append(
-			UIAlertAction(title: "Later", style: .cancel, handler: nil)
-		)
-
-		showAlert(
-			presenter,
-			popoverFromView,
-			title: title,
-			message: message,
-			style: style,
-			actions: actions
-		)
-	}
 	static public func showAlert(
 		_ presenter: UIViewController? = UIApplication.topViewController(),
 		_ popoverFromView: UIView? = nil,

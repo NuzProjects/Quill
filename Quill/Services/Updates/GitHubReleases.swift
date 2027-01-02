@@ -120,8 +120,7 @@ final class GitHubReleases: ObservableObject {
 		let delegate = ImportDownloadProgress(id: progressID)
 		let (temporary, response) = try await GitHubRetry.perform { try await URLSession.shared.download(for: URLRequest(url: selection.asset.browser_download_url), delegate: delegate) }
 		guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw ReleaseError.requestFailed((response as? HTTPURLResponse)?.statusCode ?? 0) }
-		let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		let folder = try TemporaryFiles.makeFolder()
 		defer { try? FileManager.default.removeItem(at: folder) }
 		let ipa = folder.appendingPathComponent("download.ipa")
 		try FileManager.default.moveItem(at: temporary, to: ipa)
@@ -162,32 +161,5 @@ final class GitHubReleases: ObservableObject {
 			}
 			task.expirationHandler = { work.cancel() }
 		}
-	}
-}
-
-@MainActor
-final class UpdateBackgroundLease {
-	private var identifier: UIBackgroundTaskIdentifier = .invalid
-	init() {
-		identifier = UIApplication.shared.beginBackgroundTask(withName: "App Update") { [weak self] in
-			Task { @MainActor in self?.end() }
-		}
-	}
-	func end() {
-		guard identifier != .invalid else { return }
-		UIApplication.shared.endBackgroundTask(identifier)
-		identifier = .invalid
-	}
-}
-
-/// Feeds download progress into an import job (the first 70% of its bar).
-final class ImportDownloadProgress: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
-	let id: UUID
-	init(id: UUID) { self.id = id }
-	func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
-	func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-		guard totalBytesExpectedToWrite > 0 else { return }
-		let fraction = 0.7 * Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
-		Task { @MainActor in ImportProgress.shared.update(id, fraction: fraction) }
 	}
 }

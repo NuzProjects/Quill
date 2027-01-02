@@ -115,8 +115,7 @@ enum RemoteIPAInstaller {
 			throw Failure.notAnIPA
 		}
 
-		let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		let folder = try TemporaryFiles.makeFolder()
 		defer { try? FileManager.default.removeItem(at: folder) }
 		let name = response.suggestedFilename.flatMap { $0.lowercased().hasSuffix(".ipa") || $0.lowercased().hasSuffix(".tipa") ? $0 : nil } ?? "download.ipa"
 		let ipa = folder.appendingPathComponent(name)

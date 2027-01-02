@@ -5,38 +5,20 @@ import Foundation
 import UIKit.UIGraphicsImageRenderer
 
 extension ServerInstaller {
-	var plistEndpoint: URL {
-		var comps = URLComponents()
-		comps.scheme = self.getServerMethod() == 1 ? "http" : "https"
-		comps.host = sni()
-		comps.path = "/\(id).plist"
-		comps.port = port
-		return comps.url!
-	}
+	var plistEndpoint: URL { _endpoint("/\(id).plist", scheme: _scheme) }
+	var payloadEndpoint: URL { _endpoint("/\(id).ipa", scheme: _scheme) }
+	var pageEndpoint: URL { _endpoint("/install-\(id.uuidString)", scheme: _scheme) }
+	var shareEndpoint: URL { _endpoint(sharePath, scheme: "http") }
+	var displayImageSmallEndpoint: URL { _endpoint("/app57x57.png", scheme: "https") }
+	var displayImageLargeEndpoint: URL { _endpoint("/app512x512.png", scheme: "https") }
 
-	var payloadEndpoint: URL {
-		var comps = URLComponents()
-		comps.scheme = self.getServerMethod() == 1 ? "http" : "https"
-		comps.host = sni()
-		comps.path = "/\(id).ipa"
-		comps.port = port
-		return comps.url!
-	}
+	private var _scheme: String { getServerMethod() == 1 ? "http" : "https" }
 
-	var pageEndpoint: URL {
+	private func _endpoint(_ path: String, scheme: String) -> URL {
 		var comps = URLComponents()
-		comps.scheme = self.getServerMethod() == 1 ? "http" : "https"
+		comps.scheme = scheme
 		comps.host = sni()
-		comps.path = "/install-\(id.uuidString)"
-		comps.port = port
-		return comps.url!
-	}
-
-	var shareEndpoint: URL {
-		var comps = URLComponents()
-		comps.scheme = "http"
-		comps.host = sni()
-		comps.path = sharePath
+		comps.path = path
 		comps.port = port
 		return comps.url!
 	}
@@ -64,24 +46,6 @@ extension ServerInstaller {
 
 	private func _iTunesLink(with url: String) -> String {
 		return "itms-services://?action=download-manifest&url=\(url)"
-	}
-
-	var displayImageSmallEndpoint: URL {
-		var comps = URLComponents()
-		comps.scheme = "https"
-		comps.host = sni()
-		comps.path = "/app57x57.png"
-		comps.port = port
-		return comps.url!
-	}
-
-	var displayImageLargeEndpoint: URL {
-		var comps = URLComponents()
-		comps.scheme = "https"
-		comps.host = sni()
-		comps.path = "/app512x512.png"
-		comps.port = port
-		return comps.url!
 	}
 
 	var displayImageSmallData: Data {

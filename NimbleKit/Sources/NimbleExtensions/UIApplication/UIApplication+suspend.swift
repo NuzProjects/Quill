@@ -8,8 +8,4 @@ extension UIApplication {
 			exit(0)
 		}
 	}
-	public func suspendAndReopen() {
-		suspend()
-		UIApplication.openApp(with: Bundle.main.bundleIdentifier!)
-	}
 }

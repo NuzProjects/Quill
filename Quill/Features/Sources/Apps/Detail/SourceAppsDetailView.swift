@@ -1,13 +1,10 @@
 import SwiftUI
-import Combine
 import AltSourceKit
 import NimbleViews
 import NukeUI
 
 struct SourceAppsDetailView: View {
 	@ObservedObject var downloadManager = DownloadManager.shared
-	@State private var _downloadProgress: Double = 0
-	@State var cancellable: AnyCancellable?
 	@State private var _isScreenshotPreviewPresented: Bool = false
 	@State private var _selectedScreenshotIndex: Int = 0
 

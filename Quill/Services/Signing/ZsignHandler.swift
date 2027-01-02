@@ -59,19 +59,4 @@ final class ZsignHandler {
 		)
 		if !success { throw SigningFileHandlerError.signFailed }
 	}
-
-	func adhocSign() async throws {
-		let success = Zsign.sign(
-			appPath: _appUrl.relativePath,
-			entitlementsPath: _options.appEntitlementsFile?.path ?? "",
-			adhoc: true,
-			removeProvision: !_options.removeProvisioning,
-			completion: { success in
-				if !success {
-					self.hadError = SigningFileHandlerError.signFailed
-				}
-			}
-		)
-		if !success { throw SigningFileHandlerError.signFailed }
-	}
 }

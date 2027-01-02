@@ -1,6 +1,13 @@
 import Foundation
 
 enum TemporaryFiles {
+	/// A new, empty folder. Whoever asks for it removes it.
+	static func makeFolder() throws -> URL {
+		let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+		try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+		return url
+	}
+
 	static func removeLeftovers(olderThan age: TimeInterval = 86_400) {
 		DispatchQueue.global(qos: .utility).async {
 			let fileManager = FileManager.default

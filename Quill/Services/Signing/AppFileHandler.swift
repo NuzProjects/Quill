@@ -113,7 +113,7 @@ final class AppFileHandler: NSObject, @unchecked Sendable {
 		let app = try await _directory()
 		guard let appURL = _fileManager.getPath(in: app, for: "app"), let bundle = Bundle(url: appURL), bundle.bundleIdentifier != nil else { throw ReleaseError.invalidApp }
 		try await ReplacementCoordinator.shared.commitImport(name: bundle.name, replacing: uuid) { existing in
-			Storage.shared.addImported(uuid: _uuid, source: _sourceProvenance?.sourceRepositoryURL, appName: bundle.name, appIdentifier: bundle.bundleIdentifier, appVersion: bundle.version, appIcon: bundle.iconFileName) { _ in }
+			Storage.shared.addImported(uuid: _uuid, source: _sourceProvenance?.sourceRepositoryURL, bundle: bundle)
 			if let provenance = _sourceProvenance { Storage.shared.addSourceMetadata(for: _uuid, kind: .imported, provenance: provenance) }
 			do { try Storage.shared.context.save() }
 			catch { Storage.shared.context.rollback(); throw error }

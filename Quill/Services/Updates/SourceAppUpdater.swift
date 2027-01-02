@@ -56,8 +56,7 @@ final class SourceAppUpdater: ObservableObject {
 			throw Failure.download(http.statusCode)
 		}
 
-		let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		let folder = try TemporaryFiles.makeFolder()
 		defer { try? FileManager.default.removeItem(at: folder) }
 		let ipa = folder.appendingPathComponent("update.ipa")
 		try FileManager.default.moveItem(at: temporary, to: ipa)

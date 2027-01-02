@@ -129,8 +129,7 @@ final class TweakSources: ObservableObject {
 
 		let (temporary, response) = try await URLSession.shared.download(for: _request(package.url))
 		let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-		let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		let folder = try TemporaryFiles.makeFolder()
 		defer { try? FileManager.default.removeItem(at: folder) }
 		guard code == 200 else { throw Failure.download(code) }
 		// The name comes from the source, so only its last part is used.

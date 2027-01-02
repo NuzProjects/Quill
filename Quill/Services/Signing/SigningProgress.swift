@@ -32,12 +32,6 @@ final class SigningProgress: ObservableObject {
 		var failureReason: String?
 		var failureDetail: String?
 		let started = Date()
-
-		func secondsLeft(at date: Date = Date()) -> Int? {
-			guard stage.isActive, megabytes > 0, let rate = SigningProgress.secondsPerMegabyte else { return nil }
-			let left = Int((megabytes * rate - date.timeIntervalSince(started)).rounded())
-			return left >= 3 ? left : nil
-		}
 	}
 
 	nonisolated private static let rateKey = "Signing.secondsPerMegabyte"
@@ -189,19 +183,5 @@ struct ProgressPanelIcon: View {
 	}
 	private var placeholder: some View {
 		Image("App_Unknown").resizable().scaledToFill()
-	}
-}
-
-struct ProgressPanelSurface<Content: View>: View {
-	@ViewBuilder let content: () -> Content
-	var body: some View {
-		let shape = Capsule()
-		if #available(iOS 26, *) {
-			content().glassEffect(.regular, in: shape)
-		} else {
-			content()
-				.background(.ultraThinMaterial, in: shape)
-				.overlay(shape.stroke(.white.opacity(0.12)))
-		}
 	}
 }

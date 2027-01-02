@@ -46,7 +46,6 @@ enum AppleIDAccountError: LocalizedError {
 
 enum AppleIDAccount {
 	static let markerName = "appleid.json"
-	static let appLifetimeDays = 7
 	private static let keychainService = "Feather.AppleID"
 	private static var _markerCache: [String: AppleIDMarker?] = [:]
 	private static let _cacheLock = NSLock()

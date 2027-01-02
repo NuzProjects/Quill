@@ -38,19 +38,4 @@ enum TabEnum: String, CaseIterable, Hashable {
 		case .certificates: NBNavigationView(.localized("Certificates")) { CertificatesView(isPushed: false) }
 		}
 	}
-
-	static var defaultTabs: [TabEnum] {
-		return [
-			.sources,
-			.library,
-			.settings
-		]
-	}
-
-	static var customizableTabs: [TabEnum] {
-		return [
-			.discover,
-			.certificates
-		]
-	}
 }

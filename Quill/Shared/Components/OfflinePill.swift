@@ -61,21 +61,8 @@ struct OfflinePill: View {
 		.foregroundStyle(Color.red)
 		.padding(.horizontal, 15)
 		.padding(.vertical, 8)
-		.modifier(_GlassCapsule())
+		.glassCapsule()
 		.accessibilityElement(children: .ignore)
 		.accessibilityLabel(Text(.localized("No internet connection")))
-	}
-}
-
-private struct _GlassCapsule: ViewModifier {
-	func body(content: Content) -> some View {
-		if #available(iOS 26, *) {
-			content.glassEffect(.regular, in: Capsule())
-		} else {
-			content
-				.background(.regularMaterial, in: Capsule())
-				.overlay(Capsule().stroke(Color.primary.opacity(0.08)))
-				.shadow(color: .black.opacity(0.08), radius: 8, y: 3)
-		}
 	}
 }

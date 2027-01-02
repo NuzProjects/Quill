@@ -38,9 +38,9 @@ struct WireGuardSetupView: View {
 					: .localized("Three quick steps. Stay on Wi-Fi: WireGuard stops in Airplane Mode.")
 			) {
 				VStack(alignment: .leading, spacing: 14) {
-					_step(1, .localized("Get the free WireGuard app"))
-					_step(2, .localized("Add Quill Tunnel, choosing WireGuard in the share sheet"))
-					_step(3, .localized("Turn the tunnel on in WireGuard"))
+					SetupStepRow(1, .localized("Get the free WireGuard app"))
+					SetupStepRow(2, .localized("Add Quill Tunnel, choosing WireGuard in the share sheet"))
+					SetupStepRow(3, .localized("Turn the tunnel on in WireGuard"))
 				}
 				.padding(.bottom, 16)
 
@@ -48,12 +48,12 @@ struct WireGuardSetupView: View {
 					Button {
 						UIApplication.open("https://apps.apple.com/us/app/wireguard/id1441195209")
 					} label: {
-						_label(.localized("Get WireGuard"))
+						SetupButtonLabel(.localized("Get WireGuard"))
 					}
 					.buttonStyle(.bordered)
 
 					Button(action: _shareTunnel) {
-						_label(.localized("Add Quill Tunnel"))
+						SetupButtonLabel(.localized("Add Quill Tunnel"))
 					}
 					.buttonStyle(.borderedProminent)
 				}
@@ -68,28 +68,12 @@ struct WireGuardSetupView: View {
 				Button {
 					_isOn = true
 				} label: {
-					_label(.localized("Turn On"))
+					SetupButtonLabel(.localized("Turn On"))
 				}
 				.buttonStyle(.borderedProminent)
 				.frame(maxWidth: 320)
 			}
 		}
-	}
-
-	private func _step(_ number: Int, _ text: String) -> some View {
-		HStack(alignment: .firstTextBaseline, spacing: 10) {
-			Text(verbatim: "\(number).")
-				.foregroundStyle(.secondary)
-			Text(text)
-				.fixedSize(horizontal: false, vertical: true)
-		}
-		.font(.callout)
-	}
-
-	private func _label(_ title: String) -> some View {
-		Text(title)
-			.fontWeight(.semibold)
-			.frame(maxWidth: .infinity)
 	}
 
 	private func _shareTunnel() {

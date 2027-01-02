@@ -184,7 +184,7 @@ final class SigningHandler: NSObject {
 		let directory = _fileManager.signed(_uuid)
 		guard let appURL = _fileManager.getPath(in: directory, for: "app"), let bundle = Bundle(url: appURL) else { throw ReleaseError.invalidApp }
 		try await MainActor.run {
-			Storage.shared.addSigned(uuid: _uuid, source: _app.source, certificate: _options.signingOption != .default ? nil : appCertificate, appName: bundle.name, appIdentifier: bundle.bundleIdentifier, appVersion: bundle.version, appIcon: bundle.iconFileName) { _ in }
+			Storage.shared.addSigned(uuid: _uuid, source: _app.source, certificate: _options.signingOption != .default ? nil : appCertificate, bundle: bundle)
 			Storage.shared.copySourceMetadata(from: _app.uuid, to: _uuid, kind: .signed)
 			do { try Storage.shared.context.save() }
 			catch { Storage.shared.context.rollback(); throw error }

@@ -111,7 +111,7 @@ struct LibraryCellView: View {
 					.tint(Color(hex: _tintHex))
 				} else {
 					Button(.localized("Sign"), systemImage: "signature") {
-						ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
+						_requestSigning(app)
 					}
 					.tint(Color(hex: _tintHex))
 				}
@@ -131,7 +131,7 @@ struct LibraryCellView: View {
 				title: Text(problem.title),
 				message: Text(problem.message),
 				primaryButton: .default(Text(.localized("Re-sign"))) {
-					ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
+					_requestSigning(app)
 				},
 				secondaryButton: .destructive(Text(.localized("Install Anyway"))) {
 					selectedInstallAppPresenting = AnyApp(base: app)
@@ -261,8 +261,7 @@ extension LibraryCellView {
 		if let update = updateManager.update(for: app) {
 			Button(.localized("Update"), systemImage: "arrow.down.circle") {
 				if app.isSigned {
-					_signedUpdateConfirmation = update
-					_isSignedUpdateConfirmationPresented = true
+					_confirmUpdate(update)
 				} else {
 					sourceUpdater.update(update, replacing: app)
 				}
@@ -282,7 +281,7 @@ extension LibraryCellView {
 				selectedInstallAppPresenting = AnyApp(base: app, otherDevice: true)
 			}
 			Button(.localized("Re-sign"), systemImage: "signature") {
-				ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
+				_requestSigning(app)
 			}
 			Button(.localized("Export"), systemImage: "folder") {
 				selectedInstallAppPresenting = AnyApp(base: app, archive: true)
@@ -292,7 +291,7 @@ extension LibraryCellView {
 				_requestInstall(app)
 			}
 			Button(.localized("Sign"), systemImage: "signature") {
-				ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
+				_requestSigning(app)
 			}
 		}
 		Button(.localized("Duplicate App"), systemImage: "plus.square.on.square") {
@@ -314,52 +313,36 @@ extension LibraryCellView {
 	@ViewBuilder
 	private func _buttonActions(for app: AppInfoPresentable) -> some View {
 		Group {
-			if let update = updateManager.update(for: app) {
-				if app.isSigned {
-					Button {
-						_signedUpdateConfirmation = update
-						_isSignedUpdateConfirmationPresented = true
-					} label: {
-						FRExpirationPillView(
-							title: .localized("Install"),
-							revoked: certRevoked,
-							expiration: certInfo
-						)
-					}
-				} else {
-					Button {
-						sourceUpdater.update(update, replacing: app)
-					} label: {
-						FRExpirationPillView(
-							title: .localized("Update"),
-							revoked: false,
-							expiration: nil
-						)
-					}
-				}
-			} else if app.isSigned {
+			if app.isSigned {
 				Button {
-					_requestInstall(app)
+					if let update = updateManager.update(for: app) {
+						_confirmUpdate(update)
+					} else {
+						_requestInstall(app)
+					}
 				} label: {
-					FRExpirationPillView(
-						title: .localized("Install"),
-						revoked: certRevoked,
-						expiration: certInfo
-					)
+					FRExpirationPillView(title: .localized("Install"), revoked: certRevoked, expiration: certInfo)
+				}
+			} else if let update = updateManager.update(for: app) {
+				Button {
+					sourceUpdater.update(update, replacing: app)
+				} label: {
+					FRExpirationPillView(title: .localized("Update"), revoked: false, expiration: nil)
 				}
 			} else {
 				Button {
-					ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
+					_requestSigning(app)
 				} label: {
-					FRExpirationPillView(
-						title: .localized("Sign"),
-						revoked: false,
-						expiration: nil
-					)
+					FRExpirationPillView(title: .localized("Sign"), revoked: false, expiration: nil)
 				}
 			}
 		}
 		.buttonStyle(.borderless)
+	}
+
+	private func _confirmUpdate(_ update: AppUpdate) {
+		_signedUpdateConfirmation = update
+		_isSignedUpdateConfirmationPresented = true
 	}
 
 	private func _startUpdateDownload(_ update: AppUpdate) {
@@ -376,6 +359,10 @@ extension LibraryCellView {
 		let title: String
 		let message: String
 		var id: String { title }
+	}
+
+	private func _requestSigning(_ app: AppInfoPresentable) {
+		ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
 	}
 
 	private func _requestInstall(_ app: AppInfoPresentable) {

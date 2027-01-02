@@ -45,10 +45,6 @@ class DownloadManager: NSObject, ObservableObject {
 
 	@Published var downloads: [Download] = []
 
-	var manualDownloads: [Download] {
-		downloads.filter { isManualDownload($0.id) }
-	}
-
 	private var _session: URLSession!
 
 	#if !targetEnvironment(macCatalyst)

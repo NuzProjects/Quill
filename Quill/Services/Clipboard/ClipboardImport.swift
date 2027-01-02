@@ -163,19 +163,6 @@ struct ClipboardImportPill: View {
 		.padding(.leading, 15)
 		.padding(.trailing, _clipboard.state == .notAnIPA ? 15 : 10)
 		.padding(.vertical, 8)
-		.modifier(ClipboardGlassCapsule())
-	}
-}
-
-private struct ClipboardGlassCapsule: ViewModifier {
-	func body(content: Content) -> some View {
-		if #available(iOS 26, *) {
-			content.glassEffect(.regular.interactive(), in: Capsule())
-		} else {
-			content
-				.background(.regularMaterial, in: Capsule())
-				.overlay(Capsule().stroke(Color.primary.opacity(0.08)))
-				.shadow(color: .black.opacity(0.08), radius: 8, y: 3)
-		}
+		.glassCapsule(interactive: true)
 	}
 }
