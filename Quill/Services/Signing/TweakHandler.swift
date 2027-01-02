@@ -24,10 +24,10 @@ class TweakHandler {
 		self._urls = options.injectionFiles
 	}
 
-	private func _checkEllekit() async throws {
+	private func _checkEllekit() throws {
 		let frameworksPath = _app.appendingPathComponent("Frameworks").appendingPathComponent("CydiaSubstrate.framework")
 
-		func addEllekit() async throws {
+		func addEllekit() throws {
 			if let ellekitURL = Bundle.main.url(forResource: "ellekit", withExtension: "deb") {
 				self._urls.insert(ellekitURL, at: 0)
 			} else {
@@ -40,13 +40,13 @@ class TweakHandler {
 			if _options.experiment_replaceSubstrateWithEllekit {
 				Logger.misc.info("Attempting to replace Substrate with ElleKit")
 				try _fileManager.removeFileIfNeeded(at: frameworksPath)
-				try await addEllekit()
+				try addEllekit()
 			} else {
 				return
 			}
 		} else {
 			guard !_urls.isEmpty else { return }
-			try await addEllekit()
+			try addEllekit()
 		}
 	}
 
@@ -57,15 +57,17 @@ class TweakHandler {
 			guard !_urls.isEmpty else { return }
 		}
 
-		try await _checkEllekit()
+		try _checkEllekit()
 
 		let baseTmpDir = _fileManager.temporaryDirectory.appendingPathComponent("QuillTweak_\(UUID().uuidString)")
 		try _fileManager.createDirectoryIfNeeded(at: baseTmpDir)
+		// Everything needed is in the app by the time this returns.
+		defer { try? _fileManager.removeItem(at: baseTmpDir) }
 
 		for url in _urls {
 			switch url.pathExtension.lowercased() {
 			case "dylib":
-				try await _handleDylib(at: url)
+				try _handleDylib(at: url)
 			case "deb":
 				try await _handleDeb(at: url, baseTmpDir: baseTmpDir)
 			default:
@@ -74,9 +76,9 @@ class TweakHandler {
 		}
 
 		if !_directoriesToCheck.isEmpty {
-			try await _handleDirectories(at: _directoriesToCheck)
+			try _handleDirectories(at: _directoriesToCheck)
 			if !_urlsToInject.isEmpty {
-				try await _handleExtractedDirectoryContents(at: _urlsToInject)
+				try _handleExtractedDirectoryContents(at: _urlsToInject)
 			}
 		}
 
@@ -123,15 +125,15 @@ class TweakHandler {
 		}
 	}
 
-	private func _handleExtractedDirectoryContents(at urls: [URL]) async throws {
+	private func _handleExtractedDirectoryContents(at urls: [URL]) throws {
 		for url in urls {
 			switch url.pathExtension.lowercased() {
 			case "dylib":
-				try await _handleDylib(at: url)
+				try _handleDylib(at: url)
 			case "framework":
 				let destinationURL = _app.appendingPathComponent("Frameworks").appendingPathComponent(url.lastPathComponent)
 				try _fileManager.moveFileIfNeeded(from: url, to: destinationURL)
-				try await _handleDylib(framework: destinationURL)
+				try _handleDylib(framework: destinationURL)
 			case "bundle":
 				let destinationURL = _app.appendingPathComponent(url.lastPathComponent)
 				try _fileManager.moveFileIfNeeded(from: url, to: destinationURL)
@@ -141,7 +143,7 @@ class TweakHandler {
 		}
 	}
 
-	private func _handleDylib(at url: URL) async throws {
+	private func _handleDylib(at url: URL) throws {
 		var destinationURL = _app
 		var injectFolder = _options.injectFolder
 
@@ -180,7 +182,7 @@ class TweakHandler {
 		_injectedDylibs.append(destinationURL)
 	}
 
-	private func _handleDylib(framework: URL) async throws {
+	private func _handleDylib(framework: URL) throws {
 		guard
 			let fexe = Bundle(url: framework)?.executableURL,
 			let appexe = Bundle(url: _app)?.executableURL
@@ -219,44 +221,31 @@ class TweakHandler {
 		}
 	}
 
-	private func _handleDirectories(at urls: [URL]) async throws {
-		enum DirectoryType: String {
-			case frameworks = "Frameworks"
-			case dynamicLibraries = "MobileSubstrate/DynamicLibraries"
-			case applicationSupport = "Application Support"
-		}
-
-		let directoryPaths: [DirectoryType: [String]] = [
-			.frameworks: ["Library/Frameworks/", "var/jb/Library/Frameworks/"],
-			.dynamicLibraries: ["Library/MobileSubstrate/DynamicLibraries/", "var/jb/Library/MobileSubstrate/DynamicLibraries/"],
-			.applicationSupport: ["Library/Application Support/", "var/jb/Library/Application Support/"]
-		]
-
+	private func _handleDirectories(at urls: [URL]) throws {
+		// Frameworks first, in a fixed order, so signing the same app twice gives the same result.
 		for baseURL in urls {
-			for (directoryType, paths) in directoryPaths {
-				for path in paths {
-					let directoryURL = baseURL.appendingPathComponent(path)
-
-					guard _fileManager.fileExists(atPath: directoryURL.path) else {
-						Logger.misc.warning("Directory does not exist: \(directoryURL.path). Skipping.")
-						continue
-					}
-
-					switch directoryType {
-					case .dynamicLibraries:
-						let dylibFiles = try await _locateDylibFiles(in: directoryURL)
-						_urlsToInject.append(contentsOf: dylibFiles)
-
-					case .frameworks:
-						let frameworkDirectories = try await _locateFrameworkDirectories(in: directoryURL)
-						_urlsToInject.append(contentsOf: frameworkDirectories)
-
-					case .applicationSupport:
-						try await _searchForBundles(in: directoryURL)
-					}
+			for root in ["Library", "var/jb/Library"] {
+				let library = baseURL.appendingPathComponent(root)
+				if let folder = _existingFolder("Frameworks", in: library) {
+					_urlsToInject += try _locateFrameworkDirectories(in: folder)
+				}
+				if let folder = _existingFolder("MobileSubstrate/DynamicLibraries", in: library) {
+					_urlsToInject += try _locateDylibFiles(in: folder)
+				}
+				if let folder = _existingFolder("Application Support", in: library) {
+					try _searchForBundles(in: folder)
 				}
 			}
 		}
+	}
+
+	private func _existingFolder(_ path: String, in library: URL) -> URL? {
+		let folder = library.appendingPathComponent(path)
+		guard _fileManager.fileExists(atPath: folder.path) else {
+			Logger.misc.info("This tweak has no \(path)")
+			return nil
+		}
+		return folder
 	}
 
 	private func _discoverAppExtensions() -> [URL] {
@@ -344,55 +333,31 @@ class TweakHandler {
 }
 
 extension TweakHandler {
-	private func _searchForBundles(in directory: URL) async throws {
-		let fileManager = FileManager.default
-		let allFiles = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
-
-		let bundleDirectories = allFiles.filter { url in
-			let attributes = try? fileManager.attributesOfItem(atPath: url.path)
-			let isSymlink = attributes?[.type] as? FileAttributeType == .typeSymbolicLink
-			return url.pathExtension.lowercased() == "bundle" && url.hasDirectoryPath && !isSymlink
-		}
-
-		for bundleURL in bundleDirectories {
-			_urlsToInject.append(bundleURL)
-		}
-
-		let directoriesToSearch = allFiles.filter { url in
-			let attributes = try? fileManager.attributesOfItem(atPath: url.path)
-			let isSymlink = attributes?[.type] as? FileAttributeType == .typeSymbolicLink
-			return url.hasDirectoryPath && !bundleDirectories.contains(url) && !isSymlink
-		}
-
-		for dirURL in directoriesToSearch {
-			try await _searchForBundles(in: dirURL)
+	/// The items in a folder with this extension, or all of them, leaving out links, which could point anywhere.
+	private func _items(in folder: URL, withExtension pathExtension: String? = nil, options: FileManager.DirectoryEnumerationOptions = [.skipsHiddenFiles]) throws -> [URL] {
+		try _fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: options).filter { url in
+			guard pathExtension == nil || url.pathExtension.lowercased() == pathExtension else { return false }
+			let attributes = try? _fileManager.attributesOfItem(atPath: url.path)
+			return attributes?[.type] as? FileAttributeType != .typeSymbolicLink
 		}
 	}
 
-	private func _locateDylibFiles(in directory: URL) async throws -> [URL] {
-		let fileManager = FileManager.default
-		let files = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil, options: [])
-
-		let dylibFiles = files.filter { url in
-			let attributes = try? fileManager.attributesOfItem(atPath: url.path)
-			let isSymlink = attributes?[.type] as? FileAttributeType == .typeSymbolicLink
-			return url.pathExtension.lowercased() == "dylib" && !isSymlink
+	private func _searchForBundles(in directory: URL) throws {
+		for folder in try _items(in: directory) where folder.hasDirectoryPath {
+			if folder.pathExtension.lowercased() == "bundle" {
+				_urlsToInject.append(folder)
+			} else {
+				try _searchForBundles(in: folder)
+			}
 		}
-
-		return dylibFiles
 	}
 
-	private func _locateFrameworkDirectories(in directory: URL) async throws -> [URL] {
-		let fileManager = FileManager.default
-		let files = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+	private func _locateDylibFiles(in directory: URL) throws -> [URL] {
+		try _items(in: directory, withExtension: "dylib", options: [])
+	}
 
-		let frameworkDirectories = files.filter { url in
-			let attributes = try? fileManager.attributesOfItem(atPath: url.path)
-			let isSymlink = attributes?[.type] as? FileAttributeType == .typeSymbolicLink
-			return url.pathExtension.lowercased() == "framework" && url.hasDirectoryPath && !isSymlink
-		}
-
-		return frameworkDirectories
+	private func _locateFrameworkDirectories(in directory: URL) throws -> [URL] {
+		try _items(in: directory, withExtension: "framework").filter(\.hasDirectoryPath)
 	}
 }
 
