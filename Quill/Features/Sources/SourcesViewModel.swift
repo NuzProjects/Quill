@@ -11,6 +11,8 @@ final class SourcesViewModel: ObservableObject {
 	@Published private(set) var isFinished = true
 	@Published var sources: [AltSource: ASRepository] = [:]
 	private var _refreshedThisLaunch: Set<URL> = []
+	/// The featured list in Add Source, kept here so it's already loaded when the sheet opens.
+	@Published private(set) var featured: [URL: ASRepository] = [:]
 
 	func fetchSources(_ sources: FetchedResults<AltSource>, refresh: Bool = false, batchSize: Int = 4) async {
 		let sourcesArray = Array(sources)
@@ -54,6 +56,31 @@ final class SourcesViewModel: ObservableObject {
 		}
 
 		await MainActor.run { isFinished = true }
+	}
+
+	/// Publishes saved copies of the featured sources first, then downloads the ones that
+	/// have none, or every one with `refresh`.
+	@MainActor
+	func loadFeatured(_ urls: [URL], refresh: Bool = false) async {
+		let unloaded = urls.filter { featured[$0] == nil }
+		await withTaskGroup(of: (URL, ASRepository?).self) { group in
+			for url in unloaded {
+				group.addTask { (url, Self._savedRepository(url)) }
+			}
+			for await (url, repository) in group {
+				if let repository, featured[url] == nil { featured[url] = repository }
+			}
+		}
+
+		let targets = refresh ? urls : urls.filter { featured[$0] == nil }
+		await withTaskGroup(of: (URL, ASRepository?).self) { group in
+			for url in targets {
+				group.addTask { (url, await Self._download(url)) }
+			}
+			for await (url, repository) in group {
+				if let repository { featured[url] = repository }
+			}
+		}
 	}
 
 	/// Shows the copies saved last time while fresh ones download, decoding them side by side.

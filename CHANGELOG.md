@@ -6,6 +6,8 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+## [1.4.6 Beta 6](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta6) - 2027-01-02
+
 ### New
 - **Pin sources** to keep them at the top of the list
 - **Sign several apps at once**: select them in the Library and tap the signature button
@@ -19,6 +21,8 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - **Own Certificate** server type (experimental): Quill makes the install server's certificate on this device, and you trust it once
 
 ### Changed
+- **Featured** sources in Add Source show right away. Quill saves them and loads them in the background, then updates them when you open the sheet
+- **Sign Over** is now a red button, like Replace
 - VoiceOver now says what icon buttons, install pills, app tiles, selections and download rings are and do
 
 ### Fixed
