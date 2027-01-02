@@ -93,6 +93,8 @@ struct Options: Codable, Equatable {
 	var mergeEntitlements: Bool
 	/// Optional, so options saved by earlier versions still load.
 	var uniqueKeychainGroup: Bool?
+	var fixWhiteIcon: Bool?
+	var injectIntoWatch: Bool?
 
 	var experiment_supportLiquidGlass: Bool
 	var experiment_disableLiquidGlass: Bool

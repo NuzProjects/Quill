@@ -76,6 +76,8 @@ final class SigningHandler: NSObject {
 
 		if let icon = appIcon {
 			try await _modifyDict(using: infoDictionary, for: icon, to: movedAppPath)
+		} else if _options.fixWhiteIcon == true {
+			try _useLooseIcons(in: infoDictionary, app: movedAppPath)
 		}
 
 		if let name = _options.appName {
@@ -253,6 +255,32 @@ extension SigningHandler {
 			infoDictionary.setObject(DeveloperToolsRules.parsePlistValue(rawValue), forKey: trimmedKey as NSCopying)
 		}
 
+		try infoDictionary.write(to: app.appendingPathComponent("Info.plist"))
+	}
+
+	/// Points the home screen at the icon images inside the app, for apps whose icon comes out blank.
+	private func _useLooseIcons(in infoDictionary: NSMutableDictionary, app: URL) throws {
+		let files = (try? _fileManager.contentsOfDirectory(atPath: app.path)) ?? []
+		let names = Set(files.compactMap { file -> String? in
+			guard
+				let name = IconRules.iconName(file: file),
+				let image = UIImage(contentsOfFile: app.appendingPathComponent(file).path),
+				image.size.width == image.size.height,
+				image.size.width * image.scale >= 60
+			else { return nil }
+			return name
+		})
+		guard !names.isEmpty else { return }
+		for key in ["CFBundleIcons", "CFBundleIcons~ipad"] {
+			var icons = (infoDictionary[key] as? [String: Any]) ?? [:]
+			var primary = (icons["CFBundlePrimaryIcon"] as? [String: Any]) ?? [:]
+			primary["CFBundleIconFiles"] = names.sorted()
+			// With a catalog name, iOS looks there first, which is what came out blank.
+			primary["CFBundleIconName"] = nil
+			icons["CFBundlePrimaryIcon"] = primary
+			infoDictionary[key] = icons
+		}
+		infoDictionary.removeObject(forKey: "CFBundleIconName")
 		try infoDictionary.write(to: app.appendingPathComponent("Info.plist"))
 	}
 

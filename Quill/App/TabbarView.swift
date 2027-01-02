@@ -4,6 +4,7 @@ import NukeUI
 
 struct TabbarView: View {
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
+	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@ObservedObject private var navigator = NavigatorPreferences.shared
 	/// Quill opens on Library, or on the first tab when Library is hidden.
 	@State private var selected: TabEnum = NavigatorPreferences.shared.tabs.contains(.library) ? .library : (NavigatorPreferences.shared.tabs.first ?? .settings)
@@ -65,10 +66,14 @@ struct TabbarView: View {
 		Set(sourceUpdates.updates.keys).union(githubUpdates.updates.keys).count
 	}
 
-	/// iPad at full width shows the sidebar, so nothing sits along the bottom edge.
-	private var _tabBarAtTop: Bool {
-		UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+	/// Room for a sidebar: an iPad at full width, or a phone's large inner display (iPhone Duo).
+	/// A big iPhone on its side is wide but short, so it keeps the tab bar.
+	private var _showsSidebar: Bool {
+		horizontalSizeClass == .regular && verticalSizeClass == .regular
 	}
+
+	/// With the sidebar, nothing sits along the bottom edge.
+	private var _tabBarAtTop: Bool { _showsSidebar }
 
 	@ViewBuilder
 	private var _classicTabView: some View {
@@ -86,7 +91,7 @@ struct TabbarView: View {
 
 	@ViewBuilder
 	private var _tabView: some View {
-		if UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular {
+		if _showsSidebar {
 			_splitView
 		} else {
 			_classicTabView

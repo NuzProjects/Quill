@@ -60,7 +60,58 @@ final class BulkSigner: ObservableObject {
 		_report(signed: signed, failures: failures)
 	}
 
-	private func _signImported(_ app: AppInfoPresentable, with certificate: CertificatePair) async throws -> Signed {
+	/// Signs a second copy under its own identifier, leaving the original as it is.
+	func duplicate(_ app: AppInfoPresentable) {
+		guard !isRunning, let identifier = app.identifier else { return }
+		guard let certificate = CertificateExpiry.selected else {
+			UIAlertController.showAlertWithOk(
+				title: .localized("No Certificate"),
+				message: .localized("Please go to settings and import a valid certificate"),
+				isCancel: true
+			)
+			return
+		}
+		let signed = (try? Storage.shared.context.fetch(Signed.fetchRequest())) ?? []
+		let imported = (try? Storage.shared.context.fetch(Imported.fetchRequest())) ?? []
+		let taken = Set(signed.compactMap(\.identifier) + imported.compactMap(\.identifier))
+		let copy = AppCopyRules.next(identifier: identifier, name: app.name ?? "App", taken: taken)
+
+		UIAlertController.showAlertWithCancel(
+			title: .localized("Duplicate App?"),
+			message: String(format: .localized("Quill signs a second copy named %1$@ (%2$@) that installs next to the original. It starts empty, and some apps refuse to run under another identifier."), copy.name, copy.identifier),
+			actions: [
+				UIAlertAction(title: .localized("Duplicate"), style: .default) { _ in
+					Task { @MainActor in await self._duplicate(app, as: copy, with: certificate) }
+				}
+			]
+		)
+	}
+
+	private func _duplicate(_ app: AppInfoPresentable, as copy: (identifier: String, name: String), with certificate: CertificatePair) async {
+		guard !isRunning else { return }
+		isRunning = true
+		defer { isRunning = false }
+		do {
+			var options: Options
+			if let existing = app as? Signed {
+				options = CertificateResigner.options(resigning: existing)
+			} else {
+				options = _options(for: app, certificate: certificate).options
+			}
+			options.appIdentifier = copy.identifier
+			options.appName = copy.name
+			options.post_deleteAppAfterSigned = false
+			let icon = CustomAppLook.hasSaved(for: app.identifier) ? CustomAppLook.icon(for: app.identifier) : nil
+			let signed = try await _sign(app, using: options, icon: icon, with: certificate)
+			_report(signed: [signed], failures: [])
+		} catch is CancellationError {
+		} catch {
+			_report(signed: [], failures: [error.localizedDescription])
+		}
+	}
+
+	/// What the app's own signing screen would start with.
+	private func _options(for app: AppInfoPresentable, certificate: CertificatePair) -> (options: Options, icon: UIImage?) {
 		let global = OptionsManager.shared.options
 		var options = SigningPresets.shared.preset(for: app.identifier) ?? global
 		var icon: UIImage?
@@ -84,6 +135,17 @@ final class BulkSigner: ObservableObject {
 			options.injectionFiles.append(file)
 		}
 
+		return (options, icon)
+	}
+
+	private func _signImported(_ app: AppInfoPresentable, with certificate: CertificatePair) async throws -> Signed {
+		let (options, icon) = _options(for: app, certificate: certificate)
+		let signed = try await _sign(app, using: options, icon: icon, with: certificate)
+		if options.post_deleteAppAfterSigned { Storage.shared.deleteApp(for: app) }
+		return signed
+	}
+
+	private func _sign(_ app: AppInfoPresentable, using options: Options, icon: UIImage?, with certificate: CertificatePair) async throws -> Signed {
 		let blocking = options.signingOption == .default
 			? AppCompatibility.issues(
 				for: app,
@@ -95,13 +157,11 @@ final class BulkSigner: ObservableObject {
 			: nil
 		if let blocking { throw _Blocked(errorDescription: blocking.message) }
 
-		let signed: Signed = try await withCheckedThrowingContinuation { continuation in
+		return try await withCheckedThrowingContinuation { continuation in
 			FR.signPackageFile(app, using: options, icon: icon, certificate: certificate, onSigned: { continuation.resume(returning: $0) }) { error in
 				if let error { continuation.resume(throwing: error) }
 			}
 		}
-		if options.post_deleteAppAfterSigned { Storage.shared.deleteApp(for: app) }
-		return signed
 	}
 
 	private struct _Blocked: LocalizedError {

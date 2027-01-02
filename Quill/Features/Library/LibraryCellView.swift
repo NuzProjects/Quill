@@ -295,6 +295,9 @@ extension LibraryCellView {
 				ReplacementCoordinator.shared.requestSigning(app) { selectedSigningAppPresenting = $0 }
 			}
 		}
+		Button(.localized("Duplicate App"), systemImage: "plus.square.on.square") {
+			BulkSigner.shared.duplicate(app)
+		}
 		Button(.localized("Run in LiveContainer"), systemImage: "square.stack") {
 			if LiveContainerHandoff.isInstalled && _lcExplainerSeen {
 				liveContainer.open(app)
