@@ -39,11 +39,7 @@ final class JITSession {
 
 	/// Attaching a debugger is what allows JIT. Detaching lets the app carry on.
 	func attach(pid: UInt64, usesScript: Bool) throws {
-		var debugProxy: OpaquePointer?
-		try JITTunnel.check("Couldn't connect to the debugger") {
-			debug_proxy_connect_rsd(tunnel.adapter, tunnel.handshake, &debugProxy)
-		}
-		guard let debugProxy else { throw JITError.device("Couldn't connect to the debugger.") }
+		let debugProxy = try JITTunnel.open("Couldn't connect to the debugger") { debug_proxy_connect_rsd(tunnel.adapter, tunnel.handshake, $0) }
 		defer { debug_proxy_free(debugProxy) }
 
 		debug_proxy_send_ack(debugProxy)

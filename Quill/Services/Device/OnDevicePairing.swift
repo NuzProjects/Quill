@@ -342,11 +342,11 @@ private final class PairingHost: NSObject, NetServiceDelegate, @unchecked Sendab
 			let (client, address) = withUnsafeMutablePointer(to: &peer) {
 				$0.withMemoryRebound(to: sockaddr.self, capacity: 1) { pointer -> (Int32, String?) in
 					let client = accept(listener, pointer, &length)
-					return (client, client >= 0 ? Self._text(pointer, length) : nil)
+					return (client, client >= 0 ? NetworkInterfaces.text(pointer, length) : nil)
 				}
 			}
 			guard client >= 0 else { continue }
-			guard let address, PairingRules.isOwnAddress(address, own: Self._addresses().map(\.address)) else {
+			guard let address, PairingRules.isOwnAddress(address, own: NetworkInterfaces.addresses().map(\.address)) else {
 				DevLog.shared.log(.warning, "Ignored a pairing connection from another device", category: "Device")
 				close(client)
 				continue
@@ -368,24 +368,7 @@ private final class PairingHost: NSObject, NetServiceDelegate, @unchecked Sendab
 	}
 
 	static var isOnWiFi: Bool {
-		PairingRules.isOnWiFi(_addresses().map { (name: $0.interface, address: $0.address) })
-	}
-
-	private static func _addresses() -> [(interface: String, address: String)] {
-		var first: UnsafeMutablePointer<ifaddrs>?
-		guard getifaddrs(&first) == 0, let first else { return [] }
-		defer { freeifaddrs(first) }
-		return sequence(first: first, next: { $0.pointee.ifa_next }).compactMap { entry in
-			guard let address = entry.pointee.ifa_addr, [AF_INET, AF_INET6].contains(Int32(address.pointee.sa_family)) else { return nil }
-			guard let text = _text(address, socklen_t(address.pointee.sa_len)) else { return nil }
-			return (String(cString: entry.pointee.ifa_name), text)
-		}
-	}
-
-	private static func _text(_ address: UnsafePointer<sockaddr>, _ length: socklen_t) -> String? {
-		var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-		guard getnameinfo(address, length, &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else { return nil }
-		return String(cString: host)
+		PairingRules.isOnWiFi(NetworkInterfaces.addresses().map { (name: $0.interface, address: $0.address) })
 	}
 
 	// MARK: - Announcement
@@ -408,7 +391,7 @@ private final class PairingHost: NSObject, NetServiceDelegate, @unchecked Sendab
 	}
 
 	func netServiceDidPublish(_ sender: NetService) {
-		let interfaces = Set(Self._addresses().map(\.interface)).sorted().joined(separator: ", ")
+		let interfaces = Set(NetworkInterfaces.addresses().map(\.interface)).sorted().joined(separator: ", ")
 		DevLog.shared.log(.info, "Announced pairing on port \(sender.port), interfaces: \(interfaces)", category: "Device")
 	}
 

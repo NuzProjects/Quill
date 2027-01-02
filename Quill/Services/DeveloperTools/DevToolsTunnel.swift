@@ -30,31 +30,10 @@ extension JITTunnel {
 	// MARK: - Apps
 
 	func developerApps() throws -> [DevInstalledApp] {
-		var client: OpaquePointer?
-		try Self.check("Couldn't list your apps") {
-			installation_proxy_connect_rsd(adapter, handshake, &client)
-		}
-		defer { if let client { installation_proxy_client_free(client) } }
-
-		var result: UnsafeMutableRawPointer?
-		var count = 0
-		try Self.check("Couldn't list your apps") {
-			installation_proxy_get_apps(client, "User", nil, 0, &result, &count)
-		}
-		guard let result else { return [] }
-
-		let plists = result.bindMemory(to: UnsafeMutableRawPointer?.self, capacity: count)
-		defer {
-			for index in 0..<count { if let plist = plists[index] { plist_free(plist) } }
-			idevice_data_free(result.assumingMemoryBound(to: UInt8.self), UInt(count * MemoryLayout<UnsafeMutableRawPointer?>.stride))
-		}
-
-		return (0..<count).compactMap { index -> DevInstalledApp? in
-			guard let plist = plists[index], let info = Self.dictionary(from: plist),
-			      let bundleID = info["CFBundleIdentifier"] as? String else { return nil }
-			let name = info["CFBundleDisplayName"] as? String ?? info["CFBundleName"] as? String ?? bundleID
+		try listApps(type: "User").compactMap { info -> DevInstalledApp? in
+			guard let bundleID = info["CFBundleIdentifier"] as? String else { return nil }
 			let debuggable = (info["Entitlements"] as? [String: Any])?["get-task-allow"] as? Bool == true
-			return DevInstalledApp(bundleID: bundleID, name: name, isDebuggable: debuggable)
+			return DevInstalledApp(bundleID: bundleID, name: Self.appName(from: info) ?? bundleID, isDebuggable: debuggable)
 		}
 		.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 	}
@@ -73,11 +52,7 @@ extension JITTunnel {
 		let server = try remoteServer()
 		defer { remote_server_free(server) }
 
-		var processControl: OpaquePointer?
-		try Self.check("Couldn't connect to process control") {
-			process_control_new(server, &processControl)
-		}
-		guard let processControl else { throw JITError.device("Couldn't connect to process control.") }
+		let processControl = try Self.open("Couldn't connect to process control") { process_control_new(server, $0) }
 		defer { process_control_free(processControl) }
 
 		var environment = environment
@@ -113,11 +88,7 @@ extension JITTunnel {
 
 	/// The connection that the Instruments services below share.
 	func remoteServer() throws -> OpaquePointer {
-		var server: OpaquePointer?
-		try Self.check("Couldn't connect to developer services") {
-			remote_server_connect_rsd(adapter, handshake, &server)
-		}
-		guard let server else { throw JITError.device("Couldn't connect to developer services.") }
+		let server = try Self.open("Couldn't connect to developer services") { remote_server_connect_rsd(adapter, handshake, $0) }
 		return server
 	}
 
@@ -126,18 +97,10 @@ extension JITTunnel {
 	/// Runs until the activity is stopped or the connection drops. Stopping takes effect with the
 	/// next line the device logs.
 	func streamLogs(into console: ConsoleBuffer, activity: DevActivity) throws {
-		var client: OpaquePointer?
-		try Self.check("Couldn't open the device console") {
-			os_trace_relay_connect_rsd(adapter, handshake, &client)
-		}
-		guard let client else { throw JITError.device("Couldn't open the device console.") }
+		let client = try Self.open("Couldn't open the device console") { os_trace_relay_connect_rsd(adapter, handshake, $0) }
 		defer { os_trace_relay_free(client) }
 
-		var receiver: OpaquePointer?
-		try Self.check("Couldn't open the device console") {
-			os_trace_relay_start_trace(client, &receiver, nil)
-		}
-		guard let receiver else { throw JITError.device("Couldn't open the device console.") }
+		let receiver = try Self.open("Couldn't open the device console") { os_trace_relay_start_trace(client, $0, nil) }
 		defer { os_trace_relay_receiver_free(receiver) }
 		activity.markStarted()
 
@@ -175,18 +138,10 @@ extension JITTunnel {
 
 	/// The device's crash reports, as files. The tunnel has to outlive it.
 	func crashReportFiles() throws -> AppFiles {
-		var client: OpaquePointer?
-		try Self.check("Couldn't open crash reports") {
-			crash_report_client_connect_rsd(adapter, handshake, &client)
-		}
-		guard let client else { throw JITError.device("Couldn't open crash reports.") }
+		let client = try Self.open("Couldn't open crash reports") { crash_report_client_connect_rsd(adapter, handshake, $0) }
 
 		// Converting takes ownership of the client, whether it works or not.
-		var files: OpaquePointer?
-		try Self.check("Couldn't open crash reports") {
-			crash_report_client_to_afc(client, &files)
-		}
-		guard let files else { throw JITError.device("Couldn't open crash reports.") }
+		let files = try Self.open("Couldn't open crash reports") { crash_report_client_to_afc(client, $0) }
 		return AppFiles(client: files)
 	}
 
@@ -225,11 +180,7 @@ extension JITTunnel {
 		let server = try remoteServer()
 		defer { remote_server_free(server) }
 
-		var inducer: OpaquePointer?
-		try Self.check("Couldn't open condition inducer") {
-			condition_inducer_new(server, &inducer)
-		}
-		guard let inducer else { throw JITError.device("Couldn't open condition inducer.") }
+		let inducer = try Self.open("Couldn't open condition inducer") { condition_inducer_new(server, $0) }
 		defer { condition_inducer_free(inducer) }
 
 		var groupsPtr: UnsafeMutablePointer<UnsafeMutablePointer<IdeviceConditionGroup>?>?
@@ -263,11 +214,7 @@ extension JITTunnel {
 		let server = try remoteServer()
 		defer { remote_server_free(server) }
 
-		var info: OpaquePointer?
-		try Self.check("Couldn't open device info") {
-			device_info_new(server, &info)
-		}
-		guard let info else { throw JITError.device("Couldn't open device info.") }
+		let info = try Self.open("Couldn't open device info") { device_info_new(server, $0) }
 		defer { device_info_free(info) }
 
 		var listPtr: UnsafeMutablePointer<UnsafeMutablePointer<IdeviceRunningProcess>?>?
@@ -298,11 +245,7 @@ extension JITTunnel {
 		}
 		let pid = process.pid
 
-		var appService: OpaquePointer?
-		try Self.check("Couldn't connect to app service") {
-			app_service_connect_rsd(adapter, handshake, &appService)
-		}
-		guard let appService else { throw JITError.device("Couldn't connect to app service.") }
+		let appService = try Self.open("Couldn't connect to app service") { app_service_connect_rsd(adapter, handshake, $0) }
 		defer { app_service_free(appService) }
 
 		var response: UnsafeMutablePointer<SignalResponseC>?
@@ -317,11 +260,7 @@ extension JITTunnel {
 		let server = try remoteServer()
 		defer { remote_server_free(server) }
 
-		var monitor: OpaquePointer?
-		try Self.check("Couldn't open energy monitor") {
-			energy_monitor_new(server, &monitor)
-		}
-		guard let monitor else { throw JITError.device("Couldn't open energy monitor.") }
+		let monitor = try Self.open("Couldn't open energy monitor") { energy_monitor_new(server, $0) }
 		defer { energy_monitor_free(monitor) }
 
 		try Self.check("Couldn't start energy sampling") {
@@ -368,11 +307,7 @@ extension JITTunnel {
 	/// Writes packets to `url` until there are `limit` of them, the activity is stopped, or the
 	/// connection drops. `activity.count` is how many were saved.
 	func capturePackets(to url: URL, limit: Int, activity: DevActivity) throws {
-		var client: OpaquePointer?
-		try Self.check("Couldn't start capturing") {
-			pcapd_connect_rsd(adapter, handshake, &client)
-		}
-		guard let client else { throw JITError.device("Couldn't start capturing.") }
+		let client = try Self.open("Couldn't start capturing") { pcapd_connect_rsd(adapter, handshake, $0) }
 		defer { pcapd_client_free(client) }
 
 		guard FileManager.default.createFile(atPath: url.path, contents: DeveloperToolsRules.pcapGlobalHeader()) else {
@@ -454,41 +389,20 @@ extension JITTunnel {
 		return info
 	}
 
-	private static func propertyList(from plist: plist_t) -> Any? {
-		var xml: UnsafeMutablePointer<CChar>?
-		var length: UInt32 = 0
-		plist_to_xml(plist, &xml, &length)
-		guard let xml else { return nil }
-		defer { plist_mem_free(xml) }
-		return try? PropertyListSerialization.propertyList(from: Data(bytes: xml, count: Int(length)), format: nil)
-	}
-
 	func restartDevice() throws {
-		var diag: OpaquePointer?
-		try Self.check("Couldn't connect to diagnostics") {
-			diagnostics_relay_client_connect_rsd(adapter, handshake, &diag)
-		}
-		guard let diag else { throw JITError.device("Couldn't connect to diagnostics.") }
+		let diag = try Self.open("Couldn't connect to diagnostics") { diagnostics_relay_client_connect_rsd(adapter, handshake, $0) }
 		defer { diagnostics_relay_client_free(diag) }
 		try Self.check("Couldn't restart device") { diagnostics_relay_client_restart(diag) }
 	}
 
 	func revealDeveloperMode() throws {
-		var amfi: OpaquePointer?
-		try Self.check("Couldn't connect to AMFI") {
-			amfi_connect_rsd(adapter, handshake, &amfi)
-		}
-		guard let amfi else { throw JITError.device("Couldn't connect to AMFI.") }
+		let amfi = try Self.open("Couldn't connect to AMFI") { amfi_connect_rsd(adapter, handshake, $0) }
 		defer { amfi_client_free(amfi) }
 		try Self.check("Couldn't reveal Developer Mode") { amfi_reveal_developer_mode_option_in_ui(amfi) }
 	}
 
 	func enableDeveloperMode() throws {
-		var amfi: OpaquePointer?
-		try Self.check("Couldn't connect to AMFI") {
-			amfi_connect_rsd(adapter, handshake, &amfi)
-		}
-		guard let amfi else { throw JITError.device("Couldn't connect to AMFI.") }
+		let amfi = try Self.open("Couldn't connect to AMFI") { amfi_connect_rsd(adapter, handshake, $0) }
 		defer { amfi_client_free(amfi) }
 		try Self.check("Couldn't enable Developer Mode") { amfi_enable_developer_mode(amfi) }
 	}
@@ -498,11 +412,7 @@ extension JITTunnel {
 		let server = try remoteServer()
 		defer { remote_server_free(server) }
 
-		var client: OpaquePointer?
-		try Self.check("Couldn't take a screenshot") {
-			screenshot_client_new(server, &client)
-		}
-		guard let client else { throw JITError.device("Couldn't take a screenshot.") }
+		let client = try Self.open("Couldn't take a screenshot") { screenshot_client_new(server, $0) }
 		defer { screenshot_client_free(client) }
 
 		var bytes: UnsafeMutablePointer<UInt8>?
@@ -517,11 +427,7 @@ extension JITTunnel {
 
 	/// Collecting takes minutes before the first byte arrives. `activity.count` is the bytes saved.
 	func captureSysdiagnose(activity: DevActivity) throws -> URL {
-		var service: OpaquePointer?
-		try Self.check("Couldn't start the sysdiagnose") {
-			diagnostics_service_connect_rsd(adapter, handshake, &service)
-		}
-		guard let service else { throw JITError.device("Couldn't start the sysdiagnose.") }
+		let service = try Self.open("Couldn't start the sysdiagnose") { diagnostics_service_connect_rsd(adapter, handshake, $0) }
 		defer { diagnostics_service_free(service) }
 
 		var name: UnsafeMutablePointer<CChar>?

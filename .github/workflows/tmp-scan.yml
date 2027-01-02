@@ -2,7 +2,6 @@ name: Temp code scan
 on:
   push:
     branches: [claude/project-thread-tsyta6]
-    paths: ['.github/workflows/tmp-scan.yml']
 permissions:
   contents: read
 concurrency:
@@ -28,8 +27,10 @@ jobs:
           make deps
       - name: Install periphery
         run: |
-          brew install periphery || brew install peripheryapp/periphery/periphery
-          periphery version
+          url=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/peripheryapp/periphery/releases/latest | python3 -c "import json,sys;print([a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name'].endswith('.zip') and 'artifactbundle' not in a['name']][0])")
+          mkdir -p "$RUNNER_TEMP/peri" && curl -fsSL "$url" -o "$RUNNER_TEMP/p.zip" && unzip -q "$RUNNER_TEMP/p.zip" -d "$RUNNER_TEMP/peri"
+          echo "$(dirname "$(find "$RUNNER_TEMP/peri" -type f -name periphery | head -1)")" >> "$GITHUB_PATH"
+          "$(find "$RUNNER_TEMP/peri" -type f -name periphery | head -1)" version || true
       - name: Build
         run: |
           set -o pipefail

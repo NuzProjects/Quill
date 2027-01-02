@@ -1,6 +1,5 @@
 import Foundation
 import Security
-import CryptoKit
 import UIKit
 
 /// Keeps certificates the same on every device through iCloud Keychain.
@@ -11,7 +10,7 @@ import UIKit
 @MainActor
 enum CertificateSync {
 	nonisolated static let enabledKey = "Quill.iCloudCertificateSync"
-	private nonisolated static let _service = "Quill.CertificateSync"
+	private nonisolated static let _keychain = SyncedKeychain<_Payload>(service: "Quill.CertificateSync", label: "Quill certificate")
 	private static let _lastSyncKey = "Quill.iCloudCertificateSync.lastSync"
 	private nonisolated static let _removedKey = "Quill.iCloudCertificateSync.removed"
 	private static var _isSyncing = false
@@ -24,7 +23,7 @@ enum CertificateSync {
 	nonisolated static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
 	static var lastSync: Date? { UserDefaults.standard.object(forKey: _lastSyncKey) as? Date }
 
-	private struct _Payload: Codable {
+	private struct _Payload: Codable, Sendable {
 		var p12: Data
 		var provision: Data
 		var password: String?
@@ -50,24 +49,20 @@ enum CertificateSync {
 				let p12 = try? Data(contentsOf: p12URL),
 				let provision = try? Data(contentsOf: provisionURL)
 			else { continue }
-			let hash = _hash(p12)
+			let hash = SyncedKeychainRules.account(for: p12)
 			localHashes.insert(hash)
 			// It's on this device, so if it was removed from iCloud before, it was imported again since.
 			removed.remove(hash)
 			let payload = _Payload(p12: p12, provision: provision, password: cert.password, nickname: cert.nickname, date: cert.date)
-			switch _save(payload, account: hash) {
-			case errSecSuccess: uploaded += 1
-			case errSecDuplicateItem: break
-			case errSecMissingEntitlement, errSecNotAvailable, errSecInteractionNotAllowed:
-				return .unavailable(.localized("iCloud Keychain isn't available to Quill on this device. Make sure iCloud Keychain is on in Settings → your name → iCloud → Passwords and Keychain."))
-			default: break
-			}
+			let status = _keychain.add(payload, name: payload.nickname, account: hash)
+			if status == errSecSuccess { uploaded += 1 }
+			if let reason = SyncedKeychainRules.unavailableReason(status) { return .unavailable(reason) }
 		}
 
 		UserDefaults.standard.set(Array(removed), forKey: _removedKey)
 
 		var added = 0
-		for (account, payload) in _remoteItems() where !localHashes.contains(account) && !removed.contains(account) {
+		for (account, payload) in _keychain.items() where !localHashes.contains(account) && !removed.contains(account) {
 			// A certificate arriving from another device mustn't change which one signs.
 			let selected = Storage.shared.selectedCertificate
 			if await _add(payload) {
@@ -87,8 +82,8 @@ enum CertificateSync {
 			let url = Storage.shared.getFile(.certificate, from: cert),
 			let p12 = try? Data(contentsOf: url)
 		else { return }
-		let hash = _hash(p12)
-		SecItemDelete(_query(account: hash) as CFDictionary)
+		let hash = SyncedKeychainRules.account(for: p12)
+		_keychain.remove(hash)
 		var removed = UserDefaults.standard.stringArray(forKey: _removedKey) ?? []
 		if !removed.contains(hash) { removed.append(hash) }
 		UserDefaults.standard.set(removed, forKey: _removedKey)
@@ -96,57 +91,8 @@ enum CertificateSync {
 
 	/// Removes every synced certificate from iCloud Keychain. Certificates on this device stay.
 	static func removeAllFromiCloud() {
-		let query: [String: Any] = [
-			kSecClass as String: kSecClassGenericPassword,
-			kSecAttrService as String: _service,
-			kSecAttrSynchronizable as String: kCFBooleanTrue as Any,
-			kSecUseDataProtectionKeychain as String: true
-		]
-		SecItemDelete(query as CFDictionary)
+		_keychain.removeAll()
 		UserDefaults.standard.removeObject(forKey: _lastSyncKey)
-	}
-
-	// MARK: Keychain
-
-	private nonisolated static func _query(account: String) -> [String: Any] {
-		[
-			kSecClass as String: kSecClassGenericPassword,
-			kSecAttrService as String: _service,
-			kSecAttrAccount as String: account,
-			kSecAttrSynchronizable as String: kCFBooleanTrue as Any,
-			kSecUseDataProtectionKeychain as String: true
-		]
-	}
-
-	private static func _save(_ payload: _Payload, account: String) -> OSStatus {
-		guard let data = try? JSONEncoder().encode(payload) else { return errSecParam }
-		var add = _query(account: account)
-		add[kSecValueData as String] = data
-		add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-		add[kSecAttrLabel as String] = "Quill certificate" + (payload.nickname.map { " (\($0))" } ?? "")
-		return SecItemAdd(add as CFDictionary, nil)
-	}
-
-	private static func _remoteItems() -> [(String, _Payload)] {
-		let query: [String: Any] = [
-			kSecClass as String: kSecClassGenericPassword,
-			kSecAttrService as String: _service,
-			kSecAttrSynchronizable as String: kCFBooleanTrue as Any,
-			kSecUseDataProtectionKeychain as String: true,
-			kSecMatchLimit as String: kSecMatchLimitAll,
-			kSecReturnAttributes as String: true,
-			kSecReturnData as String: true
-		]
-		var result: CFTypeRef?
-		guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let items = result as? [[String: Any]] else { return [] }
-		return items.compactMap { item in
-			guard
-				let account = item[kSecAttrAccount as String] as? String,
-				let data = item[kSecValueData as String] as? Data,
-				let payload = try? JSONDecoder().decode(_Payload.self, from: data)
-			else { return nil }
-			return (account, payload)
-		}
 	}
 
 	// MARK: Certificates
@@ -178,9 +124,5 @@ enum CertificateSync {
 		} catch {
 			return false
 		}
-	}
-
-	private nonisolated static func _hash(_ data: Data) -> String {
-		SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
 	}
 }

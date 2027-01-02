@@ -31,7 +31,7 @@ final class AppBackupModel: ObservableObject {
 		do {
 			try await _prepare()
 			#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
-			apps = try await Self.background { try JITTunnel().appDataApps() }
+			apps = try await Thread.run { try JITTunnel().appDataApps() }
 			#endif
 		} catch {
 			DevLog.shared.error(error, while: "Listing apps", category: "App Data")
@@ -89,7 +89,7 @@ final class AppBackupModel: ObservableObject {
 			}
 			do {
 				if needsDevice { try await _prepare() }
-				message = try await Self.background {
+				message = try await Thread.run {
 					try work { text in
 						Task { @MainActor [weak self] in
 							guard self?.isBusy == true else { return }
@@ -114,14 +114,5 @@ final class AppBackupModel: ObservableObject {
 			throw JITError.device(.localized("Add a pairing file first, in Settings → Installation Method. Quill uses it to talk to your device."))
 		}
 		try await VPNConnector.ensureConnected()
-	}
-
-	/// The idevice and zip calls block, so they get their own thread instead of one from Swift's pool.
-	private nonisolated static func background<T>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
-		try await withCheckedThrowingContinuation { continuation in
-			Thread.detachNewThread {
-				continuation.resume(with: Result { try work() })
-			}
-		}
 	}
 }

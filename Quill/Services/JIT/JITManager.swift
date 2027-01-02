@@ -31,7 +31,7 @@ final class JITManager: ObservableObject {
 		#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)
 		throw JITError.unsupported
 		#else
-		return try await Self.background { try JITTunnel().debuggableApps() }
+		return try await Thread.run { try JITTunnel().debuggableApps() }
 		#endif
 	}
 
@@ -79,12 +79,12 @@ final class JITManager: ObservableObject {
 		#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)
 		throw JITError.unsupported
 		#else
-		if try await !Self.background({ try JITTunnel().isDiskImageMounted() }) {
+		if try await !Thread.run({ try JITTunnel().isDiskImageMounted() }) {
 			phase = .downloading
 			try await JITDiskImage.downloadIfNeeded()
 			phase = .mounting
 			do {
-				try await Self.background {
+				try await Thread.run {
 					try JITTunnel().mountDiskImage()
 				}
 			} catch {
@@ -103,7 +103,7 @@ final class JITManager: ObservableObject {
 
 		phase = .opening
 		let usesScript = JITTXM.isPresent
-		try await Self.background {
+		try await Thread.run {
 			// A new tunnel: the debug services only show up once the image is mounted.
 			let session = try JITSession()
 			let pid = try session.launchSuspended(app.bundleID)
@@ -114,15 +114,5 @@ final class JITManager: ObservableObject {
 			try session.attach(pid: pid, usesScript: usesScript)
 		}
 		#endif
-	}
-
-	/// The idevice calls block, some for as long as the app runs, so they get their own thread
-	/// instead of one from Swift's pool.
-	private nonisolated static func background<T>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
-		try await withCheckedThrowingContinuation { continuation in
-			Thread.detachNewThread {
-				continuation.resume(with: Result { try work() })
-			}
-		}
 	}
 }

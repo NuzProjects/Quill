@@ -68,7 +68,7 @@ final class MyPhoneModel: ObservableObject {
 		do {
 			try await _prepare()
 			#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
-			let inventory = try await Self.background { try JITTunnel().inventory() }
+			let inventory = try await Thread.run { try JITTunnel().inventory() }
 			apps = inventory.apps
 				.filter { DeviceAppRules.isSideloaded($0, profiles: inventory.profiles) }
 				.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -127,7 +127,7 @@ final class MyPhoneModel: ObservableObject {
 		guard app.bundleID != Bundle.main.bundleIdentifier else { return }
 		await _work {
 			#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
-			try await Self.background { try JITTunnel().uninstall(app.bundleID) }
+			try await Thread.run { try JITTunnel().uninstall(app.bundleID) }
 			#endif
 		}
 	}
@@ -136,7 +136,7 @@ final class MyPhoneModel: ObservableObject {
 		let uuids = unused.map(\.uuid)
 		await _work {
 			#if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
-			try await Self.background { try JITTunnel().removeProfiles(uuids) }
+			try await Thread.run { try JITTunnel().removeProfiles(uuids) }
 			#endif
 		}
 	}
@@ -168,20 +168,11 @@ final class MyPhoneModel: ObservableObject {
 		let missing = apps.map(\.bundleID).filter { icons[$0] == nil }
 		guard !missing.isEmpty else { return }
 		// Icons are extra, so a failure here isn't shown.
-		if let found = try? await Self.background({ try JITTunnel().icons(for: missing) }) {
+		if let found = try? await Thread.run({ try JITTunnel().icons(for: missing) }) {
 			icons.merge(found) { _, new in new }
 		}
 	}
 	#endif
-
-	/// The idevice calls block, so they get their own thread instead of one from Swift's pool.
-	private nonisolated static func background<T>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
-		try await withCheckedThrowingContinuation { continuation in
-			Thread.detachNewThread {
-				continuation.resume(with: Result { try work() })
-			}
-		}
-	}
 }
 
 #if !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
@@ -191,37 +182,12 @@ extension JITTunnel {
 	}
 
 	private func installedApps() throws -> [DeviceAppRules.App] {
-		var client: OpaquePointer?
-		try Self.check("Couldn't list your apps") {
-			installation_proxy_connect_rsd(adapter, handshake, &client)
-		}
-		defer { if let client { installation_proxy_client_free(client) } }
-
-		var result: UnsafeMutableRawPointer?
-		var count = 0
-		try Self.check("Couldn't list your apps") {
-			installation_proxy_get_apps(client, nil, nil, 0, &result, &count)
-		}
-		guard let result else { return [] }
-
-		let plists = result.bindMemory(to: UnsafeMutableRawPointer?.self, capacity: count)
-		defer {
-			for index in 0..<count { if let plist = plists[index] { plist_free(plist) } }
-			idevice_data_free(result.assumingMemoryBound(to: UInt8.self), UInt(count * MemoryLayout<UnsafeMutableRawPointer?>.stride))
-		}
-
-		return (0..<count).compactMap { index -> DeviceAppRules.App? in
-			guard let plist = plists[index], let info = Self.dictionary(from: plist) else { return nil }
-			return DeviceAppRules.app(from: info)
-		}
+		try listApps(type: nil).compactMap { DeviceAppRules.app(from: $0) }
 	}
 
 	private func provisioningProfiles() throws -> [DeviceAppRules.Profile] {
-		var client: OpaquePointer?
-		try Self.check("Couldn't read your provisioning profiles") {
-			misagent_connect_rsd(adapter, handshake, &client)
-		}
-		defer { if let client { misagent_client_free(client) } }
+		let client = try Self.open("Couldn't read your provisioning profiles") { misagent_connect_rsd(adapter, handshake, $0) }
+		defer { misagent_client_free(client) }
 
 		var profiles: UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>?
 		var lengths: UnsafeMutablePointer<Int>?
@@ -239,11 +205,8 @@ extension JITTunnel {
 	}
 
 	func uninstall(_ bundleID: String) throws {
-		var client: OpaquePointer?
-		try Self.check("Couldn't delete the app") {
-			installation_proxy_connect_rsd(adapter, handshake, &client)
-		}
-		defer { if let client { installation_proxy_client_free(client) } }
+		let client = try Self.open("Couldn't delete the app") { installation_proxy_connect_rsd(adapter, handshake, $0) }
+		defer { installation_proxy_client_free(client) }
 		try Self.check("Couldn't delete the app") {
 			installation_proxy_uninstall(client, bundleID, nil)
 		}
@@ -251,11 +214,8 @@ extension JITTunnel {
 
 	/// Tries every profile, then reports the first one that wouldn't go.
 	func removeProfiles(_ uuids: [String]) throws {
-		var client: OpaquePointer?
-		try Self.check("Couldn't remove the profiles") {
-			misagent_connect_rsd(adapter, handshake, &client)
-		}
-		defer { if let client { misagent_client_free(client) } }
+		let client = try Self.open("Couldn't remove the profiles") { misagent_connect_rsd(adapter, handshake, $0) }
+		defer { misagent_client_free(client) }
 
 		var failure: Error?
 		for uuid in uuids {
@@ -269,11 +229,8 @@ extension JITTunnel {
 	}
 
 	func icons(for bundleIDs: [String]) throws -> [String: Data] {
-		var client: OpaquePointer?
-		try Self.check("Couldn't read app icons") {
-			springboard_services_connect_rsd(adapter, handshake, &client)
-		}
-		defer { if let client { springboard_services_free(client) } }
+		let client = try Self.open("Couldn't read app icons") { springboard_services_connect_rsd(adapter, handshake, $0) }
+		defer { springboard_services_free(client) }
 
 		var icons: [String: Data] = [:]
 		for bundleID in bundleIDs {

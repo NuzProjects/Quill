@@ -9,7 +9,8 @@ final class WidgetDataWriter {
 
 	private var cancellables: Set<AnyCancellable> = []
 	private var lastWritten: WidgetSnapshot?
-	private var iconCache: [String: Data] = [:]
+	/// Holds nil for an app without an icon, so it isn't looked for again on every refresh.
+	private var iconCache: [String: Data?] = [:]
 
 	func start() {
 		guard cancellables.isEmpty else { return }
@@ -28,7 +29,7 @@ final class WidgetDataWriter {
 		}
 		Task {
 			let icons = await Task.detached(priority: .utility) {
-				recent.reduce(into: [String: Data]()) { $0[$1.0] = Self._iconData(at: $1.1) }
+				recent.reduce(into: [String: Data?]()) { $0.updateValue(AppIconThumbnail.png(of: $1.1), forKey: $1.0) }
 			}.value
 			iconCache.merge(icons) { current, _ in current }
 			refresh()
@@ -81,19 +82,8 @@ final class WidgetDataWriter {
 		guard let uuid = app.uuid else { return nil }
 		if let cached = iconCache[uuid] { return cached }
 		guard let directory = Storage.shared.getAppDirectory(for: app) else { return nil }
-		let data = Self._iconData(at: directory)
-		iconCache[uuid] = data
+		let data = AppIconThumbnail.png(of: directory)
+		iconCache.updateValue(data, forKey: uuid)
 		return data
-	}
-
-	private nonisolated static func _iconData(at directory: URL) -> Data? {
-		guard let image = iconTest(directory) else { return nil }
-		let size = CGSize(width: 120, height: 120)
-		let format = UIGraphicsImageRendererFormat()
-		format.scale = 1
-		let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-			image.draw(in: CGRect(origin: .zero, size: size))
-		}
-		return resized.pngData()
 	}
 }

@@ -9,46 +9,20 @@ import IDeviceSwift
 extension JITTunnel {
 	/// Installed apps whose files iOS will hand over.
 	func appDataApps() throws -> [AppDataApp] {
-		var client: OpaquePointer?
-		try Self.check("Couldn't list your apps") {
-			installation_proxy_connect_rsd(adapter, handshake, &client)
-		}
-		defer { if let client { installation_proxy_client_free(client) } }
-
-		var result: UnsafeMutableRawPointer?
-		var count = 0
-		try Self.check("Couldn't list your apps") {
-			installation_proxy_get_apps(client, "User", nil, 0, &result, &count)
-		}
-		guard let result else { return [] }
-
-		let plists = result.bindMemory(to: UnsafeMutableRawPointer?.self, capacity: count)
-		defer {
-			for index in 0..<count { if let plist = plists[index] { plist_free(plist) } }
-			idevice_data_free(result.assumingMemoryBound(to: UInt8.self), UInt(count * MemoryLayout<UnsafeMutableRawPointer?>.stride))
-		}
-
-		return (0..<count).compactMap { index -> AppDataApp? in
+		try listApps(type: "User").compactMap { info -> AppDataApp? in
 			guard
-				let plist = plists[index],
-				let info = Self.dictionary(from: plist),
 				let bundleID = info["CFBundleIdentifier"] as? String,
 				bundleID != Bundle.main.bundleIdentifier,
 				let access = AppDataRules.access(for: info)
 			else { return nil }
-			let name = info["CFBundleDisplayName"] as? String ?? info["CFBundleName"] as? String ?? bundleID
-			return AppDataApp(bundleID: bundleID, name: name, version: info["CFBundleShortVersionString"] as? String, access: access)
+			return AppDataApp(bundleID: bundleID, name: Self.appName(from: info) ?? bundleID, version: info["CFBundleShortVersionString"] as? String, access: access)
 		}
 		.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 	}
 
 	/// A file connection into one app's container. The tunnel has to outlive it.
 	func appFiles(of bundleID: String, access: AppDataRules.Access) throws -> AppFiles {
-		var client: OpaquePointer?
-		try Self.check("Couldn't open the app's files") {
-			house_arrest_client_connect_rsd(adapter, handshake, &client)
-		}
-		guard let client else { throw JITError.device("Couldn't open the app's files") }
+		let client = try Self.open("Couldn't open the app's files") { house_arrest_client_connect_rsd(adapter, handshake, $0) }
 
 		// Vending takes ownership of the client, whether it works or not.
 		var files: OpaquePointer?
@@ -107,11 +81,7 @@ final class AppFiles {
 
 	/// Copies a file off the app, a piece at a time so large saves don't fill memory.
 	func download(_ path: String, to url: URL, onRead: (Int) -> Void = { _ in }) throws {
-		var file: OpaquePointer?
-		try JITTunnel.check("Couldn't open \(path)") {
-			afc_file_open(client, "/" + path, AfcRdOnly, &file)
-		}
-		guard let file else { throw JITError.device("Couldn't open \(path)") }
+		let file = try JITTunnel.open("Couldn't open \(path)") { afc_file_open(client, "/" + path, AfcRdOnly, $0) }
 		defer { if let error = afc_file_close(file) { idevice_error_free(error) } }
 
 		guard FileManager.default.createFile(atPath: url.path, contents: nil) else {
@@ -139,11 +109,7 @@ final class AppFiles {
 		let input = try FileHandle(forReadingFrom: url)
 		defer { try? input.close() }
 
-		var file: OpaquePointer?
-		try JITTunnel.check("Couldn't write \(path)") {
-			afc_file_open(client, "/" + path, AfcWrOnly, &file)
-		}
-		guard let file else { throw JITError.device("Couldn't write \(path)") }
+		let file = try JITTunnel.open("Couldn't write \(path)") { afc_file_open(client, "/" + path, AfcWrOnly, $0) }
 
 		do {
 			while let data = try input.read(upToCount: Self.chunk), !data.isEmpty {
