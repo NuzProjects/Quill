@@ -5,38 +5,39 @@ import NimbleViews
 struct LibraryView: View {
 	@ObservedObject private var bulkSigner = BulkSigner.shared
 
-	@State private var _selectedInfoAppPresenting: AnyApp?
-	@State private var _selectedSigningAppPresenting: AnyApp?
-	@State private var _selectedInstallAppPresenting: AnyApp?
-	@State private var _selectedLiveContainerAppPresenting: AnyApp?
+	@State var _selectedInfoAppPresenting: AnyApp?
+	@State var _selectedSigningAppPresenting: AnyApp?
+	@State var _selectedInstallAppPresenting: AnyApp?
+	@State var _selectedLiveContainerAppPresenting: AnyApp?
 	@State private var _isImportingPresenting = false
 	@State private var _isGitHubPresenting = false
 	@State private var _isDownloadingPresenting = false
 	@State private var _alertDownloadString: String = ""
 
-	@State private var _selectedAppUUIDs: Set<String> = []
+	@State var _selectedAppUUIDs: Set<String> = []
 	@State private var _editMode: EditMode = .inactive
 
-	@State private var _searchText = ""
-	@State private var _selectedScope: Scope = .all
+	@State var _searchText = ""
+	@State var _selectedScope: Scope = .all
 
 	/// What the switch says.
-	@State private var _section: LibrarySection = .library
+	@State var _section: LibrarySection = .library
 	/// What's on screen, which follows once the old content has faded out.
-	@State private var _shown: LibrarySection = .library
-	@State private var _switchedAt = Date.distantPast
-	@StateObject private var _phone = MyPhoneModel()
+	@State var _shown: LibrarySection = .library
+	@State var _switchedAt = Date.distantPast
+	@StateObject var _phone = MyPhoneModel()
 
-	@Namespace private var _namespace
+	@Namespace var _namespace
 
 	@AppStorage("Quill.librarySort") private var _sort: Sort = .dateSigned
 	@AppStorage("Quill.libraryLayout") private var _layout: Layout = .list
 
+	private func _matchesSearch(_ app: some AppInfoPresentable) -> Bool {
+		_searchText.isEmpty || app.name?.localizedCaseInsensitiveContains(_searchText) == true
+	}
+
 	private func filteredAndSortedApps<T>(from apps: FetchedResults<T>) -> [T] where T: NSManagedObject & AppInfoPresentable {
-		let filtered = apps.filter {
-			_searchText.isEmpty ||
-				($0.name?.localizedCaseInsensitiveContains(_searchText) ?? false)
-		}
+		let filtered = apps.filter(_matchesSearch)
 		switch _sort {
 		case .dateSigned:
 			return filtered
@@ -92,11 +93,11 @@ struct LibraryView: View {
 		(app as? Signed)?.certificate?.expiration
 	}
 
-	private var _filteredSignedApps: [Signed] {
+	var _filteredSignedApps: [Signed] {
 		filteredAndSortedApps(from: _signedApps)
 	}
 
-	private var _filteredImportedApps: [Imported] {
+	var _filteredImportedApps: [Imported] {
 		filteredAndSortedApps(from: _importedApps)
 	}
 
@@ -104,7 +105,7 @@ struct LibraryView: View {
 		entity: Signed.entity(),
 		sortDescriptors: [NSSortDescriptor(keyPath: \Signed.date, ascending: false)],
 		animation: .snappy
-	) private var _signedApps: FetchedResults<Signed>
+	) var _signedApps: FetchedResults<Signed>
 
 	@FetchRequest(
 		entity: Imported.entity(),
@@ -159,41 +160,15 @@ struct LibraryView: View {
 					}
 				} else if
 					_shown == .library,
-					_filteredSignedApps.isEmpty,
-					_filteredImportedApps.isEmpty
+					!_signedApps.contains(where: _matchesSearch),
+					!_importedApps.contains(where: _matchesSearch)
 				{
-					QuillEmptyState(
-							title: .localized("No Apps"),
-							systemImage: "questionmark.app.fill",
-							message: .localized("Get started by importing your first IPA file.")
-						) {
-							VStack(spacing: 10) {
-								Button {
-									_isImportingPresenting = true
-								} label: {
-									Label(.localized("Import from Files"), systemImage: "folder")
-										.frame(maxWidth: .infinity)
-								}
-								.buttonStyle(.borderedProminent)
-								Button {
-									_isGitHubPresenting = true
-								} label: {
-									Label { Text("Import from GitHub") } icon: { Image("GitHubMark").renderingMode(.template) }
-										.frame(maxWidth: .infinity)
-								}
-								.buttonStyle(.bordered)
-								Button {
-									_isDownloadingPresenting = true
-								} label: {
-									Label(.localized("Import from URL"), systemImage: "globe")
-										.frame(maxWidth: .infinity)
-								}
-								.buttonStyle(.bordered)
-							}
-							.controlSize(.large)
-							.frame(maxWidth: 300)
-						}
-						.modifier(_fade)
+					LibraryEmptyState(
+						isImporting: $_isImportingPresenting,
+						isGitHubPresenting: $_isGitHubPresenting,
+						isDownloading: $_isDownloadingPresenting
+					)
+					.modifier(_fade)
 				}
 			}
 			.toolbar {
@@ -355,14 +330,6 @@ struct LibraryView: View {
 }
 
 extension LibraryView {
-	private func _showsSigned(_ apps: [Signed]) -> Bool {
-		!apps.isEmpty && (_selectedScope == .all || _selectedScope == .signed)
-	}
-
-	private var _showsCertificateWarnings: Bool {
-		_searchText.isEmpty && !_signedApps.isEmpty && _selectedScope != .imported
-	}
-
 	/// Opens the install sheet for the next app a certificate re-sign produced.
 	private func _installNextResigned() {
 		Task { @MainActor in
@@ -370,27 +337,6 @@ extension LibraryView {
 			guard _selectedInstallAppPresenting == nil, let next = CertificateResigner.shared.nextInstall() else { return }
 			_selectedInstallAppPresenting = AnyApp(base: next)
 		}
-	}
-
-	private func _showsImported(_ apps: [Imported]) -> Bool {
-		!apps.isEmpty && (_selectedScope == .all || _selectedScope == .imported)
-	}
-
-	private func _cell(_ app: AppInfoPresentable, grid: Bool) -> some View {
-		LibraryCellView(
-			app: app,
-			isGrid: grid,
-			selectedInfoAppPresenting: $_selectedInfoAppPresenting,
-			selectedSigningAppPresenting: $_selectedSigningAppPresenting,
-			selectedInstallAppPresenting: $_selectedInstallAppPresenting,
-			selectedLiveContainerAppPresenting: $_selectedLiveContainerAppPresenting,
-			selectedAppUUIDs: $_selectedAppUUIDs
-		)
-		.compatMatchedTransitionSource(id: app.uuid ?? "", ns: _namespace)
-	}
-
-	private var _fade: FadeSwitch {
-		FadeSwitch(isLeaving: _shown != _section, arrivedAt: _switchedAt)
 	}
 
 	/// Lets the old screen fade out, then brings in the one that was picked. In grid view the
@@ -401,125 +347,6 @@ extension LibraryView {
 		guard !Task.isCancelled else { return }
 		_switchedAt = Date()
 		_shown = _section
-	}
-
-	@ViewBuilder
-	private func _listContent() -> some View {
-		// Filtered and sorted once here: rows read the count, so doing it per row made big libraries crawl.
-		let signed = _filteredSignedApps
-		let imported = _filteredImportedApps
-		NBListAdaptable {
-			// Everything is one section, so the switch can be its header and stay pinned.
-			if JITAvailability.isSupported {
-				Section {
-					_rows(signed: signed, imported: imported)
-				} header: {
-					LibrarySectionHeader(selection: $_section)
-				}
-			} else {
-				_rows(signed: signed, imported: imported)
-			}
-		}
-		.environment(\.nbFlatSections, true)
-		.modifier(MyPhoneDialogs(model: _phone, isShowing: _shown == .phone))
-	}
-
-	@ViewBuilder
-	private func _rows(signed: [Signed], imported: [Imported]) -> some View {
-		if _shown == .phone {
-			MyPhoneSections(model: _phone, search: _searchText)
-				.modifier(_fade)
-		} else {
-			if _showsCertificateWarnings {
-				CertificateWarnings { problem in
-					CertificateWarningCard(problem: problem)
-						// Its sheet has sections of its own.
-						.environment(\.nbFlatSections, false)
-						.listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-						.listRowBackground(Color.clear)
-						.listRowSeparator(.hidden)
-				}
-				.modifier(_fade)
-				ExpiringAppsWarning(apps: Array(_signedApps)) { problem in
-					ExpiringAppsCard(problem: problem)
-						.listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-						.listRowBackground(Color.clear)
-						.listRowSeparator(.hidden)
-				}
-				.modifier(_fade)
-			}
-			if _showsSigned(signed) {
-				NBSection(.localized("Signed"), secondary: signed.count.description) {
-					ForEach(Array(signed.enumerated()), id: \.element.uuid) { index, app in
-						_cell(app, grid: false)
-							.nbRowSeparators(index: index, count: signed.count)
-					}
-				}
-				.modifier(_fade)
-			}
-			if _showsImported(imported) {
-				NBSection(.localized("Imported"), secondary: imported.count.description) {
-					ForEach(Array(imported.enumerated()), id: \.element.uuid) { index, app in
-						_cell(app, grid: false)
-							.nbRowSeparators(index: index, count: imported.count)
-					}
-				}
-				.modifier(_fade)
-			}
-		}
-	}
-
-	@ViewBuilder
-	private func _gridContent() -> some View {
-		let columns = [GridItem(.adaptive(minimum: 92, maximum: 120), spacing: 12, alignment: .top)]
-		let signed = _filteredSignedApps
-		let imported = _filteredImportedApps
-		ScrollView {
-			LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-				Section {
-					VStack(alignment: .leading, spacing: 24) {
-						if _showsCertificateWarnings {
-							CertificateWarnings { CertificateWarningCard(problem: $0) }
-							ExpiringAppsWarning(apps: Array(_signedApps)) { ExpiringAppsCard(problem: $0) }
-						}
-						if _showsSigned(signed) {
-							_gridHeader(.localized("Signed"), count: signed.count)
-							LazyVGrid(columns: columns, spacing: 20) {
-								ForEach(signed, id: \.uuid) { _cell($0, grid: true) }
-							}
-						}
-						if _showsImported(imported) {
-							_gridHeader(.localized("Imported"), count: imported.count)
-							LazyVGrid(columns: columns, spacing: 20) {
-								ForEach(imported, id: \.uuid) { _cell($0, grid: true) }
-							}
-						}
-					}
-					.modifier(_fade)
-					.padding(.horizontal)
-				} header: {
-					if JITAvailability.isSupported {
-						LibrarySectionHeader(selection: $_section)
-					}
-				}
-			}
-			.padding(.bottom, 24)
-		}
-	}
-
-	private func _gridHeader(_ title: String, count: Int) -> some View {
-		HStack {
-			Text(title)
-				.font(.title2.bold())
-			Spacer()
-			Text(count.description)
-				.font(.subheadline.weight(.semibold))
-				.foregroundStyle(.secondary)
-				.contentTransition(.numericText())
-		}
-		.padding(.top, 8)
-		.accessibilityElement(children: .combine)
-		.accessibilityAddTraits(.isHeader)
 	}
 
 	@ViewBuilder
@@ -571,69 +398,5 @@ extension LibraryView {
 			sources: Array(_sources),
 			localApps: localApps
 		)
-	}
-}
-
-extension LibraryView {
-	enum Scope: CaseIterable {
-		case all
-		case signed
-		case imported
-
-		var displayName: String {
-			switch self {
-			case .all: return .localized("All")
-			case .signed: return .localized("Signed")
-			case .imported: return .localized("Imported")
-			}
-		}
-	}
-}
-
-extension LibraryView {
-	enum Layout: String, CaseIterable {
-		case list
-		case grid
-
-		var displayName: String {
-			switch self {
-			case .list: return .localized("List")
-			case .grid: return .localized("Grid")
-			}
-		}
-
-		var icon: String {
-			switch self {
-			case .list: return "list.bullet"
-			case .grid: return "square.grid.2x2"
-			}
-		}
-	}
-}
-
-extension LibraryView {
-	enum Sort: String, CaseIterable {
-		case dateSigned
-		case name
-		case size
-		case expiresSoonest
-
-		var displayName: String {
-			switch self {
-			case .dateSigned: return .localized("Date Signed")
-			case .name: return .localized("Name")
-			case .size: return .localized("Size")
-			case .expiresSoonest: return .localized("Expires Soonest")
-			}
-		}
-
-		var icon: String {
-			switch self {
-			case .dateSigned: return "calendar"
-			case .name: return "textformat"
-			case .size: return "internaldrive"
-			case .expiresSoonest: return "clock.badge.exclamationmark"
-			}
-		}
 	}
 }
