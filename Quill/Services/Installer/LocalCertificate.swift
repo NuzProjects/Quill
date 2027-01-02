@@ -5,6 +5,8 @@ import SwiftASN1
 import UIKit
 import X509
 
+// `X509.` is spelled out: Quill has its own `Certificate` type, for provisioning profiles.
+
 /// A certificate for the install server, made on this device, so installing doesn't depend on
 /// a hosted one. It only names 127.0.0.1, and the key that could issue more is never saved.
 enum LocalCertificate {
@@ -33,20 +35,20 @@ enum LocalCertificate {
 		let end = now.addingTimeInterval(820 * 86_400)
 		let start = now.addingTimeInterval(-86_400)
 
-		let rootKey = Certificate.PrivateKey(P256.Signing.PrivateKey())
+		let rootKey = X509.Certificate.PrivateKey(P256.Signing.PrivateKey())
 		let rootName = try DistinguishedName {
 			CommonName("Quill Local Install (\(UIDevice.current.model))")
 		}
-		let root = try Certificate(
+		let root = try X509.Certificate(
 			version: .v3,
-			serialNumber: Certificate.SerialNumber(),
+			serialNumber: X509.Certificate.SerialNumber(),
 			publicKey: rootKey.publicKey,
 			notValidBefore: start,
 			notValidAfter: end,
 			issuer: rootName,
 			subject: rootName,
 			signatureAlgorithm: .ecdsaWithSHA256,
-			extensions: try Certificate.Extensions {
+			extensions: try X509.Certificate.Extensions {
 				Critical(BasicConstraints.isCertificateAuthority(maxPathLength: 0))
 				Critical(KeyUsage(keyCertSign: true))
 			},
@@ -54,16 +56,16 @@ enum LocalCertificate {
 		)
 
 		let key = P256.Signing.PrivateKey()
-		let leaf = try Certificate(
+		let leaf = try X509.Certificate(
 			version: .v3,
-			serialNumber: Certificate.SerialNumber(),
-			publicKey: Certificate.PrivateKey(key).publicKey,
+			serialNumber: X509.Certificate.SerialNumber(),
+			publicKey: X509.Certificate.PrivateKey(key).publicKey,
 			notValidBefore: start,
 			notValidAfter: end,
 			issuer: rootName,
 			subject: try DistinguishedName { CommonName("127.0.0.1") },
 			signatureAlgorithm: .ecdsaWithSHA256,
-			extensions: try Certificate.Extensions {
+			extensions: try X509.Certificate.Extensions {
 				Critical(BasicConstraints.notCertificateAuthority)
 				KeyUsage(digitalSignature: true)
 				try ExtendedKeyUsage([.serverAuth])

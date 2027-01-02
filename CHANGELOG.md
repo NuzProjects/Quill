@@ -11,7 +11,6 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - **Sign several apps at once**: select them in the Library and tap the signature button
 - **Export Libraries** (Get Info) saves or shares the dylibs and frameworks inside an app
 - **Separate Keychain** signing option, so other apps signed with the same certificate can't read an app's saved logins
-- **Use Certificate's Identifier** on the signing screen, when the profile is made for one app ID
 - **Duplicate App** (press and hold an app) signs a second copy that installs next to the first
 - **Fix White Icon** signing option, for apps whose icon comes out blank
 - **Inject into Watch App** signing option, for libraries built for watchOS
