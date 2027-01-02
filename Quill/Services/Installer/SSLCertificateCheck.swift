@@ -20,7 +20,7 @@ enum SSLCertificateCheck {
 
 	private static func offerFullyLocal(for cert: String) {
 		let defaults = UserDefaults.standard
-		guard defaults.integer(forKey: "Feather.serverMethod") != 0, defaults.string(forKey: offeredKey) != cert else { return }
+		guard (defaults.object(forKey: "Feather.serverMethod") as? Int ?? 1) == 1, defaults.string(forKey: offeredKey) != cert else { return }
 		defaults.set(cert, forKey: offeredKey)
 		let alert = UIAlertController(
 			title: "Fully Local Works Again",

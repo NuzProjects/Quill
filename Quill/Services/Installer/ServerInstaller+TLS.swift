@@ -26,7 +26,7 @@ extension ServerInstaller {
 
 		app.http.server.configuration.hostname = sni()
 		app.http.server.configuration.tcpNoDelay = true
-		let loopbackOnly = getServerMethod() == 0 || getIPFix()
+		let loopbackOnly = getServerMethod() != 1 || getIPFix()
 		app.http.server.configuration.address = .hostname(loopbackOnly ? "127.0.0.1" : "0.0.0.0", port: port)
 		app.http.server.configuration.port = port
 		app.routes.defaultMaxBodySize = "128mb"
@@ -42,15 +42,18 @@ extension ServerInstaller {
 			return !self.getIPFix()
 				? (Self.getLocalAddress() ?? localhost)
 				: localhost
+		} else if getServerMethod() == 2 {
+			return localhost
 		} else {
 			return readCommonName() ?? localhost
 		}
 	}
 
 	func tls() throws -> TLSConfiguration? {
+		let isLocal = getServerMethod() == 2
 		guard
-			let crt = Self.getUrl("server", ext: "crt"),
-			let pem = Self.getUrl("server", ext: "pem")
+			let crt = isLocal ? (LocalCertificate.exists ? LocalCertificate.chainURL : nil) : Self.getUrl("server", ext: "crt"),
+			let pem = isLocal ? LocalCertificate.keyURL : Self.getUrl("server", ext: "pem")
 		else {
 			return nil
 		}

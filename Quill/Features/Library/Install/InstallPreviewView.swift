@@ -57,7 +57,7 @@ struct InstallPreviewView: View {
 			}
 			if _installationMethod == 0 {
 				if case .ready = newStatus {
-					if _serverMethod == 0 {
+					if _serverMethod != 1 {
 						let link = installer.iTunesLink
 						UIApplication.shared.open(URL(string: link)!) { opened in
 							DevLog.shared.log(opened ? .info : .error, "Fully Local install link \(opened ? "opened" : "failed to open"): \(link)", category: "Install")
@@ -271,6 +271,16 @@ struct InstallPreviewView: View {
 
 				if await !isSharing {
 					if await _installationMethod == 0 {
+						if await _serverMethod == 2, !LocalCertificate.isTrusted {
+							await MainActor.run {
+								UIAlertController.showAlertWithOk(
+									title: .localized("Certificate Not Trusted"),
+									message: .localized("Make and trust the certificate in Settings → Installation → Server, or choose another Server Type."),
+									action: { _close() }
+								)
+							}
+							return
+						}
 						if await _serverMethod == 0, !ServerInstaller.isCertificateTrusted() {
 							await MainActor.run {
 								UIAlertController.showAlertWithOk(
@@ -281,7 +291,7 @@ struct InstallPreviewView: View {
 							}
 							return
 						}
-						if await _serverMethod == 0 {
+						if await _serverMethod != 1 {
 							let host = await installer.sni()
 							let reachable = ServerInstaller.resolvesToThisDevice(host)
 							DevLog.shared.log(reachable ? .info : .warning, "Fully Local address \(host) \(reachable ? "resolves to this device" : "doesn't resolve to this device")", category: "Install")

@@ -17,6 +17,7 @@ Versions 1.3.5 and earlier were released under the Feather name.
 - **Inject into Watch App** signing option, for libraries built for watchOS
 - **Japanese and Lithuanian**, using Feather's translations. Newer Quill screens stay in English
 - The sidebar layout on iPhone Duo's inner display
+- **Own Certificate** server type (experimental): Quill makes the install server's certificate on this device, and you trust it once
 
 ### Changed
 - VoiceOver now says what icon buttons, install pills, app tiles, selections and download rings are and do
