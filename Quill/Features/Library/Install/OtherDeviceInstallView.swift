@@ -61,13 +61,13 @@ struct OtherDeviceInstallView: View {
 		.onAppear {
 			UIApplication.shared.isIdleTimerDisabled = true
 			#if !targetEnvironment(macCatalyst)
-			BackgroundAudioManager.shared.start()
+			BackgroundAudioManager.shared.start(for: .install(ObjectIdentifier(installer)))
 			#endif
 		}
 		.onDisappear {
 			UIApplication.shared.isIdleTimerDisabled = false
 			#if !targetEnvironment(macCatalyst)
-			BackgroundAudioManager.shared.stop()
+			BackgroundAudioManager.shared.stop(for: .install(ObjectIdentifier(installer)))
 			#endif
 		}
 	}

@@ -63,7 +63,7 @@ final class WidgetDataWriter {
 		}
 
 		var certificate: WidgetSnapshot.Certificate?
-		if let pair = Storage.shared.getCertificate(for: UserDefaults.standard.integer(forKey: "feather.selectedCert")) {
+		if let pair = Storage.shared.selectedCertificate {
 			certificate = .init(name: pair.nickname ?? "Certificate", expiration: pair.expiration, revoked: pair.revoked)
 		}
 

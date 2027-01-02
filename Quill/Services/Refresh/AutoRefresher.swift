@@ -285,8 +285,8 @@ final class AutoRefresher: ObservableObject {
 		let isQuill = app.identifier == Bundle.main.bundleIdentifier
 		let viewModel = InstallerStatusViewModel(isIdevice: true)
 		#if !targetEnvironment(macCatalyst)
-		BackgroundAudioManager.shared.start()
-		defer { BackgroundAudioManager.shared.stop() }
+		BackgroundAudioManager.shared.start(for: .refresh)
+		defer { BackgroundAudioManager.shared.stop(for: .refresh) }
 		#endif
 		let archive = ArchiveHandler(app: app, viewModel: viewModel)
 		try await archive.move()

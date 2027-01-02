@@ -62,17 +62,12 @@ final class SourceAppUpdater: ObservableObject {
 		let ipa = folder.appendingPathComponent("update.ipa")
 		try FileManager.default.moveItem(at: temporary, to: ipa)
 
-		let imported: Imported = try await withCheckedThrowingContinuation { continuation in
-			FR.handlePackageFile(
-				ipa,
-				sourceProvenance: update.sourceProvenance,
-				replacingImport: replacingImport,
-				progressID: progressID,
-				onImported: { continuation.resume(returning: $0) }
-			) { error in
-				if let error { continuation.resume(throwing: error) }
-			}
-		}
+		let imported = try await FR.importPackage(
+			ipa,
+			sourceProvenance: update.sourceProvenance,
+			replacingImport: replacingImport,
+			progressID: progressID
+		)
 		importSucceeded = true
 		UpdateManager.shared.markHandled(update.localUUID)
 		// An unsigned app only goes to the signing screen if the person asked for that in Settings.

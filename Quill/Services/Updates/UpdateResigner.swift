@@ -61,16 +61,10 @@ enum UpdateResigner {
 		if let name = CustomAppLook.name(for: imported.identifier) { options.appName = name }
 		let icon = CustomAppLook.icon(for: imported.identifier)
 
-		let signed: Signed = try await withCheckedThrowingContinuation { continuation in
-			FR.signPackageFile(imported, using: options, icon: icon, certificate: certificate, onSigned: { app in
-				continuation.resume(returning: app)
-			}) { error in
-				if let error { continuation.resume(throwing: error) }
-			}
-		}
+		let signed = try await FR.signPackage(imported, using: options, icon: icon, certificate: certificate)
 
 		if let oldUUID = plan.oldUUID, oldUUID != signed.uuid,
-		   let old = GitHubReleases.shared.allApps().first(where: { $0.uuid == oldUUID }) {
+		   let old = Storage.shared.app(withUUID: oldUUID) {
 			Storage.shared.deleteApp(for: old)
 		}
 		if lost > 0 {

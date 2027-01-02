@@ -96,7 +96,7 @@ struct InstallPreviewView: View {
 					progressTask = nil
 					_dismissSafari()
 					#if !targetEnvironment(macCatalyst)
-					BackgroundAudioManager.shared.stop()
+					BackgroundAudioManager.shared.stop(for: .install(ObjectIdentifier(installer)))
 					#endif
 					if inBackground {
 						let failed: Bool = { if case .broken = newStatus { return true }; return false }()
@@ -115,7 +115,7 @@ struct InstallPreviewView: View {
 
 		#if !targetEnvironment(macCatalyst)
 		.onAppear {
-			BackgroundAudioManager.shared.start()
+			BackgroundAudioManager.shared.start(for: .install(ObjectIdentifier(installer)))
 		}
 		#endif
 
@@ -126,7 +126,7 @@ struct InstallPreviewView: View {
 			_dismissSafari()
 
 			#if !targetEnvironment(macCatalyst)
-			BackgroundAudioManager.shared.stop()
+			BackgroundAudioManager.shared.stop(for: .install(ObjectIdentifier(installer)))
 			#endif
 		}
 	}

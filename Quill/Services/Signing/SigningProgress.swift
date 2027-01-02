@@ -70,15 +70,14 @@ final class SigningProgress: ObservableObject {
 
 	private func keepAwakeInBackground() {
 		#if !targetEnvironment(macCatalyst)
-		guard jobs.filter({ $0.stage.isActive }).count == 1 else { return }
-		BackgroundAudioManager.shared.start()
+		BackgroundAudioManager.shared.start(for: .signing)
 		#endif
 	}
 
 	private func letGoOfBackground() {
 		#if !targetEnvironment(macCatalyst)
-		guard !jobs.contains(where: { $0.stage.isActive }), DownloadManager.shared.downloads.isEmpty else { return }
-		BackgroundAudioManager.shared.stop()
+		guard !jobs.contains(where: { $0.stage.isActive }) else { return }
+		BackgroundAudioManager.shared.stop(for: .signing)
 		#endif
 	}
 

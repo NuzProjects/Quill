@@ -47,7 +47,7 @@ enum SpotlightIndexer {
 	/// Returns the Library app a Spotlight result points at.
 	static func app(for activity: NSUserActivity) -> AppInfoPresentable? {
 		guard let uuid = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return nil }
-		return GitHubReleases.shared.allApps().first { $0.uuid == uuid }
+		return Storage.shared.app(withUUID: uuid)
 	}
 
 	private static var _indexed: [String: String] {

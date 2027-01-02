@@ -265,7 +265,7 @@ struct QuillApp: App {
 				return
 			}
 			if url.host == "certificates" {
-				if let certificate = Storage.shared.getCertificate(for: UserDefaults.standard.integer(forKey: "feather.selectedCert")) {
+				if let certificate = Storage.shared.selectedCertificate {
 					NotificationRouter.shared.certificate = certificate
 				}
 				return
@@ -322,17 +322,16 @@ struct QuillApp: App {
 				// "Sign with Quill": an IPA shared from Safari, Files or another app
 				// opens the signing screen as soon as it's imported.
 				let signAfter = UserDefaults.standard.object(forKey: "Quill.signAfterOpening") as? Bool ?? true
-				FR.handlePackageFile(url, onImported: { imported in
-					Task { @MainActor in AutoClean.recordImport(imported.uuid, from: url) }
-					guard signAfter else { return }
-					NotificationRouter.shared.signApp = AnyApp(base: imported)
-				}) { error in
+				FR.handlePackageFile(url) { result in
 					if scoped { url.stopAccessingSecurityScopedResource() }
 					// iOS leaves its own copy behind in Documents/Inbox, which would pile up.
 					let inbox = URL.documentsDirectory.appendingPathComponent("Inbox").resolvingSymlinksInPath()
-					if error == nil, url.resolvingSymlinksInPath().deletingLastPathComponent().path == inbox.path {
+					guard case .success(let imported) = result else { return }
+					Task { @MainActor in AutoClean.recordImport(imported.uuid, from: url) }
+					if url.resolvingSymlinksInPath().deletingLastPathComponent().path == inbox.path {
 						try? FileManager.default.removeItem(at: url)
 					}
+					if signAfter { NotificationRouter.shared.signApp = AnyApp(base: imported) }
 				}
 
 				return

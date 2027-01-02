@@ -122,11 +122,7 @@ enum RemoteIPAInstaller {
 		let ipa = folder.appendingPathComponent(name)
 		try FileManager.default.moveItem(at: temporary, to: ipa)
 
-		let imported: Imported = try await withCheckedThrowingContinuation { continuation in
-			FR.handlePackageFile(ipa, progressID: progressID, onImported: { continuation.resume(returning: $0) }) { error in
-				if let error { continuation.resume(throwing: error) }
-			}
-		}
+		let imported = try await FR.importPackage(ipa, progressID: progressID)
 		importSucceeded = true
 		let appName = imported.name ?? url.lastPathComponent
 
@@ -141,11 +137,7 @@ enum RemoteIPAInstaller {
 		if let saved = CustomAppLook.name(for: imported.identifier) { options.appName = saved }
 		let icon = CustomAppLook.icon(for: imported.identifier)
 
-		let signed: Signed = try await withCheckedThrowingContinuation { continuation in
-			FR.signPackageFile(imported, using: options, icon: icon, certificate: certificate, onSigned: { continuation.resume(returning: $0) }) { error in
-				if let error { continuation.resume(throwing: error) }
-			}
-		}
+		let signed = try await FR.signPackage(imported, using: options, icon: icon, certificate: certificate)
 		if options.post_deleteAppAfterSigned { Storage.shared.deleteApp(for: imported) }
 		NotificationRouter.shared.openLibrary = true
 		NotificationCenter.default.post(name: .init("Quill.installApp"), object: signed)

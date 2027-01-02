@@ -2,34 +2,39 @@
 
 import AVFoundation
 
+/// Plays silence so iOS keeps Quill running in the background.
+///
+/// Several things can need it at once, so each says when it starts and stops needing it,
+/// and the sound ends with the last one. Call it on the main thread.
 class BackgroundAudioManager {
+	/// What needs Quill to keep running.
+	enum Use: Hashable {
+		case downloads
+		case signing
+		/// An install screen, told apart by its server since two can be open at once.
+		case install(ObjectIdentifier)
+		case refresh
+		case debugger
+		case pairing
+		case liveContainer
+		/// Simulated location and device conditions, which last until they're turned off.
+		case simulation
+	}
+
 	static let shared = BackgroundAudioManager()
 	private let _engine = AVAudioEngine()
 	private var _silence: AVAudioSourceNode?
-	private var _isStarted = false
-	private var _isHeld = false
+	private var _uses: Set<Use> = []
 
 	private init() {}
 
-	func start() {
-		_isStarted = true
+	func start(for use: Use) {
+		_uses.insert(use)
 		_play()
 	}
 
-	func stop() {
-		_isStarted = false
-		_pauseIfUnused()
-	}
-
-	/// Keeps it going through other work's `stop()`, for something that lasts until it's turned off.
-	func setHeld(_ isHeld: Bool) {
-		guard isHeld != _isHeld else { return }
-		_isHeld = isHeld
-		if isHeld { _play() } else { _pauseIfUnused() }
-	}
-
-	private func _pauseIfUnused() {
-		guard !_isStarted, !_isHeld else { return }
+	func stop(for use: Use) {
+		guard _uses.remove(use) != nil, _uses.isEmpty else { return }
 		_engine.stop()
 		try? AVAudioSession.sharedInstance().setActive(false)
 	}
@@ -55,7 +60,7 @@ class BackgroundAudioManager {
 			}
 			try _engine.start()
 		} catch {
-			print("failed to start engine:", error)
+			DevLog.shared.error(error, while: "Keeping Quill running in the background", category: "System")
 		}
 	}
 }

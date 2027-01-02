@@ -125,11 +125,7 @@ final class GitHubReleases: ObservableObject {
 		defer { try? FileManager.default.removeItem(at: folder) }
 		let ipa = folder.appendingPathComponent("download.ipa")
 		try FileManager.default.moveItem(at: temporary, to: ipa)
-		let imported: Imported = try await withCheckedThrowingContinuation { continuation in
-			FR.handlePackageFile(ipa, replacingImport: replacementImport, progressID: progressID, onImported: { app in continuation.resume(returning: app) }) { error in
-				if let error { continuation.resume(throwing: error) }
-			}
-		}
+		let imported = try await FR.importPackage(ipa, replacingImport: replacementImport, progressID: progressID)
 		guard let uuid = imported.uuid else { throw ReleaseError.invalidApp }
 		importSucceeded = true
 		tracking[uuid] = selection; save()

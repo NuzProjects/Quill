@@ -115,8 +115,7 @@ final class QuillUpdater: ObservableObject {
 
 	func install() {
 		guard !isBusy else { return }
-		let index = UserDefaults.standard.integer(forKey: "feather.selectedCert")
-		guard let certificate = Storage.shared.getCertificate(for: index) else {
+		guard let certificate = Storage.shared.selectedCertificate else {
 			needsCertificate = true
 			return
 		}
@@ -146,11 +145,7 @@ final class QuillUpdater: ObservableObject {
 				try FileManager.default.moveItem(at: temporary, to: ipa)
 
 				let previous = ((try? Storage.shared.context.fetch(Imported.fetchRequest())) ?? []).first { $0.identifier == Bundle.main.bundleIdentifier }
-				let imported: Imported = try await withCheckedThrowingContinuation { continuation in
-					FR.handlePackageFile(ipa, replacingImport: previous?.uuid ?? "", onImported: { continuation.resume(returning: $0) }) { error in
-						if let error { continuation.resume(throwing: error) }
-					}
-				}
+				let imported = try await FR.importPackage(ipa, replacingImport: previous?.uuid ?? "")
 				importedCopy = imported
 				phase = .signing
 				var options = Options.defaultOptions
@@ -158,11 +153,7 @@ final class QuillUpdater: ObservableObject {
 				options.appName = nil
 				options.appVersion = nil
 				options.signingOption = .default
-				let signed: Signed = try await withCheckedThrowingContinuation { continuation in
-					FR.signPackageFile(imported, using: options, icon: nil, certificate: certificate, onSigned: { continuation.resume(returning: $0) }) { error in
-						if let error { continuation.resume(throwing: error) }
-					}
-				}
+				let signed = try await FR.signPackage(imported, using: options, icon: nil, certificate: certificate)
 				for old in (try? Storage.shared.context.fetch(Signed.fetchRequest())) ?? [] where old.identifier == signed.identifier && old.uuid != signed.uuid {
 					Storage.shared.deleteApp(for: old)
 				}

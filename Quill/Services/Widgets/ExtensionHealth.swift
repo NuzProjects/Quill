@@ -31,11 +31,11 @@ enum ExtensionHealth {
 	}
 
 	static var selectedCertificateCoversOneApp: Bool {
-		if let certificate = Storage.shared.getCertificate(for: UserDefaults.standard.integer(forKey: "feather.selectedCert")), AppleIDAccount.isAppleID(certificate) {
+		if let certificate = Storage.shared.selectedCertificate, AppleIDAccount.isAppleID(certificate) {
 			return true
 		}
 		guard
-			let certificate = Storage.shared.getCertificate(for: UserDefaults.standard.integer(forKey: "feather.selectedCert")),
+			let certificate = Storage.shared.selectedCertificate,
 			let identifier = Storage.shared.getProvisionFileDecoded(for: certificate)?.Entitlements?["application-identifier"]?.value as? String
 		else { return false }
 		return !identifier.hasSuffix("*")

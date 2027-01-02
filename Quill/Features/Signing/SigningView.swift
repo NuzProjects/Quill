@@ -590,7 +590,7 @@ extension SigningView {
 		guard let preferredIdentifier else { return }
 		_temporaryOptions.appIdentifier = preferredIdentifier
 		_temporaryOptions.appVersion = nil
-		if let old = GitHubReleases.shared.allApps().first(where: { $0.uuid == replacementUUID }), let cert = Storage.shared.getCertificate(from: old), let index = certificates.firstIndex(where: { $0.objectID == cert.objectID }) { _temporaryCertificate = index }
+		if let replacementUUID, let old = Storage.shared.app(withUUID: replacementUUID), let cert = Storage.shared.getCertificate(from: old), let index = certificates.firstIndex(where: { $0.objectID == cert.objectID }) { _temporaryCertificate = index }
 	}
 	private var _checkKey: String {
 		[
@@ -709,36 +709,27 @@ extension SigningView {
 			app,
 			using: options,
 			icon: appIcon,
-			certificate: _selectedCert(),
-			onSigned: { signed in
+			certificate: _selectedCert()
+		) { result in
+			switch result {
+			case .success(let signed):
 				if options.post_installAppAfterSigned {
 					DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: Notification.Name("Quill.installApp"), object: signed) }
 				}
-				if let replacementUUID, let old = GitHubReleases.shared.allApps().first(where: { $0.uuid == replacementUUID }), old.uuid != signed.uuid {
+				if let replacementUUID, replacementUUID != signed.uuid, let old = Storage.shared.app(withUUID: replacementUUID) {
 					Storage.shared.deleteApp(for: old)
 				}
-			}
-		) { error in
-			if error is CancellationError { return }
-			if let error {
-				let ok = UIAlertAction(title: .localized("Dismiss"), style: .cancel) { _ in
-					dismiss()
+				if options.post_deleteAppAfterSigned, !app.isSigned {
+					Storage.shared.deleteApp(for: app)
 				}
-
+				dismiss()
+			case .failure(let error):
+				if error is CancellationError { return }
 				UIAlertController.showAlert(
 					title: "Error",
 					message: error.localizedDescription,
-					actions: [ok]
+					actions: [UIAlertAction(title: .localized("Dismiss"), style: .cancel) { _ in dismiss() }]
 				)
-			} else {
-				if
-					options.post_deleteAppAfterSigned,
-					!app.isSigned
-				{
-					Storage.shared.deleteApp(for: app)
-				}
-
-				dismiss()
 			}
 		}
 		dismiss()

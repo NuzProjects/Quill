@@ -94,12 +94,10 @@ final class JITManager: ObservableObject {
 		}
 
 		// Opening the app sends Quill to the background, so keep it running until the debugger is done.
-		#if !targetEnvironment(macCatalyst)
-		BackgroundAudioManager.shared.start()
-		#endif
+		BackgroundAudioManager.shared.start(for: .debugger)
 		let task = UIApplication.shared.beginBackgroundTask(withName: "Quill.JIT")
 		defer {
-			BackgroundAudioManager.shared.stop()
+			BackgroundAudioManager.shared.stop(for: .debugger)
 			UIApplication.shared.endBackgroundTask(task)
 		}
 

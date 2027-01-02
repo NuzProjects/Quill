@@ -98,7 +98,11 @@ final class DevSimulator: ObservableObject {
 
 	private func _update() {
 		let isActive = _locationSession != nil || _conditionSession != nil
-		BackgroundAudioManager.shared.setHeld(isActive)
+		if isActive {
+			BackgroundAudioManager.shared.start(for: .simulation)
+		} else {
+			BackgroundAudioManager.shared.stop(for: .simulation)
+		}
 		if !isActive {
 			_monitor?.cancel()
 			_monitor = nil

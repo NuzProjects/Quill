@@ -3,8 +3,6 @@ import CoreData
 import NimbleViews
 
 struct LibraryView: View {
-	@StateObject var downloadManager = DownloadManager.shared
-	@StateObject var updateManager = UpdateManager.shared
 	@ObservedObject private var bulkSigner = BulkSigner.shared
 
 	@State private var _selectedInfoAppPresenting: AnyApp?
@@ -15,8 +13,6 @@ struct LibraryView: View {
 	@State private var _isGitHubPresenting = false
 	@State private var _isDownloadingPresenting = false
 	@State private var _alertDownloadString: String = ""
-	@State private var _updateCheckRotation = 0.0
-	@State private var _isUpdateCheckCompleteVisible = false
 
 	@State private var _selectedAppUUIDs: Set<String> = []
 	@State private var _editMode: EditMode = .inactive
@@ -296,8 +292,8 @@ struct LibraryView: View {
 
 						for url in urls {
 							let id = "QuillManualDownload_\(UUID().uuidString)"
-							let dl = downloadManager.startArchive(from: url, id: id)
-							try? downloadManager.handlePachageFile(url: url, dl: dl)
+							let download = DownloadManager.shared.startArchive(from: url, id: id)
+							DownloadManager.shared.importPackage(at: url, for: download)
 						}
 					}
 				)
@@ -311,7 +307,7 @@ struct LibraryView: View {
 				}
 				Button(.localized("OK")) {
 					if let url = URL(string: _alertDownloadString) {
-						_ = downloadManager.startDownload(from: url, id: "QuillManualDownload_\(UUID().uuidString)")
+						_ = DownloadManager.shared.startDownload(from: url, id: "QuillManualDownload_\(UUID().uuidString)")
 					}
 				}
 			}
@@ -353,9 +349,6 @@ struct LibraryView: View {
 				if mode == .inactive {
 					_selectedAppUUIDs.removeAll()
 				}
-			}
-			.onChange(of: updateManager.isChecking) { isChecking in
-				_handleUpdateCheckStateChange(isChecking)
 			}
 		}
 	}
@@ -543,36 +536,21 @@ extension LibraryView {
 
 extension LibraryView {
 	private func _signSelectedApps() {
-		let apps = _getAllApps().filter { app in app.uuid.map(_selectedAppUUIDs.contains) ?? false }
+		let apps = _selectedApps
 		_editMode = .inactive
 		BulkSigner.shared.confirm(apps)
 	}
 
 	private func _bulkDeleteSelectedApps() {
-		let selectedApps = _getAllApps().filter { app in
-			guard let uuid = app.uuid else { return false }
-			return _selectedAppUUIDs.contains(uuid)
-		}
-
-		DeletedApps.shared.delete(selectedApps)
-
+		DeletedApps.shared.delete(_selectedApps)
 		_selectedAppUUIDs.removeAll()
 	}
 
-	private var _allVisibleSelected: Bool {
-		let uuids = _getAllApps().compactMap { $0.uuid }
-		return !uuids.isEmpty && uuids.allSatisfy { _selectedAppUUIDs.contains($0) }
+	private var _selectedApps: [AppInfoPresentable] {
+		_visibleApps.filter { app in app.uuid.map(_selectedAppUUIDs.contains) ?? false }
 	}
 
-	private func _toggleSelectAll() {
-		if _allVisibleSelected {
-			_selectedAppUUIDs.removeAll()
-		} else {
-			_selectedAppUUIDs = Set(_getAllApps().compactMap { $0.uuid })
-		}
-	}
-
-	private func _getAllApps() -> [AppInfoPresentable] {
+	private var _visibleApps: [AppInfoPresentable] {
 		var allApps: [AppInfoPresentable] = []
 
 		if _selectedScope == .all || _selectedScope == .signed {
@@ -589,32 +567,10 @@ extension LibraryView {
 	private func _checkForUpdates() async {
 		await GitHubReleases.shared.check(force: true)
 		let localApps = _signedApps.map { $0 as AppInfoPresentable } + _importedApps.map { $0 as AppInfoPresentable }
-		await updateManager.checkForUpdates(
+		await UpdateManager.shared.checkForUpdates(
 			sources: Array(_sources),
 			localApps: localApps
 		)
-	}
-
-	private func _handleUpdateCheckStateChange(_ isChecking: Bool) {
-		if isChecking {
-			_isUpdateCheckCompleteVisible = false
-			_updateCheckRotation = 0
-			withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) {
-				_updateCheckRotation = 360
-			}
-		} else {
-			withAnimation(.none) {
-				_updateCheckRotation = 0
-			}
-
-			_isUpdateCheckCompleteVisible = true
-			Task { @MainActor in
-				try? await Task.sleep(nanoseconds: 900_000_000)
-				if !updateManager.isChecking {
-					_isUpdateCheckCompleteVisible = false
-				}
-			}
-		}
 	}
 }
 

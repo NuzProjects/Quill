@@ -87,7 +87,7 @@ final class OnDevicePairing: ObservableObject {
 		guard _host === host else { return }
 
 		// Quill has to keep answering while the person is in Settings.
-		BackgroundAudioManager.shared.start()
+		BackgroundAudioManager.shared.start(for: .pairing)
 		_task = UIApplication.shared.beginBackgroundTask(withName: "Quill.pairing") { [weak self] in
 			Task { @MainActor in self?._endTask() }
 		}
@@ -131,10 +131,7 @@ final class OnDevicePairing: ObservableObject {
 		host.cancel()
 		_timer?.cancel()
 		_timer = nil
-		// Other work may be relying on the same silent audio.
-		if DownloadManager.shared.downloads.isEmpty, !SigningProgress.shared.jobs.contains(where: { $0.stage.isActive }) {
-			BackgroundAudioManager.shared.stop()
-		}
+		BackgroundAudioManager.shared.stop(for: .pairing)
 
 		UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self._notification])
 		switch result {

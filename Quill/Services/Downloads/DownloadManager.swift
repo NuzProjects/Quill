@@ -19,7 +19,6 @@ class Download: ObservableObject, Identifiable, @unchecked Sendable {
 	}
 
 	var task: URLSessionDownloadTask?
-	var resumeData: Data?
 
 	let id: String
 	let url: URL
@@ -54,11 +53,11 @@ class DownloadManager: NSObject, ObservableObject {
 
 	#if !targetEnvironment(macCatalyst)
 	private func _updateBackgroundAudioState() {
-		if #unavailable(iOS 26.0){
-			if !downloads.isEmpty {
-				BackgroundAudioManager.shared.start()
-			} else  {
-				BackgroundAudioManager.shared.stop()
+		if #unavailable(iOS 26.0) {
+			if downloads.isEmpty {
+				BackgroundAudioManager.shared.stop(for: .downloads)
+			} else {
+				BackgroundAudioManager.shared.start(for: .downloads)
 			}
 		}
 	}
@@ -79,7 +78,6 @@ class DownloadManager: NSObject, ObservableObject {
 		if let existingDownload = downloads.first(where: {
 			$0.url == url && ($0.sourceProvenance != nil) == requestHasSourceProvenance
 		}) {
-			resumeDownload(existingDownload)
 			return existingDownload
 		}
 
@@ -116,40 +114,21 @@ class DownloadManager: NSObject, ObservableObject {
 		return download
 	}
 
-	func resumeDownload(_ download: Download) {
-		if let resumeData = download.resumeData {
-			let task = _session.downloadTask(withResumeData: resumeData)
-			download.task = task
-			task.resume()
-
-			#if !targetEnvironment(macCatalyst)
-			_updateBackgroundAudioState()
-			#endif
-		} else if let url = download.task?.originalRequest?.url {
-			let task = _session.downloadTask(with: url)
-			download.task = task
-			task.resume()
-
-			#if !targetEnvironment(macCatalyst)
-			_updateBackgroundAudioState()
-			#endif
-		}
-	}
-
 	func cancelDownload(_ download: Download) {
 		download.task?.cancel()
+		_remove(download, success: false)
+	}
 
-		if let index = downloads.firstIndex(where: { $0.id == download.id }) {
-			downloads.remove(at: index)
-
-			#if !targetEnvironment(macCatalyst)
-			_updateBackgroundAudioState()
-
-			if #available(iOS 26.0, *) {
-				BackgroundTaskManager.shared.stopTask(for: download.id, success: false)
-			}
-			#endif
+	/// Takes a download off the list and lets go of what kept it running in the background.
+	private func _remove(_ download: Download, success: Bool) {
+		guard let index = downloads.firstIndex(where: { $0.id == download.id }) else { return }
+		downloads.remove(at: index)
+		#if !targetEnvironment(macCatalyst)
+		if #available(iOS 26.0, *) {
+			BackgroundTaskManager.shared.stopTask(for: download.id, success: success)
 		}
+		_updateBackgroundAudioState()
+		#endif
 	}
 
 	func isManualDownload(_ string: String) -> Bool {
@@ -160,54 +139,35 @@ class DownloadManager: NSObject, ObservableObject {
 		return downloads.first(where: { $0.id == id })
 	}
 
-	func getDownloadIndex(by id: String) -> Int? {
-		return downloads.firstIndex(where: { $0.id == id })
-	}
-
 	func getDownloadTask(by task: URLSessionDownloadTask) -> Download? {
 		return downloads.first(where: { $0.task == task })
 	}
 }
 
 extension DownloadManager: URLSessionDownloadDelegate {
-	func handlePachageFile(url: URL, dl: Download) throws {
-		FR.handlePackageFile(url, download: dl) { err in
+	/// Imports a downloaded or picked file, showing its progress on `download`.
+	func importPackage(at url: URL, for download: Download) {
+		FR.handlePackageFile(url, download: download) { result in
 			// The import works on its own copy. Only a download's own folder is removed:
 			// files picked in Files share theirs with the others picked alongside.
 			let folder = url.deletingLastPathComponent()
 			if folder.deletingLastPathComponent().lastPathComponent == "QuillDownloads" {
 				try? FileManager.default.removeItem(at: folder)
 			}
-			if err != nil {
-				let generator = UINotificationFeedbackGenerator()
-				generator.notificationOccurred(.error)
-			}
-
-			DispatchQueue.main.asyncAfter(deadline: .now() + (err == nil ? 0.7 : 0)) {
-				if let index = DownloadManager.shared.getDownloadIndex(by: dl.id) {
-					DownloadManager.shared.downloads.remove(at: index)
-
-					#if !targetEnvironment(macCatalyst)
-					if #available(iOS 26.0, *) {
-						BackgroundTaskManager.shared.updateProgress(for: dl.id, progress: 1.0)
-					}
-
-					self._updateBackgroundAudioState()
-					#endif
-				}
+			switch result {
+			case .success:
+				// Leaves the full bar up for a moment.
+				DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { self._remove(download, success: true) }
+			case .failure:
+				UINotificationFeedbackGenerator().notificationOccurred(.error)
+				self._remove(download, success: false)
 			}
 		}
 	}
 
 	private func _fail(_ download: Download, message: String) {
-		guard let index = getDownloadIndex(by: download.id) else { return }
-		downloads.remove(at: index)
-		#if !targetEnvironment(macCatalyst)
-		if #available(iOS 26.0, *) {
-			BackgroundTaskManager.shared.stopTask(for: download.id, success: false)
-		}
-		_updateBackgroundAudioState()
-		#endif
+		guard getDownload(by: download.id) != nil else { return }
+		_remove(download, success: false)
 		UINotificationFeedbackGenerator().notificationOccurred(.error)
 		UIAlertController.showAlertWithOk(title: .localized("Download Failed"), message: message)
 	}
@@ -234,7 +194,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
 			try FileManager.default.removeFileIfNeeded(at: destinationURL)
 			try FileManager.default.moveItem(at: location, to: destinationURL)
 
-			try handlePachageFile(url: destinationURL, dl: download)
+			importPackage(at: destinationURL, for: download)
 		} catch {
 			DevLog.shared.error(error, while: "Handling downloaded file", category: "Downloads")
 			_fail(download, message: error.localizedDescription)
@@ -272,7 +232,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
 		}
 
 		if (error as NSError).code == NSURLErrorCancelled {
-			if let index = getDownloadIndex(by: download.id) { downloads.remove(at: index) }
+			_remove(download, success: false)
 			return
 		}
 		_fail(download, message: error.localizedDescription)

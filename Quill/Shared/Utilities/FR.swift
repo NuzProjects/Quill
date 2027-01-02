@@ -12,8 +12,7 @@ enum FR {
 		sourceProvenance: SourceAppProvenance? = nil,
 		replacingImport: String? = nil,
 		progressID: UUID? = nil,
-		onImported: ((Imported) -> Void)? = nil,
-		completion: @escaping (Error?) -> Void
+		completion: @escaping (Result<Imported, Error>) -> Void
 	) {
 		Task.detached {
 			let importID = await MainActor.run { progressID ?? (download == nil ? ImportProgress.shared.begin(ipa.lastPathComponent) : nil) }
@@ -40,10 +39,13 @@ enum FR {
 				try await handler.addToDatabase(replacing: replacingImport)
 				try? await handler.clean()
 				await MainActor.run {
-					guard let imported = try? Storage.shared.context.fetch(Imported.fetchRequest()).first(where: { $0.uuid == handler.resultUUID }) else { ImportProgress.shared.finish(importID, success: false); completion(ReleaseError.invalidApp); return }
+					guard let imported = Storage.shared.importedApp(withUUID: handler.resultUUID) else {
+						ImportProgress.shared.finish(importID, success: false)
+						completion(.failure(ReleaseError.invalidApp))
+						return
+					}
 					ImportProgress.shared.finish(importID, success: true)
-					onImported?(imported)
-					completion(nil)
+					completion(.success(imported))
 				}
 			} catch {
 				try? await handler.clean()
@@ -51,8 +53,23 @@ enum FR {
 				DevLog.shared.error(error, while: "Importing \(ipa.lastPathComponent)", category: "Import")
 				await MainActor.run {
 					ImportProgress.shared.finish(importID, success: false)
-					completion(error)
+					completion(.failure(error))
 				}
+			}
+		}
+	}
+
+	/// Imports an app and returns its Library entry.
+	@MainActor
+	static func importPackage(
+		_ ipa: URL,
+		sourceProvenance: SourceAppProvenance? = nil,
+		replacingImport: String? = nil,
+		progressID: UUID? = nil
+	) async throws -> Imported {
+		try await withCheckedThrowingContinuation { continuation in
+			handlePackageFile(ipa, sourceProvenance: sourceProvenance, replacingImport: replacingImport, progressID: progressID) {
+				continuation.resume(with: $0)
 			}
 		}
 	}
@@ -62,8 +79,7 @@ enum FR {
 		using options: Options,
 		icon: UIImage?,
 		certificate: CertificatePair?,
-		onSigned: ((Signed) -> Void)? = nil,
-		completion: @escaping (Error?) -> Void
+		completion: @escaping (Result<Signed, Error>) -> Void
 	) {
 		Task.detached {
 			let appDirectory = await MainActor.run { Storage.shared.getAppDirectory(for: app) }
@@ -84,17 +100,20 @@ enum FR {
 				try await handler.modify()
 				try? await handler.clean()
 				await MainActor.run {
-					guard let signed = try? Storage.shared.context.fetch(Signed.fetchRequest()).first(where: { $0.uuid == handler.resultUUID }) else { SigningProgress.shared.finish(job, success: false, reason: ReleaseError.invalidApp.localizedDescription); completion(ReleaseError.invalidApp); return }
+					guard let signed = Storage.shared.signedApp(withUUID: handler.resultUUID) else {
+						SigningProgress.shared.finish(job, success: false, reason: ReleaseError.invalidApp.localizedDescription)
+						completion(.failure(ReleaseError.invalidApp))
+						return
+					}
 					if SigningProgress.shared.isCancelled(job) {
 						Storage.shared.deleteApp(for: signed)
-						completion(CancellationError())
+						completion(.failure(CancellationError()))
 						return
 					}
 					SigningProgress.shared.finish(job, success: true)
 					DevLog.shared.log(.info, "Signed \(app.name ?? "app") \(app.version ?? "")", category: "Signing")
 					AutoClean.recordSigned(signed.uuid, from: app)
-					onSigned?(signed)
-					completion(nil)
+					completion(.success(signed))
 				}
 			} catch {
 				try? await handler.clean()
@@ -104,8 +123,23 @@ enum FR {
 				}
 				await MainActor.run {
 					SigningProgress.shared.finish(job, success: false, reason: error.localizedDescription)
-					completion(error)
+					completion(.failure(error))
 				}
+			}
+		}
+	}
+
+	/// Signs an app and returns the signed copy's Library entry.
+	@MainActor
+	static func signPackage(
+		_ app: AppInfoPresentable,
+		using options: Options,
+		icon: UIImage?,
+		certificate: CertificatePair?
+	) async throws -> Signed {
+		try await withCheckedThrowingContinuation { continuation in
+			signPackageFile(app, using: options, icon: icon, certificate: certificate) {
+				continuation.resume(with: $0)
 			}
 		}
 	}
@@ -196,7 +230,7 @@ enum FR {
 
 	static func handleSource(
 		_ urlString: String,
-		competion: @escaping () -> Void
+		completion: @escaping () -> Void
 	) {
 		let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
 		guard let url = URL(string: trimmed), url.scheme != nil else {
@@ -214,7 +248,7 @@ enum FR {
 
 				if !Storage.shared.sourceExists(id) {
 					Storage.shared.addSource(url, repository: data, id: id) { _ in
-						competion()
+						completion()
 					}
 				} else {
 					UIAlertController.showAlertWithOk(title: .localized("Error"), message: .localized("Repository already added."))

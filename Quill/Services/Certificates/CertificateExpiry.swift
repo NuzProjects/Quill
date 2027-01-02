@@ -7,7 +7,7 @@ enum CertificateExpiry {
 	private static let warningDays = [3, 1]
 
 	static var selected: CertificatePair? {
-		Storage.shared.getCertificate(for: UserDefaults.standard.integer(forKey: "feather.selectedCert"))
+		Storage.shared.selectedCertificate
 	}
 
 	static func refresh() {

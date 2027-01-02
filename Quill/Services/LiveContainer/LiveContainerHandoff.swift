@@ -170,7 +170,7 @@ final class LiveContainerHandoff: ObservableObject {
 			Task { @MainActor in self?._endBackgroundTask() }
 		}
 		#if !targetEnvironment(macCatalyst)
-		BackgroundAudioManager.shared.start()
+		BackgroundAudioManager.shared.start(for: .liveContainer)
 		#endif
 	}
 
@@ -190,7 +190,6 @@ final class LiveContainerHandoff: ObservableObject {
 
 	private func _stop() {
 		_session = UUID()
-		let wasRunning = _server != nil
 		_server?.server.shutdown()
 		_server?.shutdown()
 		_server = nil
@@ -200,10 +199,7 @@ final class LiveContainerHandoff: ObservableObject {
 
 		_endBackgroundTask()
 		#if !targetEnvironment(macCatalyst)
-		// Downloads and signing share the silent audio; only stop it when neither needs it.
-		if wasRunning, DownloadManager.shared.downloads.isEmpty, !SigningProgress.shared.jobs.contains(where: { $0.stage.isActive }) {
-			BackgroundAudioManager.shared.stop()
-		}
+		BackgroundAudioManager.shared.stop(for: .liveContainer)
 		#endif
 	}
 

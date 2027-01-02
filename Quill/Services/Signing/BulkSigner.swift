@@ -157,11 +157,7 @@ final class BulkSigner: ObservableObject {
 			: nil
 		if let blocking { throw _Blocked(errorDescription: blocking.message) }
 
-		return try await withCheckedThrowingContinuation { continuation in
-			FR.signPackageFile(app, using: options, icon: icon, certificate: certificate, onSigned: { continuation.resume(returning: $0) }) { error in
-				if let error { continuation.resume(throwing: error) }
-			}
-		}
+		return try await FR.signPackage(app, using: options, icon: icon, certificate: certificate)
 	}
 
 	private struct _Blocked: LocalizedError {
