@@ -6,6 +6,9 @@ Versions 1.3.5 and earlier were released under the Feather name.
 
 ## Unreleased
 
+### Changed
+- **Featured** sources in Add Source show right away. Quill saves them and loads them in the background, then updates them when you open the sheet
+
 ## [1.4.6 Beta 5](https://github.com/NuzProjects/Quill/releases/tag/v1.4.6-beta5) - 2027-01-01
 
 ### Changed

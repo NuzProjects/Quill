@@ -54,6 +54,7 @@ struct QuillApp: App {
 			.task { await CertificateSync.sync() }
 			.task { await SourceSync.sync() }
 			.task { await RemoteConfig.shared.refresh(force: true) }
+			.task { await SourcesViewModel.shared.loadFeatured(SourcesAddView.recommendedSources) }
 			.task {
 				// Give the first screen and the tunnel a moment before refreshing.
 				try? await Task.sleep(nanoseconds: 3_000_000_000)

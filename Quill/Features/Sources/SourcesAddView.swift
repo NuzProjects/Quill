@@ -11,23 +11,24 @@ struct SourcesAddView: View {
 
 	private let _dataService = NBFetchService()
 
+	@ObservedObject private var _viewModel = SourcesViewModel.shared
+
 	@State private var _filteredRecommendedSourcesData: [(url: URL, data: ASRepository)] = []
 	private func _refreshFilteredRecommendedSourcesData() {
-		let filtered = recommendedSourcesData
-			.filter { (url, data) in
-				let id = data.id ?? url.absoluteString
-				return !Storage.shared.sourceExists(id)
-			}
-			.sorted { lhs, rhs in
-				(recommendedSources.firstIndex(of: lhs.url) ?? .max) < (recommendedSources.firstIndex(of: rhs.url) ?? .max)
-			}
-		_filteredRecommendedSourcesData = filtered
+		_filteredRecommendedSourcesData = recommendedSources.compactMap { url in
+			guard
+				let data = _viewModel.featured[url],
+				!Storage.shared.sourceExists(data.id ?? url.absoluteString)
+			else { return nil }
+			return (url: url, data: data)
+		}
 	}
 
-	@State var recommendedSourcesData: [(url: URL, data: ASRepository)] = []
-	var recommendedSources: [URL] {
+	var recommendedSources: [URL] { Self.recommendedSources }
+
+	static var recommendedSources: [URL] {
 		if let remote = RemoteConfig.cached?.featuredSources, !remote.isEmpty { return remote }
-		return Self.builtInRecommendedSources
+		return builtInRecommendedSources
 	}
 
 	static let builtInRecommendedSources: [URL] = [
@@ -144,17 +145,12 @@ struct SourcesAddView: View {
 			}
 			.onAppear(perform: _refreshFilteredRecommendedSourcesData)
 			.animation(.default, value: _filteredRecommendedSourcesData.map { $0.data.id ?? "" })
-			.task {
-				await _fetchRecommendedRepositories()
+			.onChange(of: _viewModel.featured) { _ in
+				_refreshFilteredRecommendedSourcesData()
 			}
-		}
-	}
-
-	private func _fetchRecommendedRepositories() async {
-		let fetched = await _concurrentFetchRepositories(from: recommendedSources)
-		await MainActor.run {
-			recommendedSourcesData = fetched
-			_refreshFilteredRecommendedSourcesData()
+			.task {
+				await _viewModel.loadFeatured(recommendedSources, refresh: true)
+			}
 		}
 	}
 
